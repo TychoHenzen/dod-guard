@@ -7,8 +7,12 @@ const SCORED_WITH_BASELINE = /not-x 1\/2 \(baseline 2\/2\)/u;
 const NEGATIVE_SCORES = /\| 0\.50 \| 1\.00 \| -0\.50 \|/u;
 const POSITIVE_ROW = /\| 1\.00 \| 0\.00 \| \+1\.00 \| fires-x 1\/1 \(baseline 0\/1\) \|/u;
 const SINGLE_ARM_ROW = /\| 1\.00 \| n\/a \| n\/a \| fires-x 1\/1 \(baseline n\/a\) \|/u;
-const HEADER =
-  /^# Skill trigger eval results\n\nClaude Code 2\.1\.331, model claude-opus-5-5, first run started 2026-11-28T07:00:00Z, 2 result file\(s\), \$3\.25 in total\./u;
+const HEADER_LINES = [
+  "# Skill trigger eval results",
+  "",
+  "Claude Code 2.1.331, model claude-opus-5-5, first run started 2026-11-28T07:00:00Z, " +
+    "2 result file(s), $3.25 in total.",
+];
 
 const grader = (name, passed) => ({ name, passed });
 const run = (...graders) => ({ graders });
@@ -71,5 +75,5 @@ it("the header names the version, model, earliest start, and summed cost", () =>
     cases: [],
   });
   const text = summarize([result("2026-11-28T08:00:00Z", LATER_COST), result("2026-11-28T07:00:00Z", EARLIER_COST)]);
-  assert.match(text, HEADER);
+  assert.deepEqual(text.split("\n").slice(0, HEADER_LINES.length), HEADER_LINES);
 });

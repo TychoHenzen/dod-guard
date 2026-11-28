@@ -78,7 +78,14 @@ export function caseRow(evalCase) {
     .map((name) => `${name} ${passRate(withRuns, name)} (baseline ${passRate(withoutRuns, name)})`)
     .join("; ");
   const { aggregates } = evalCase;
-  return `| ${evalCase.name} | ${score(aggregates.score)} | ${score(aggregates.scoreWithout)} | ${signed(aggregates.delta)} | ${graders} |`;
+  const cells = [
+    evalCase.name,
+    score(aggregates.score),
+    score(aggregates.scoreWithout),
+    signed(aggregates.delta),
+    graders,
+  ];
+  return `| ${cells.join(" | ")} |`;
 }
 
 export function summarize(results) {
@@ -87,10 +94,17 @@ export function summarize(results) {
   const models = [...new Set(results.map((r) => r.suite?.modelOverride ?? "session default"))].join(", ");
   const [started] = results.map((r) => r.startedAt).sort();
   const cost = results.reduce((sum, r) => sum + (r.costUsd ?? 0), 0);
+  const details = [
+    `Claude Code ${versions}`,
+    `model ${models}`,
+    `first run started ${started}`,
+    `${results.length} result file(s)`,
+    `$${cost.toFixed(DECIMALS)} in total.`,
+  ];
   return [
     "# Skill trigger eval results",
     "",
-    `Claude Code ${versions}, model ${models}, first run started ${started}, ${results.length} result file(s), $${cost.toFixed(DECIMALS)} in total.`,
+    details.join(", "),
     "",
     "| Case | With plugin | Baseline | Delta | Graders: passing runs with plugin (baseline) |",
     "|---|---|---|---|---|",
