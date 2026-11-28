@@ -94,8 +94,7 @@ The two runtimes resolve a requested model differently:
   the values in a registered agent file take precedence. A Codex stage is
   pinned only when it runs through a registered agent whose
   `.codex/agents/*.toml` sets `model` and `model_reasoning_effort`. Regenerate
-  those files with the `dod-guard:codex-migrate` converter after an agent
-  changes.
+  those files with `lib/convert-claude-agents.mjs` after an agent changes.
 - When no registered agent exists, dispatch the stage with the tier's model and
   effort as spawn-time values and record it as "requested, not pinned" in the
   progress message. Do not fall back silently to the runtime default.

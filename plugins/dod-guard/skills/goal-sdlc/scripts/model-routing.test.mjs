@@ -147,7 +147,7 @@ test("every agent that runs a shell embeds the shared shell rules verbatim", asy
 });
 
 test("the generated Codex agents match their Claude sources", () => {
-  const converter = fileURLToPath(new URL("skills/codex-migrate/scripts/convert-claude-agents.mjs", pluginRoot));
+  const converter = fileURLToPath(new URL("lib/convert-claude-agents.mjs", pluginRoot));
   const result = spawnSync(
     process.execPath,
     [
