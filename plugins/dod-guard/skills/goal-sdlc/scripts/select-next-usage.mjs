@@ -30,6 +30,9 @@ The snapshot is one JSON object:
 
 A merged delivery counts as complete only with activeCheckpoint false on
 every issue and trustedHeadSha equal to head.sha; otherwise it is held.
+select-next sets activeCheckpoint and trustedHeadSha from the target
+repository's completion records itself, as closure.mjs annotate does, so the
+snapshot needs no annotate step.
 
 Every item, issue, pull request, and parent, child, or linked pull request
 reference names its repository as owner/name.
@@ -59,5 +62,9 @@ A Todo root whose body has a missing or unreadable refinement record, or
 acceptance ids that disagree with its checkboxes, is reported with kind
 needs-refinement and its reasons. It is never selected; run
 /refine-backlog-item on it, which leaves its Status as Todo.
+An open issue that a target issue's supersedes record names is held with
+"issue #N is superseded by #R" in every status until closure.mjs closes it.
+A Todo root whose supersedes record cannot be read is needs-refinement with
+the record's error.
 queueState is ready, held, or exhausted. A null selection with held work or an
 unlinked open pull request is not an exhausted queue.`;
