@@ -30,7 +30,7 @@ For a user-supplied issue number run `node <plugin-root>/skills/complete-pr/scri
 
 ## Readiness
 
-A small clear fix may take the ordinary path. A feature or materially ambiguous PBI uses the seven records in project-workflow as its handoff (`requirements` through `planned-acceptance-matrix`, including `lens-ownership`).
+"Choose the path" in project-workflow sorts an issue by its content, not its size. A ready ticket below has step plan comments, so it is on the structured path and uses the seven records in project-workflow as its handoff (`requirements` through `planned-acceptance-matrix`, including `lens-ownership`).
 
 A ready ticket has a change description, implementation notes, checkbox acceptance criteria with observable outcomes, and one `## Step plan: <task-id>` comment per task (`task-1` for a PBI with no task list). Linked sub-issues are open, or closed with pushed implementation evidence; a parent with none is valid as one coherent slice. In a structured PBI each child is actionable, `Todo`, owned by a task, and maps to exactly one independently deliverable slice, and `lens-ownership` maps `implementation`, `wiring/usability`, `quality`, and `reliability` to a task or slice with observable acceptance or verification evidence. A task owning cross-cutting parent work with no child carries `parentLevel: "convergence"`.
 
@@ -128,7 +128,7 @@ Use the repository's documented build, test, lint, and format commands: focused 
 
 ### Evidence records
 
-Map each acceptance criterion to fresh evidence. A structured PBI builds one `## Acceptance matrix` in the handoff: one row per criterion and mandatory user-facing path, with the fields in project-workflow and only the statuses `pass`, `unverified`, `failed`, `blocked`, `inapplicable` (the last needs a reason). Add identity/authorization, interactive-control, browser/E2E, data/error, and recovery rows when they apply, otherwise record why not. Validate every row against the checked-out and pushed head. Map every linked child to its task, files or state, commit, and verification.
+Map each acceptance criterion to fresh evidence. A structured PBI builds one `## Acceptance matrix` in the handoff: one row per criterion and mandatory user-facing path, with the fields in project-workflow and only the statuses `pass`, `unverified`, `failed`, `blocked`, `inapplicable` (the last needs a reason). A `pass` row whose planned row has `"acceptsResiduals": true` may defer findings its criterion excepts: put the numbers of the open issues that take them over, each listing its findings, in the evidence entry's `deferredTo`, and never edit the issue body to name them. Add identity/authorization, interactive-control, browser/E2E, data/error, and recovery rows when they apply, otherwise record why not. Validate every row against the checked-out and pushed head. Map every linked child to its task, files or state, commit, and verification.
 
 Give every task its own evidence ids (`ev-t3-change`, not a shared `ev-change`): the proof reports `evidence <id> is mapped more than once` when two owners claim one id. A lens has exactly one entry; the proof reports `<id> lens-ownership entry is declared more than once` and `<lens> review lens is declared more than once`. When a new convergence task covers a lens that another task already owns, change that entry's `owner` to the new task instead of adding a second entry.
 
