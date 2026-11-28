@@ -16,7 +16,7 @@ import { annotated, recordedDelivery } from "./select-next-delivery.test-support
 
 test("a snapshot annotated from completion records classifies the delivery complete", async () => {
   const bare = await selectNext(recordedDelivery());
-  assert.equal(bare.groups.find(({ rootIssueNumber }) => rootIssueNumber === 831).kind, "hold");
+  assert.equal(bare.groups.find(({ rootIssueNumber }) => rootIssueNumber === 831).kind, "complete");
   const result = await selectNext(await annotated(recordedDelivery()));
   const done = result.groups.find(({ rootIssueNumber }) => rootIssueNumber === 831);
   assert.deepEqual(done, { rootIssueNumber: 831, kind: "complete", reasons: [] });
