@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { test } from "node:test";
@@ -52,7 +53,7 @@ function runFixture(args) {
 }
 
 function tempWorkspace() {
-  return mkdtempSync(join(process.env.TEMP ?? process.env.TMPDIR ?? ".", "command-composition-"));
+  return mkdtempSync(join(tmpdir(), "command-composition-"));
 }
 
 function read(path) {

@@ -8,8 +8,21 @@ import os from "node:os";
 import path from "node:path";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import process from "node:process";
+// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
+import { after } from "node:test";
 
 const LAUNCHER = path.join(import.meta.dirname, "run-detached.mjs");
+const stateRoots = [];
+
+// Removes every state root once the importing test file finishes. Each test
+// waits for its run to report an end first. The retries ride out a supervisor
+// or child that is still closing its log files, which Windows will not delete
+// while they are open.
+after(() => {
+  for (const root of stateRoots) {
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+});
 const EXIT_ALREADY_RUNNING = 3;
 const EXIT_STILL_RUNNING = 4;
 const EXIT_SUPERVISOR_DIED = 5;
@@ -28,6 +41,7 @@ function launchAsync(args) {
 
 function tempStateDir() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "run-detached-"));
+  stateRoots.push(root);
   return path.join(root, "state");
 }
 

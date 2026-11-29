@@ -8,6 +8,7 @@ import process from "node:process";
 import test from "node:test";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { fileURLToPath } from "node:url";
+import { tempEnvironment } from "../../../lib/temp-environment.test-support.mjs";
 import { STATUS_FIELD_NODE_ID, STATUS_OPTION_ID } from "./fixtures/project-status-data.mjs";
 
 const CLI_NUMERIC_ID_USAGE = /numeric REST id/;
@@ -23,7 +24,7 @@ test("AC-07 CLI with no item IDs prints both ID forms and exits before any gh ca
   // Built from scratch without PATH, so a gh call would fail with ENOENT and exit 1 instead of 2.
   // biome-ignore lint/style/noProcessEnv: only SystemRoot is copied; the host environment is never spread.
   const systemRoot = process.env.SystemRoot;
-  const env = {};
+  const env = tempEnvironment();
   if (systemRoot !== undefined) {
     env.SystemRoot = systemRoot;
   }
@@ -43,7 +44,7 @@ test("AC-07 CLI with no item IDs prints both ID forms and exits before any gh ca
 test("--help prints the usage and the argument meaning and exits 0", () => {
   // biome-ignore lint/style/noProcessEnv: only SystemRoot is copied; the host environment is never spread.
   const systemRoot = process.env.SystemRoot;
-  const env = {};
+  const env = tempEnvironment();
   if (systemRoot !== undefined) {
     env.SystemRoot = systemRoot;
   }

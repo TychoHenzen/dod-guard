@@ -7,6 +7,7 @@ import process from "node:process";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { spawnNativeLspProcess } from "../../src/semantic/adapters/native-lsp-process.js";
+import { inheritedTempEnvironment } from "../testing/index/index-test-isolated-env.js";
 
 it("uses a shell-free child process \
 with caller-owned environment", async () => {
@@ -15,6 +16,7 @@ with caller-owned environment", async () => {
     ["-e", "process.stdout.write(process.env.VISIBLE ?? 'missing')"],
     {
       VISIBLE: "bounded",
+      ...inheritedTempEnvironment(),
     },
   );
   const chunks: string[] = [];
@@ -59,7 +61,12 @@ function epipeScript(adapterHref: string): string {
     "const child = spawnNativeLspProcess(",
     "  process.execPath,",
     '  ["-e", "process.stdin.destroy(); setTimeout(() => {}, 1500)"],',
-    '  { SYSTEMROOT: process.env.SYSTEMROOT ?? "" },',
+    "  {",
+    '    SYSTEMROOT: process.env.SYSTEMROOT ?? "",',
+    "    TEMP: process.env.TEMP,",
+    "    TMP: process.env.TMP,",
+    "    TMPDIR: process.env.TMPDIR,",
+    "  },",
     ");",
     "await pause(300);",
     "for (let index = 0; index < 5; index += 1)",
