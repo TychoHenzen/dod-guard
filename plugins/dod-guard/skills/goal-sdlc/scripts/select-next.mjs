@@ -10,6 +10,7 @@ import { localDate } from "../../../lib/friction-log.mjs";
 import { classifyQueue } from "../../../lib/queue-classifier.mjs";
 import { unlinkedPullRequestsOf, unlinkedReason } from "../../../lib/queue-unlinked-pulls.mjs";
 import { readJsonFile } from "../../../lib/read-text.mjs";
+import { annotateSnapshot } from "../../complete-pr/scripts/lib/closure-delivery.mjs";
 import { USAGE } from "./select-next-usage.mjs";
 
 const EMPTY_SNAPSHOT = { items: [], issues: [], pullRequests: [] };
@@ -30,7 +31,9 @@ function queueStateOf({ groups, selected, missingEvidence }, unlinked) {
 }
 
 function selectNext(input, today) {
-  const snapshot = { ...EMPTY_SNAPSHOT, ...input };
+  // The closure plan reads the completion records itself, so the selector does too. Annotating is
+  // idempotent, so an input the caller already annotated gives the same result.
+  const snapshot = annotateSnapshot({ ...EMPTY_SNAPSHOT, ...input });
   const queue = classifyQueue(snapshot, { today });
   const { groups, selected, counts, missingEvidence } = queue;
   const unlinked = unlinkedPullRequestsOf(input);

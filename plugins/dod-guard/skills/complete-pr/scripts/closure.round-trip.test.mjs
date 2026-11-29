@@ -99,7 +99,11 @@ test("AC-03: a built delivery annotates to a complete group, and select-next rep
       reasons: [],
     },
   );
-  assert.deepEqual(result.selected.issueNumbers, [ORIGINAL]);
+  assert.deepEqual(
+    result.groups.find(({ rootIssueNumber }) => rootIssueNumber === ORIGINAL),
+    { rootIssueNumber: ORIGINAL, kind: "hold", reasons: [`issue #${ORIGINAL} is superseded by #${ROOT}`] },
+  );
+  assert.equal(result.selected, null);
 });
 
 test("AC-06: snapshot, annotate, and select-next round trip", async () => {
