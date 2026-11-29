@@ -9,6 +9,7 @@ import {
   type StdioCloseDeps,
 } from "../../../src/stdio-lifecycle.js";
 import { writeFakeLspServer } from "./index-test-fake-backend.js";
+import { inheritedTempEnvironment } from "./index-test-isolated-env.js";
 
 export type FakeBackendFixture = {
   temporary: string;
@@ -45,6 +46,7 @@ export function spawnKeepaliveBackend(
       SYSTEMROOT: process.env.SYSTEMROOT ?? process.env.SystemRoot ?? "",
       CODE_EXPLORER_FAKE_KEEPALIVE: "1",
       CODE_EXPLORER_FAKE_PID_FILE: fixture.pidFile,
+      ...inheritedTempEnvironment(),
     },
     resources,
   );

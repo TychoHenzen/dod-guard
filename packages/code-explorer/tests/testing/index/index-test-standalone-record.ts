@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
+import { inheritedTempEnvironment } from "./index-test-isolated-env.js";
 import {
   createAuthorization,
   entrypoints,
@@ -86,6 +87,7 @@ function runtimeBackend({
     environment: {
       CODE_EXPLORER_FAKE_COUNTER: counters[language] ?? "",
       CODE_EXPLORER_FAKE_KEEPALIVE: "1",
+      ...inheritedTempEnvironment(),
     },
     safe_initialization_options: safeOptions(language),
     capabilities: {

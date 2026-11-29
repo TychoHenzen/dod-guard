@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -108,11 +108,15 @@ const SELECT_NEXT = fileURLToPath(new URL("../../../goal-sdlc/scripts/select-nex
 // select-next exports no function, so the test runs it as a child process on the annotated snapshot.
 async function selectNext(snapshot) {
   const directory = await mkdtemp(join(tmpdir(), "annotate-select-next-"));
-  const file = join(directory, "snapshot.json");
-  await writeFile(file, JSON.stringify(snapshot));
-  const run = spawnSync(process.execPath, [SELECT_NEXT, `--snapshot=${file}`], { encoding: "utf8" });
-  assert.equal(run.status, 0, run.stderr);
-  return JSON.parse(run.stdout);
+  try {
+    const file = join(directory, "snapshot.json");
+    await writeFile(file, JSON.stringify(snapshot));
+    const run = spawnSync(process.execPath, [SELECT_NEXT, `--snapshot=${file}`], { encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    return JSON.parse(run.stdout);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 }
 
 // A Todo issue with no Project parent, whose issue names a foreign parent. Project item 950 is the
