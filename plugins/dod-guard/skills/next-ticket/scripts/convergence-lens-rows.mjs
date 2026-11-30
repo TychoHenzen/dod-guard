@@ -1,4 +1,3 @@
-import { normalizedIdentifier } from "./convergence-core.mjs";
 import {
   LENS_ROW_KINDS,
   ownerDeclarationErrors,
@@ -45,31 +44,11 @@ function claimRows(id, rows, claimedRows) {
   return rows.map((row) => claimRow(id, row, claimedRows)).filter(Boolean);
 }
 
-function storedHeadSha(lens) {
-  return normalizedIdentifier(lens.headSha ?? lens.head);
-}
-
-function storedHeadProblem({ id, lens, expectedHeadSha }) {
-  const storedHead = storedHeadSha(lens);
-  if (!(expectedHeadSha && storedHead)) {
-    return null;
-  }
-  if (storedHead === expectedHeadSha) {
-    return null;
-  }
-  return `${id} review lens is not bound to handoff head ${expectedHeadSha}`;
-}
-
 // Checks one owned lens against the matrix rows. The row errors come after the
 // owner-declaration errors, and the claim is recorded only when the rows resolve.
 function lensRemainder({ owned, rows, observed, expectedHeadSha, claimedRows }) {
   const { id, lens, ownerTask } = owned;
-  const remainder = [];
-  const headProblem = storedHeadProblem({ id, lens, expectedHeadSha });
-  if (headProblem) {
-    remainder.push(headProblem);
-  }
-  remainder.push(...LENS_ROW_KINDS.flatMap((kind) => ownerDeclarationErrors({ id, kind, lens, ownerTask })));
+  const remainder = LENS_ROW_KINDS.flatMap((kind) => ownerDeclarationErrors({ id, kind, lens, ownerTask }));
   const [acceptance, verification] = LENS_ROW_KINDS.map((kind) =>
     resolveLensRows({ id, kind, lens, rows, observed, expectedHeadSha }),
   );

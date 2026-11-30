@@ -8,12 +8,7 @@ import {
   ROWS_904,
   withStaleRow,
 } from "./testing/handoff-proof-harness.mjs";
-import {
-  bodyWithLensRecords,
-  firstLensStores,
-  staleLensEntries,
-  UNPUSHED_HEAD,
-} from "./testing/handoff-proof-lens-bodies.mjs";
+import { bodyWithLensRecords, firstLensStores, UNPUSHED_HEAD } from "./testing/handoff-proof-lens-bodies.mjs";
 
 test("post-push verifies the 904 body with the handoff rows at their head", async () => {
   assert.deepEqual(await gate("post-push"), { status: 0, json: { outcome: "verified", remainder: [] } });
@@ -35,17 +30,10 @@ test("post-push names the stale row and the lens evidence bound to it, and nothi
   });
 });
 
-test("post-push names exactly the one lens that stores a different head", async () => {
-  // The #904 body stores no lens head, so a stale lens needs a body that stores one.
-  const { status, json } = await gate("post-push", {
-    body: bodyWithLensRecords(firstLensStores(HEAD_904)),
-    head: UNPUSHED_HEAD,
-  });
+test("post-push ignores a head stored in a lens entry", async () => {
+  const result = await gate("post-push", { body: bodyWithLensRecords(firstLensStores(UNPUSHED_HEAD)) });
 
-  assert.equal(status, 1);
-  assert.deepEqual(staleLensEntries(json), [
-    `implementation review lens is not bound to handoff head ${UNPUSHED_HEAD}`,
-  ]);
+  assert.deepEqual(result, { status: 0, json: { outcome: "verified", remainder: [] } });
 });
 
 test("post-push accepts a handoff with no checkpoint", async () => {

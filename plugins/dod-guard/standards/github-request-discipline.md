@@ -51,7 +51,15 @@ only alternate-transport decisions are:
   `skills/complete-pr/scripts/ticket-preconditions.mjs`: one read-only
   `repository.issue.projectItems` query, because the REST Project items list
   returns unstable partial pages. It exits 2 on a failed, malformed, or
-  incomplete read. All five exceptions preserve redacted transport evidence,
+  incomplete read. The sixth exception is setup-repository's Status options
+  write: one `updateProjectV2Field` mutation made by
+  `skills/setup-repository/scripts/status-options.mjs`, because the REST
+  ProjectsV2 fields API cannot change a field. It runs only during setup, on a
+  new, empty, user-owned linked Project. It sends the full four-option list
+  with every existing option id, because the mutation replaces the list. It
+  never retries, and it reads back once through `listStatusOptions`, the
+  reader behind `project-status.mjs --list-options`. It never changes a
+  populated Project. All six exceptions preserve redacted transport evidence,
   stop on failure or ambiguity, and never serve as quota fallbacks.
 
 The executable boundary is `<plugin-root>/lib/transport-policy.mjs`: call the
@@ -241,14 +249,18 @@ selected review-thread operations after connector/REST review-comment
 operations have been attempted and the selected thread has been read back,
 complete-pr's unresolved-review-thread check (a field-limited,
 cursor-paginated, read-only `reviewThreads` read, because REST exposes no
-thread resolution state), and the step 3 linked-Project read (one read-only
+thread resolution state), the step 3 linked-Project read (one read-only
 `repository.projectsV2` query made by
 `skills/complete-pr/scripts/linked-project.mjs`, because REST has no endpoint
-for a repository's explicit Project link), and the single-issue Project item
+for a repository's explicit Project link), the single-issue Project item
 read (one read-only `repository.issue.projectItems` query made by
 `skills/complete-pr/scripts/ticket-preconditions.mjs`, because the REST Project
 items list returns unstable partial pages and cannot say reliably that an
-issue is absent). Do not use any of these exceptions
+issue is absent), and setup-repository's Status options write (one
+`updateProjectV2Field` mutation made by
+`skills/setup-repository/scripts/status-options.mjs` on a new, empty,
+user-owned Project, because REST cannot change a Project field). Do not
+use any of these exceptions
 for rate limits or other transport stops, and do not use `gh pr view --json`
 for repeated metadata reads when the REST endpoint provides the required
 fields.

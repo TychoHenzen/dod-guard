@@ -1,7 +1,7 @@
 // A lens-ownership entry stores no head. Refinement runs before any push, so a
-// stored head can only be a guess, and the post-push proof reports every lens
-// whose stored head differs from the pushed head as stale. Pure; the refinement
-// proof applies it and the post-push and finalization proofs do not.
+// stored head can only be a guess, and only the refinement proof refuses one.
+// The post-push and finalization proofs ignore a stored head: the matrix rows a
+// lens cites bind it to the pushed head. Pure.
 const HEAD_FIELDS = ["headSha", "head"];
 
 function lensLabel(lens, index) {
