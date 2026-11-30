@@ -4,12 +4,13 @@ import {
   listConflicts,
   objectId,
   parentsMatch,
-  parseStatus,
   pendingPaths,
   readBlob,
   readHead,
   readMergeHead,
 } from "./conflict-triage-checkout.mjs";
+import { classifyConflicts } from "./conflict-triage-classify.mjs";
+import { findGenerator, validateGenerators } from "./conflict-triage-generators.mjs";
 import { TriageStop } from "./conflict-triage-git.mjs";
 import { abortOwnMerge, resolutionSource } from "./conflict-triage-own-merge.mjs";
 import { checkPreconditions } from "./conflict-triage-preconditions.mjs";
@@ -30,119 +31,8 @@ const PUSH_STOP_REASONS = new Map([
 const OVERSIZED_DECISION =
   `Merge the default branch by hand; a triage takes ${TRIAGE_LIMITS.conflicts} paths ` +
   `of ${TRIAGE_LIMITS.path} characters at most.`;
-const CONTENT_CONFLICT_CODES = new Set(["UU", "AA"]);
-const MODIFY_DELETE_CODES = new Set(["UD", "DU"]);
-// ASSUMPTION: symlink (120000) and gitlink (160000) entries hold no text to
-// merge, so a conflict on either stops the run as unclassified.
-const NON_TEXT_MODES = new Set(["120000", "160000"]);
-// ASSUMPTION: test files live under a test directory or carry a .test or
-// .spec suffix; the class only tells the applier the stale-test rule applies.
-const TEST_DIRS = new Set(["test", "tests", "__tests__"]);
-const TEST_FILE = /\.(?:test|spec)\.[^/]+$/i;
-// The last segment is the file name, so a file called test is not a test directory.
-function isTestPath(path) {
-  const segments = path.split("/");
-  return segments.slice(0, -1).some((segment) => TEST_DIRS.has(segment.toLowerCase())) || TEST_FILE.test(path);
-}
-// A file that announces it is generated, but matches no generator the target
-// repository declares, must not be hand-merged.
-// ASSUMPTION: generated files announce themselves with one of these markers
-// in their first lines; the rule rejects inferring generators from names.
-const GENERATED_MARKER = /@generated|do not edit/i;
-const GENERATED_PROBE_LINES = 5;
-// Git treats a NUL byte in the first 8000 bytes as binary content.
-const BINARY_PROBE_LENGTH = 8000;
 const CONFLICT_MARKER = /^(?:<{7}|>{7}|\|{7})(?: |$)|^={7}$/m;
 const DECISIONS = new Set(["take-branch", "take-base", "combine", "regenerate"]);
-
-function globToRegExp(glob) {
-  let source = "";
-  for (let index = 0; index < glob.length; index += 1) {
-    const char = glob[index];
-    if (glob.startsWith("**/", index)) {
-      source += "(?:.*/)?";
-      index += 2;
-    } else if (glob.startsWith("**", index)) {
-      source += ".*";
-      index += 1;
-    } else if (char === "*") {
-      source += "[^/]*";
-    } else if (char === "?") {
-      source += "[^/]";
-    } else {
-      source += char.replace(/[.+^${}()|[\]\\]/g, "\\$&");
-    }
-  }
-  return new RegExp(`^${source}$`);
-}
-
-function validateGenerators(generators) {
-  const valid =
-    Array.isArray(generators) &&
-    generators.every(
-      (generator) =>
-        Array.isArray(generator?.paths) &&
-        generator.paths.length > 0 &&
-        generator.paths.every((path) => typeof path === "string" && path.length > 0) &&
-        typeof generator.command === "string" &&
-        generator.command.trim().length > 0,
-    );
-  if (!valid) {
-    throw new TriageStop("generators_invalid", "Each declared generator needs non-empty paths and a command.");
-  }
-  return generators;
-}
-
-function findGenerator(path, generators) {
-  return generators.find((generator) => generator.paths.some((glob) => globToRegExp(glob).test(path))) ?? null;
-}
-
-function classifyConflict(git, conflict, generators) {
-  if (!CONTENT_CONFLICT_CODES.has(conflict.code)) {
-    return MODIFY_DELETE_CODES.has(conflict.code) ? "modify-delete" : "unclassified";
-  }
-  if (conflict.stages.some((stage) => NON_TEXT_MODES.has(stage.mode))) {
-    return "unclassified";
-  }
-  if (findGenerator(conflict.path, generators)) {
-    return "generated";
-  }
-  const sides = conflict.stages.filter((stage) => stage.stage !== 1).map((stage) => readBlob(git, stage.sha));
-  if (sides.some((text) => text.slice(0, BINARY_PROBE_LENGTH).includes("\0"))) {
-    return "binary";
-  }
-  if (sides.some((text) => GENERATED_MARKER.test(text.split("\n", GENERATED_PROBE_LINES).join("\n")))) {
-    return "undeclared-generated";
-  }
-  return isTestPath(conflict.path) ? "test" : "source";
-}
-
-function classifyConflicts(git, conflicts, generators = []) {
-  return conflicts.map(({ code, path, stages }) => ({
-    class: classifyConflict(git, { code, path, stages }, generators),
-    code,
-    path,
-  }));
-}
-
-// After a declared generator runs, every change it leaves must be one of its
-// declared outputs. A second run that still changes anything is drift.
-export function checkRegeneration(git, { generators = [], expectClean = false }) {
-  validateGenerators(generators);
-  const changed = parseStatus(git(["status", "--porcelain=v1", "-z", "--untracked-files=all"]).stdout)
-    .filter((entry) => entry.code[1] !== " ")
-    .map((entry) => entry.path);
-  const problems = changed.flatMap((path) => {
-    if (expectClean) {
-      return [{ path, problem: "the generator changed this path again (drift)" }];
-    }
-    if (findGenerator(path, generators)) {
-      return [];
-    }
-    return [{ path, problem: "the generator changed a path it does not declare" }];
-  });
-  return { generatedPaths: changed, ok: problems.length === 0, problems };
-}
 
 // The record lists each conflicted path on one line and holds a fixed number of
 // them (lib/handoff-limits.mjs), so a merge with more paths, or a longer one,

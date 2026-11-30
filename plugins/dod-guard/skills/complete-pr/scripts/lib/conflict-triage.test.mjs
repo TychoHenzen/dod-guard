@@ -8,7 +8,7 @@ import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
-import { checkRegeneration, commitMerge, pushMerge, startTriage, verifyResolution } from "./conflict-triage.mjs";
+import { commitMerge, pushMerge, startTriage, verifyResolution } from "./conflict-triage.mjs";
 import {
   BRANCH,
   commit,
@@ -19,6 +19,7 @@ import {
   textScenario,
   writeFiles,
 } from "./conflict-triage.test-support.mjs";
+import { checkRegeneration } from "./conflict-triage-generators.mjs";
 import { assertAllowedGitCommand, TRIAGE_GIT_SUBCOMMANDS, TriageStop } from "./conflict-triage-git.mjs";
 import { abortOwnMerge } from "./conflict-triage-own-merge.mjs";
 
