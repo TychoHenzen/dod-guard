@@ -401,6 +401,19 @@ criteria checkboxes, are its reasons. Only the Todo root's own body is read. A
 Backlog root and a child body are not, and a blocker hold is reported first.
 `refine-backlog-item` clears it in place and leaves the Status at Todo.
 
+A refine request sends one refined Todo root back to refinement. It is an issue
+comment on the root, and `lib/refine-request-record.mjs` is the one definition
+that both writes and reads it: the heading `## Refine again`, a blank line, the
+marker line `<!-- dod-guard-refine-again -->`, a blank line, and a line
+`Reason: <what to re-read>`. It counts under the same prefix and author rules as
+the parked record below. A Todo root with one is classified `needs-refinement`
+with the reason `issue #N asks to be refined again: <Reason>`, after any blocker
+hold; a Backlog or In Progress root is not read for it.
+`refine-backlog-item/scripts/refine-request.mjs` lists, writes and clears
+requests. Refinement reads them as direction and deletes the ones it listed once
+its readback passes. The selector reads no free-text comment, because every
+comment a session posts carries the owner's token.
+
 A parked record holds one queue root out of selection for a cause no issue can
 finish. It is an issue comment on the root, and `lib/parked-record.mjs` is the one
 definition that both writes and reads it. Its body is the heading `## Parked`, a
@@ -411,7 +424,8 @@ A comment counts only when its body begins with the heading, a blank line, and t
 marker line, and its `author_association` is `OWNER`, `MEMBER`, or `COLLABORATOR`.
 A comment that quotes the marker elsewhere, or comes from anyone else, does not park
 the root. The closure snapshot keeps `author_association` on every comment it reads.
-`lib/comment-record.mjs` holds the prefix match that closure records share. A
+`lib/comment-record.mjs` holds the prefix match that closure records share, and
+the trusted-author read that the parked record and the refine request share. A
 record missing a field line still parks, and the field reads "not stated". Only the
 root's comments are read, in every queue status, and the check runs after the
 closed-issue and merged-delivery checks and before the resume check, so a parked

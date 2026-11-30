@@ -85,9 +85,10 @@ Agent names take the `dod-guard:` prefix.
 
 Follow the failure-recovery rule in `standards/working-defaults.md`, including `dod-guard:codex-advisor` for a blocker that survives local triage. A blocked parent is not a reason to stop. Record on its issue what blocks it, what was tried, and what would unblock it. Keep its branch and checkpoint and select the next eligible parent. On a provider rate limit, record the reset time, work other parents, and retry once after it.
 
-The selector reads two records, so write the one that matches the cause:
+The selector reads three records, so write the one that matches the cause:
 
 - A prerequisite issue must finish first: the parent is blocked by it through GitHub's `blocked_by` relationship, which the selector already reads. Add no parked record.
+- A refined issue must be refined again before delivery, because another issue's delivery changes its scope: write a refine request with `node ../refine-backlog-item/scripts/refine-request.mjs --action=request --repository=<owner/name> --issue=<issue> --reason=<one line>`, and a `blocked_by` link when it must wait for that delivery. The selector sends a Todo root with a request back to refinement, which clears it. Add no parked record.
 - No issue can finish first (an unanswered owner decision, an external service, a failed attempt that needs a human): park the root with `node scripts/park.mjs --action=park --repository=<owner/name> --issue=<root> --blocked=<one line> --unblocks-when=<one line>`. The selector then holds that root, with both lines in its reason, until the comment is deleted. A parked In Progress root is held ahead of resume, so park only after recording the branch and checkpoint on the issue.
 - Only the user releases a park, by deleting the comment or by asking for `node scripts/park.mjs --action=unpark --repository=<owner/name> --issue=<root>`. A run never unparks on its own reading that the cause is gone.
 - An `unfinished delivery branch` hold needs no `blocked_by` link and no parked record, and a run never works around it: only the user finishes the branch into a pull request or deletes it.
