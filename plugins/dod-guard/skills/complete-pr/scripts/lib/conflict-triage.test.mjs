@@ -2,23 +2,13 @@
 import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: The tests inspect a real Git CLI.
 import { spawnSync } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: The tests read the module source and remove fixture files.
-import { readFileSync, rmSync } from "node:fs";
+// biome-ignore lint/correctness/noNodejsModules: The tests read the triage sources and remove fixture files.
+import { readdirSync, readFileSync, rmSync } from "node:fs";
 // biome-ignore lint/correctness/noNodejsModules: The tests address fixture files.
 import { join } from "node:path";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
-import {
-  abortOwnMerge,
-  assertAllowedGitCommand,
-  checkRegeneration,
-  commitMerge,
-  pushMerge,
-  startTriage,
-  TRIAGE_GIT_SUBCOMMANDS,
-  TriageStop,
-  verifyResolution,
-} from "./conflict-triage.mjs";
+import { startTriage } from "./conflict-triage.mjs";
 import {
   BRANCH,
   commit,
@@ -29,6 +19,12 @@ import {
   textScenario,
   writeFiles,
 } from "./conflict-triage.test-support.mjs";
+import { commitMerge } from "./conflict-triage-commit.mjs";
+import { checkRegeneration } from "./conflict-triage-generators.mjs";
+import { assertAllowedGitCommand, TRIAGE_GIT_SUBCOMMANDS, TriageStop } from "./conflict-triage-git.mjs";
+import { abortOwnMerge } from "./conflict-triage-own-merge.mjs";
+import { pushMerge } from "./conflict-triage-push.mjs";
+import { verifyResolution } from "./conflict-triage-resolution.mjs";
 
 function mergeHead(scenario) {
   return spawnSync("git", ["rev-parse", "-q", "--verify", "MERGE_HEAD"], {
@@ -552,7 +548,7 @@ test("aborts only a merge of the recorded base", () => {
   }
 });
 
-test("runs only allowlisted git commands and refuses destructive ones", async () => {
+test("runs only allowlisted git commands", async () => {
   const scenario = textScenario();
   const used = new Set();
   const recording = (args, codes) => {
@@ -571,6 +567,9 @@ test("runs only allowlisted git commands and refuses destructive ones", async ()
     scenario.cleanup();
   }
   assert.deepEqual([...used].sort(), [...TRIAGE_GIT_SUBCOMMANDS].sort());
+});
+
+test("refuses destructive git commands", () => {
   for (const forbidden of ["reset", "stash", "checkout", "rebase", "switch", "restore", "clean", "branch"]) {
     assert.ok(!TRIAGE_GIT_SUBCOMMANDS.includes(forbidden), forbidden);
   }
@@ -589,10 +588,23 @@ test("runs only allowlisted git commands and refuses destructive ones", async ()
   ]) {
     assert.throws(() => assertAllowedGitCommand(args), { code: "forbidden_git_command" }, args.join(" "));
   }
-  // Every git call goes through the guarded runner, and the module calls no
-  // other program, so it cannot reach gh merge --admin either.
-  const source = readFileSync(new URL("./conflict-triage.mjs", import.meta.url), "utf8");
-  assert.equal(source.match(/spawnSync\(/g).length, 1);
-  assert.ok(source.includes('spawnSync("git", args'));
-  assert.ok(!/execFile|execSync|exec\(|"gh"/.test(source));
+});
+
+test("allowlist source check: only the guarded git runner spawns a program", () => {
+  // Every git call goes through the guarded runner, and the triage modules call no
+  // other program, so they cannot reach gh merge --admin either.
+  const dir = new URL("./", import.meta.url);
+  const modules = readdirSync(dir).filter((name) => /^conflict-triage(?:-[a-z-]+)?\.mjs$/.test(name));
+  const sources = new Map(modules.map((name) => [name, readFileSync(new URL(name, dir), "utf8")]));
+  const spawns = [...sources].filter(([, source]) => source.includes("spawnSync("));
+  assert.deepEqual(
+    spawns.map(([name]) => name),
+    ["conflict-triage-git.mjs"],
+  );
+  const git = sources.get("conflict-triage-git.mjs");
+  assert.equal(git.match(/spawnSync\(/g).length, 1);
+  assert.ok(git.includes('spawnSync("git", args'));
+  for (const [name, source] of sources) {
+    assert.ok(!/execFile|execSync|exec\(|"gh"/.test(source), name);
+  }
 });
