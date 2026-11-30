@@ -1,7 +1,5 @@
 import { TRIAGE_LIMITS } from "../../../../lib/handoff-limits.mjs";
-import { baseFreshnessStop } from "./base-freshness.mjs";
 import {
-  currentBranch,
   headParents,
   listConflicts,
   objectId,
@@ -12,7 +10,9 @@ import {
   readHead,
   readMergeHead,
 } from "./conflict-triage-checkout.mjs";
-import { SHA, TriageStop } from "./conflict-triage-git.mjs";
+import { TriageStop } from "./conflict-triage-git.mjs";
+import { abortOwnMerge, resolutionSource } from "./conflict-triage-own-merge.mjs";
+import { checkPreconditions } from "./conflict-triage-preconditions.mjs";
 
 // The rules these mechanics enforce live in standards/conflict-triage.md. This
 // module owns only the deterministic git steps, and it fails closed: every
@@ -54,114 +54,6 @@ const GENERATED_PROBE_LINES = 5;
 const BINARY_PROBE_LENGTH = 8000;
 const CONFLICT_MARKER = /^(?:<{7}|>{7}|\|{7})(?: |$)|^={7}$/m;
 const DECISIONS = new Set(["take-branch", "take-base", "combine", "regenerate"]);
-
-const PRECONDITIONS = [
-  ["pull_request_not_open", "The pull request is not open.", (input) => input.pullRequest.state === "OPEN"],
-  [
-    "fork_head",
-    "The head branch is not in this repository.",
-    (input) => input.pullRequest.headRepository === input.repository,
-  ],
-  [
-    "base_not_default",
-    "The pull request base is not the default branch.",
-    (input) => input.pullRequest.baseBranch === input.defaultBranch,
-  ],
-  ["trusted_head_invalid", "The trusted head is not a full commit SHA.", (input) => SHA.test(input.trustedHead ?? "")],
-  [
-    "head_moved",
-    "The pull request head is not the trusted head.",
-    (input) => input.pullRequest.headSha === input.trustedHead,
-  ],
-  ["base_unknown", "The pull request base SHA is unknown.", (input) => SHA.test(input.pullRequest.baseSha ?? "")],
-];
-
-// A stop after commit leaves the merge commit on the branch, because the
-// triage never moves a branch back. A rerun recognizes that commit from git
-// alone, as a two-parent commit on the trusted head with no merge in progress,
-// and names the safe next step instead of failing on local_head_mismatch.
-function detectPendingMerge(git, trustedHead) {
-  if (!SHA.test(trustedHead ?? "")) {
-    return;
-  }
-  const head = readHead(git);
-  if (head === trustedHead || readMergeHead(git) !== null) {
-    return;
-  }
-  const parents = headParents(git);
-  if (parents.length !== 2 || parents[0] !== trustedHead) {
-    return;
-  }
-  throw new TriageStop("own_merge_pending", "The checkout holds an unpushed triage merge commit.", {
-    // The record prints this as one line, so it names the merge commit by its
-    // mergeSha field instead of repeating the SHA.
-    decisionNeeded:
-      "Push the merge commit if the head and base are unchanged and validation passes on it; else the owner " +
-      `runs \`git reset --keep ${trustedHead}\`, which the triage never runs.`,
-    mergeSha: head,
-    parents,
-    recordedBase: parents[1],
-    trustedHead,
-  });
-}
-
-function checkCheckoutPosition(git, { pullRequest, trustedHead }) {
-  const branch = currentBranch(git);
-  if (branch !== pullRequest.headBranch) {
-    throw new TriageStop("wrong_branch", "The checkout is not on the pull request head branch.", {
-      expected: pullRequest.headBranch,
-      observed: branch,
-    });
-  }
-  const head = readHead(git);
-  if (head !== trustedHead) {
-    throw new TriageStop("local_head_mismatch", "The checkout is not at the trusted head.", {
-      expected: trustedHead,
-      observed: head,
-    });
-  }
-}
-
-function checkCleanWorktree(git) {
-  const mergeHead = readMergeHead(git);
-  if (mergeHead) {
-    throw new TriageStop("merge_in_progress", "A merge is already in progress in this checkout.", {
-      observed: mergeHead,
-    });
-  }
-  const pending = pendingPaths(git);
-  if (pending.length > 0) {
-    throw new TriageStop("worktree_dirty", "The worktree has pending changes.", { paths: pending });
-  }
-}
-
-function checkBase(git, input) {
-  const { pullRequest } = input;
-  if (git(["cat-file", "-e", `${pullRequest.baseSha}^{commit}`], [0, 1, 128]).status !== 0) {
-    throw new TriageStop(
-      "base_not_local",
-      "The recorded base commit is not in this clone. Fetch the default branch before the run.",
-      { expected: pullRequest.baseSha },
-    );
-  }
-  const stale = baseFreshnessStop(git, input);
-  if (stale) {
-    throw new TriageStop(stale.code, stale.reason, stale.details);
-  }
-}
-
-function checkPreconditions(git, input) {
-  detectPendingMerge(git, input.trustedHead);
-  for (const [code, reason, holds] of PRECONDITIONS) {
-    if (!holds(input)) {
-      throw new TriageStop(code, reason, { pullRequest: input.pullRequest, trustedHead: input.trustedHead });
-    }
-  }
-  checkCheckoutPosition(git, input);
-  checkCleanWorktree(git);
-  checkBase(git, input);
-  return { recordedBase: input.pullRequest.baseSha, trustedHead: input.trustedHead };
-}
 
 function globToRegExp(glob) {
   let source = "";
@@ -252,18 +144,6 @@ export function checkRegeneration(git, { generators = [], expectClean = false })
   return { generatedPaths: changed, ok: problems.length === 0, problems };
 }
 
-export function abortOwnMerge(git, recordedBase) {
-  const mergeHead = readMergeHead(git);
-  if (mergeHead === null) {
-    return "none";
-  }
-  if (mergeHead !== recordedBase) {
-    return "not-owned";
-  }
-  git(["merge", "--abort"]);
-  return "aborted";
-}
-
 // The record lists each conflicted path on one line and holds a fixed number of
 // them (lib/handoff-limits.mjs), so a merge with more paths, or a longer one,
 // stops before any stage. Its paths go to the caller, never to the record.
@@ -329,20 +209,6 @@ export function startTriage(git, input, { beforeMerge = () => undefined } = {}) 
     }
     throw error;
   }
-}
-
-function resolutionSource(git, trustedHead, recordedBase) {
-  const mergeHead = readMergeHead(git);
-  if (mergeHead === recordedBase) {
-    return "";
-  }
-  if (mergeHead === null && parentsMatch(headParents(git), trustedHead, recordedBase)) {
-    return "HEAD";
-  }
-  throw new TriageStop("merge_not_owned", "The checkout does not hold this run's merge.", {
-    expected: recordedBase,
-    observed: mergeHead ?? readHead(git),
-  });
 }
 
 // The judge states each basis once in bases, as { id, text }, and a decision
