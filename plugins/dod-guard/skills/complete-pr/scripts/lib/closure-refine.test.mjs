@@ -69,3 +69,25 @@ test("a hierarchy close stays verified on the next run", () => {
     undefined,
   );
 });
+
+test("refinement holds a named hierarchy record that is already closed or has no Project item", () => {
+  const closed = atRefinement();
+  Object.assign(
+    closed.issues.find(({ number }) => number === 683),
+    { state: "closed", state_reason: "completed" },
+  );
+  const unlisted = atRefinement();
+  unlisted.items = unlisted.items.filter(({ content }) => content.number !== 683);
+  for (const [snapshot, reason] of [
+    [closed, "issue is already closed"],
+    [unlisted, "Project item #683 missing"],
+  ]) {
+    const plan = planClosures(snapshot, { hierarchy: 683 });
+    assert.equal(
+      plan.closes.find(({ issue }) => issue === 683),
+      undefined,
+      reason,
+    );
+    assert.ok(holdOf(plan, 683).reasons.includes(reason), reason);
+  }
+});

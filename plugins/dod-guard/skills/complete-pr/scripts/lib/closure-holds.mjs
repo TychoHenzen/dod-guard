@@ -1,29 +1,6 @@
 // The hold ledger of a closure plan: the holds that refuse a close or a Project Done repair,
 // and the one rule that admits each write against them.
 
-// One hold per issue, so the reasons found for an issue read as one entry. A hold that names no
-// issue stays on its own, because it names no target issue to merge into.
-function mergeHolds(holds) {
-  const merged = [];
-  const byIssue = new Map();
-  for (const hold of holds) {
-    if (hold.issue === null) {
-      merged.push(hold);
-      continue;
-    }
-    if (!byIssue.has(hold.issue)) {
-      const entry = { issue: hold.issue, reasons: [] };
-      byIssue.set(hold.issue, entry);
-      merged.push(entry);
-    }
-    const entry = byIssue.get(hold.issue);
-    for (const reason of hold.reasons) {
-      if (!entry.reasons.includes(reason)) entry.reasons.push(reason);
-    }
-  }
-  return merged;
-}
-
 // Records reasons against an issue's hold in place, so the reasons for an issue stay in one entry
 // with no reason repeated. A hold that names no issue is always its own entry: it has no issue to
 // merge into.
@@ -38,6 +15,20 @@ function addHold(context, issue, reasons) {
       entry.reasons.push(reason);
     }
   }
+}
+
+// One hold per issue, so the reasons found for an issue read as one entry. A hold that names no
+// issue stays on its own, because it names no target issue to merge into.
+function mergeHolds(holds) {
+  const ledger = { holds: [] };
+  for (const hold of holds) {
+    if (hold.issue === null) {
+      ledger.holds.push(hold);
+      continue;
+    }
+    addHold(ledger, hold.issue, hold.reasons);
+  }
+  return ledger.holds;
 }
 
 // The one place that decides whether an issue is held for a write. Every close and every Project
