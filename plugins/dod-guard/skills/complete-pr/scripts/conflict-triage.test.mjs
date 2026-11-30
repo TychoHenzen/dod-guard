@@ -14,9 +14,9 @@ import process from "node:process";
 import test from "node:test";
 // biome-ignore lint/correctness/noNodejsModules: The test resolves the shipped command.
 import { fileURLToPath } from "node:url";
-import { createGitRunner } from "./lib/conflict-triage.mjs";
 import { BRANCH, createScenario, originHead, sh, writeFiles } from "./lib/conflict-triage.test-support.mjs";
 import { runCommand } from "./lib/conflict-triage-command.mjs";
+import { createGitRunner } from "./lib/conflict-triage-git.mjs";
 
 const COMMAND = fileURLToPath(new URL("./conflict-triage.mjs", import.meta.url));
 const SHA_LENGTH = 40;

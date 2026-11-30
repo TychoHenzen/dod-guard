@@ -9,10 +9,10 @@ import {
   commitMerge,
   pushMerge,
   startTriage,
-  TriageStop,
   verifyResolution,
 } from "./conflict-triage.mjs";
 import { UsageError } from "./conflict-triage-flags.mjs";
+import { TriageStop } from "./conflict-triage-git.mjs";
 import { GitHubClient } from "./github-client.mjs";
 import { buildTriageRecord } from "./triage-record.mjs";
 

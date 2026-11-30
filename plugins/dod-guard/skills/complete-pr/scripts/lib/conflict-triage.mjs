@@ -1,32 +1,25 @@
-// biome-ignore lint/correctness/noNodejsModules: This adapter invokes the local Git CLI from Node.
-import { spawnSync } from "node:child_process";
 import { TRIAGE_LIMITS } from "../../../../lib/handoff-limits.mjs";
 import { baseFreshnessStop } from "./base-freshness.mjs";
+import {
+  currentBranch,
+  headParents,
+  listConflicts,
+  objectId,
+  parentsMatch,
+  parseStatus,
+  pendingPaths,
+  readBlob,
+  readHead,
+  readMergeHead,
+} from "./conflict-triage-checkout.mjs";
+import { SHA, TriageStop } from "./conflict-triage-git.mjs";
 
 // The rules these mechanics enforce live in standards/conflict-triage.md. This
 // module owns only the deterministic git steps, and it fails closed: every
 // unexpected state is a TriageStop that names what was expected and observed.
 
-// The triage may run only these git subcommands. Reset, stash, path checkout,
-// rebase, and a forced push are outside its authority, so the runner refuses
-// them before git starts.
-export const TRIAGE_GIT_SUBCOMMANDS = Object.freeze([
-  "cat-file",
-  "commit",
-  "diff",
-  "ls-files",
-  "ls-remote",
-  "merge",
-  "push",
-  "rev-list",
-  "rev-parse",
-  "status",
-]);
-
 const STOP_CLASSES = Object.freeze(["binary", "modify-delete", "unclassified", "undeclared-generated"]);
 
-const SHA = /^[0-9a-f]{40}$/;
-const PUSH_REFSPEC = /^[0-9a-f]{40}:refs\/heads\/[^+:\s]+$/;
 // ASSUMPTION: git reports a refused push with one of these phrases; any other
 // push failure is treated as uncertain, read back, and retried once.
 const PUSH_REJECTED = /\[rejected\]|\[remote rejected\]|non-fast-forward|fetch first|stale info/i;
@@ -37,17 +30,6 @@ const PUSH_STOP_REASONS = new Map([
 const OVERSIZED_DECISION =
   `Merge the default branch by hand; a triage takes ${TRIAGE_LIMITS.conflicts} paths ` +
   `of ${TRIAGE_LIMITS.path} characters at most.`;
-const FORBIDDEN_ARGUMENTS = new Set([
-  "--force",
-  "-f",
-  "--force-with-lease",
-  "--force-if-includes",
-  "--mirror",
-  "--delete",
-  "--hard",
-  "--no-verify",
-]);
-const UNMERGED_CODES = new Set(["DD", "AU", "UD", "UA", "DU", "AA", "UU"]);
 const CONTENT_CONFLICT_CODES = new Set(["UU", "AA"]);
 const MODIFY_DELETE_CODES = new Set(["UD", "DU"]);
 // ASSUMPTION: symlink (120000) and gitlink (160000) entries hold no text to
@@ -72,112 +54,6 @@ const GENERATED_PROBE_LINES = 5;
 const BINARY_PROBE_LENGTH = 8000;
 const CONFLICT_MARKER = /^(?:<{7}|>{7}|\|{7})(?: |$)|^={7}$/m;
 const DECISIONS = new Set(["take-branch", "take-base", "combine", "regenerate"]);
-
-const ALLOWED_FORMS = {
-  commit: (rest) =>
-    (rest.length === 2 && rest[0] === "-m") || (rest.length === 2 && rest[0] === "--amend" && rest[1] === "--no-edit"),
-  merge: (rest) =>
-    (rest.length === 3 && rest[0] === "--no-ff" && rest[1] === "--no-commit" && SHA.test(rest[2])) ||
-    (rest.length === 1 && rest[0] === "--abort"),
-  push: (rest) => rest.length === 2 && !rest[0].startsWith("-") && PUSH_REFSPEC.test(rest[1]),
-};
-
-export class TriageStop extends Error {
-  constructor(code, reason, details = {}) {
-    super(reason);
-    this.name = "TriageStop";
-    this.code = code;
-    this.details = details;
-  }
-
-  toJSON() {
-    return { stop: this.code, reason: this.message, ...this.details };
-  }
-}
-
-function isAllowedForm(subcommand, rest) {
-  if (!TRIAGE_GIT_SUBCOMMANDS.includes(subcommand)) {
-    return false;
-  }
-  const form = ALLOWED_FORMS[subcommand];
-  return form ? form(rest) : !rest.some((argument) => FORBIDDEN_ARGUMENTS.has(argument));
-}
-
-export function assertAllowedGitCommand(args) {
-  const [subcommand, ...rest] = args;
-  if (!isAllowedForm(subcommand, rest)) {
-    throw new TriageStop("forbidden_git_command", "The triage may not run this git command.", { args });
-  }
-}
-
-export function createGitRunner(cwd) {
-  return (args, acceptedExitCodes = [0]) => {
-    assertAllowedGitCommand(args);
-    const result = spawnSync("git", args, { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, windowsHide: true });
-    if (result.error) {
-      throw result.error;
-    }
-    if (!acceptedExitCodes.includes(result.status)) {
-      throw new Error(result.stderr.trim() || result.stdout.trim() || `git exited with ${result.status}`);
-    }
-    return result;
-  };
-}
-
-function parseStatus(output) {
-  const entries = [];
-  const fields = output.split("\0");
-  for (let index = 0; index < fields.length; index += 1) {
-    const field = fields[index];
-    if (field.length < 4) {
-      continue;
-    }
-    const code = field.slice(0, 2);
-    entries.push({ code, path: field.slice(3) });
-    // A rename or copy carries its source path in the next field.
-    if (code[0] === "R" || code[0] === "C") {
-      index += 1;
-    }
-  }
-  return entries;
-}
-
-function pendingPaths(git) {
-  return parseStatus(git(["status", "--porcelain=v1", "-z", "--untracked-files=all"]).stdout).map(
-    (entry) => entry.path,
-  );
-}
-
-function readHead(git) {
-  return git(["rev-parse", "HEAD"]).stdout.trim();
-}
-
-function currentBranch(git) {
-  return git(["rev-parse", "--abbrev-ref", "HEAD"]).stdout.trim();
-}
-
-function readMergeHead(git) {
-  const result = git(["rev-parse", "-q", "--verify", "MERGE_HEAD"], [0, 1]);
-  return result.status === 0 ? result.stdout.trim() : null;
-}
-
-function objectId(git, spec) {
-  const result = git(["rev-parse", "-q", "--verify", spec], [0, 1, 128]);
-  return result.status === 0 ? result.stdout.trim() : null;
-}
-
-function readBlob(git, spec) {
-  return git(["cat-file", "blob", spec]).stdout;
-}
-
-function headParents(git) {
-  const [, ...parents] = git(["rev-list", "--parents", "-n", "1", "HEAD"]).stdout.trim().split(" ");
-  return parents;
-}
-
-function parentsMatch(parents, trustedHead, recordedBase) {
-  return parents.length === 2 && parents[0] === trustedHead && parents[1] === recordedBase;
-}
 
 const PRECONDITIONS = [
   ["pull_request_not_open", "The pull request is not open.", (input) => input.pullRequest.state === "OPEN"],
@@ -285,22 +161,6 @@ function checkPreconditions(git, input) {
   checkCleanWorktree(git);
   checkBase(git, input);
   return { recordedBase: input.pullRequest.baseSha, trustedHead: input.trustedHead };
-}
-
-function readStages(git, path) {
-  return git(["ls-files", "-u", "-z", "--", path])
-    .stdout.split("\0")
-    .filter(Boolean)
-    .map((line) => {
-      const [mode, sha, stage] = line.split("\t")[0].split(" ");
-      return { mode, sha, stage: Number(stage) };
-    });
-}
-
-function listConflicts(git) {
-  return parseStatus(git(["status", "--porcelain=v1", "-z", "--untracked-files=no"]).stdout)
-    .filter((entry) => UNMERGED_CODES.has(entry.code))
-    .map(({ code, path }) => ({ code, path, stages: readStages(git, path) }));
 }
 
 function globToRegExp(glob) {
