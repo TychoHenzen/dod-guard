@@ -4,6 +4,7 @@ import process from "node:process";
 import { parseArgs } from "../../../lib/args.mjs";
 import { readJsonFile } from "../../../lib/read-text.mjs";
 import { normalizeGitHubHierarchy, normalizeGitHubReviewThreads, redactSecrets } from "./lib/fix-support.mjs";
+import { pullRequestMergeState } from "./lib/merge-state.mjs";
 
 const SELECTION_SEPARATOR = /[\s,]+/;
 const USAGE = [
@@ -11,6 +12,7 @@ const USAGE = [
   "  fix-support.mjs normalize-github-comments --input=<response.json> [--selected=<GH ids>]",
   "  fix-support.mjs normalize-github-hierarchy --input=<issue.json>",
   "  fix-support.mjs redact-context --input=<context.json>",
+  "  fix-support.mjs merge-state --input=<pull.json>",
 ].join("\n");
 
 function selectedIds(value = "") {
@@ -21,6 +23,7 @@ function selectedIds(value = "") {
 }
 
 const COMMANDS = {
+  "merge-state": (args) => pullRequestMergeState(readJsonFile(args.input)),
   "normalize-github-comments": (args) =>
     normalizeGitHubReviewThreads(readJsonFile(args.input), selectedIds(args.selected)),
   "normalize-github-hierarchy": (args) => normalizeGitHubHierarchy(readJsonFile(args.input)),
