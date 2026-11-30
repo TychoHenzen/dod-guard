@@ -263,8 +263,9 @@ files, commits, and checks. It does not create a parallel local plan.
 ## Closure records
 
 Two records let delivered and superseded issues close without a person. They
-are defined here once; `skills/complete-pr/scripts/lib/closure-records.mjs`
-parses and renders them, `skills/complete-pr/scripts/closure.mjs` is the
+are defined here once; `lib/supersedes-record.mjs` parses the `supersedes`
+record, `skills/complete-pr/scripts/lib/closure-records.mjs` parses and renders
+the completion record, `skills/complete-pr/scripts/closure.mjs` is the
 command that records and applies them, and no prose comment is parsed in
 their place.
 
@@ -386,6 +387,12 @@ that is not closed and is not part of the group. The hold names the blocker as
 "blocked_by relationship missing", and `closure.mjs snapshot` fails when a blocker
 read fails. An In Progress delivery that resumes is never held by a blocker. The
 closure judgement does not read `blockedBy`.
+
+select-next holds an open issue that a target issue's `supersedes` record names,
+in every status, with "issue #N is superseded by #R" until `closure.mjs` closes
+it. A Todo root whose `supersedes` record cannot be read is `needs-refinement`,
+with the record's error as its reason. select-next derives `activeCheckpoint` and
+`trustedHeadSha` from the completion records itself, as `annotate` does.
 
 A Todo root whose body `parseIssueBodyRecords` cannot read cleanly is classified
 `needs-refinement`: not eligible, never selected, and counted as held work. A

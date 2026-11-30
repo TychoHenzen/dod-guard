@@ -80,17 +80,18 @@ its review, the run stops with that blocker.
 
 `goal-sdlc` repeats that lifecycle across the linked Project's queue. It picks
 the next parent PBI with `scripts/select-next.mjs` (which classifies the
-annotated closure snapshot by `owner/name#number` through the classifier it
+closure snapshot by `owner/name#number` through the classifier it
 shares with the closure helper), runs the `quick-pbi` stages from the one that
 parent has reached, and continues until no eligible work remains.
 Before its first pass it runs `scripts/plugin-version-check.mjs`. It stops the
 run when the loaded plugin copy is older than the release on master and lists
 the refresh commands for you to run. An unreadable version is reported and the
 run continues.
-The annotate step only overlays `activeCheckpoint` and `trustedHeadSha`
-from the completion records and leaves every relation as read. With
-`--output=<annotated-file>` it writes the annotated snapshot to that file. Each
-pass starts with a cleanup report from `closure.mjs plan`: the delivered and
+select-next derives `activeCheckpoint` and `trustedHeadSha` from the
+completion records itself and leaves every relation as read. It holds an open
+issue that a `supersedes` record names until the closure helper closes it.
+`closure.mjs annotate --output=<file>` writes the same overlay for other
+readers. Each pass starts with a cleanup report from `closure.mjs plan`: the delivered and
 superseded issues it closes through `apply`, every hold, and every closed or
 Done record without verified evidence, which it reports and never reopens. The
 snapshot reads only non-archived Project items, so a verified root archived before
