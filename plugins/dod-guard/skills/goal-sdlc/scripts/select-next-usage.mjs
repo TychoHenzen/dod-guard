@@ -58,10 +58,12 @@ A Todo or Backlog root with a branch named codex/<issue>-... whose
 openPullRequest is not true is an unfinished delivery. It is held with the
 branch named in its reason, and while any root is held that way no Todo or
 Backlog group is selected. An In Progress group still resumes.
-A Todo root whose body has a missing or unreadable refinement record, or
-acceptance ids that disagree with its checkboxes, is reported with kind
-needs-refinement and its reasons. It is never selected; run
-/refine-backlog-item on it, which leaves its Status as Todo.
+A Todo root whose body has a missing or unreadable refinement record,
+acceptance ids that disagree with its checkboxes, or a refine request (an
+issue comment headed ## Refine again, written by refine-backlog-item's
+scripts/refine-request.mjs) is reported with kind needs-refinement and its
+reasons. It is never selected; run /refine-backlog-item on it, which leaves
+its Status as Todo.
 An open issue that a target issue's supersedes record names is held with
 "issue #N is superseded by #R" in every status until closure.mjs closes it.
 A Todo root whose supersedes record cannot be read is needs-refinement with
