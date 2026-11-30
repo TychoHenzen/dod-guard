@@ -1,11 +1,13 @@
 // What a queue group needs before select-next may pick it: the owner's parked record, a replacement
-// root's supersedes record, an unfinished delivery branch, open blockers, and a readable refinement.
-// queue-classifier.mjs judges completion evidence and calls this module for the holds that only apply
-// to work that has not started. Every function is pure and reads only the records it is handed.
+// root's supersedes record, an unfinished delivery branch, open blockers, and a readable refinement with
+// no refine request. queue-classifier.mjs judges completion evidence and calls this module for the holds
+// that only apply to work that has not started. Every function is pure and reads only the records it is
+// handed.
 
 import { parseIssueBodyRecords } from "./issue-body-records.mjs";
 import { parkedRecords } from "./parked-record.mjs";
 import { branchReasons } from "./queue-branches.mjs";
+import { refineRequests } from "./refine-request-record.mjs";
 import { sameRepository } from "./repository-identity.mjs";
 import { rootsNaming } from "./supersedes-record.mjs";
 
@@ -57,9 +59,16 @@ function parkedReasons(root) {
   );
 }
 
+// A trusted comment can ask that a refined Todo root be refined again; its reason says what to re-read.
+function refineRequestReasons({ issueNumber, issue }) {
+  return refineRequests(issue?.comments).map(
+    ({ reason }) => `issue #${issueNumber} asks to be refined again: ${reason}`,
+  );
+}
+
 function refinementDecision(root, status, context) {
   if (status !== "Todo" || !root) return null;
-  const reasons = refinementReasons(root, context);
+  const reasons = [...refinementReasons(root, context), ...refineRequestReasons(root)];
   return reasons.length > 0 ? { kind: "needs-refinement", eligible: false, reasons } : null;
 }
 

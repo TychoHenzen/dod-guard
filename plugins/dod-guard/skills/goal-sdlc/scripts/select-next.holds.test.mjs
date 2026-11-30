@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { renderParkedRecord } from "../../../lib/parked-record.mjs";
+import { renderRefineRequest } from "../../../lib/refine-request-record.mjs";
 import { issue, item, REPOSITORY, selectNext, snapshot } from "./select-next.test-support.mjs";
+import { USAGE } from "./select-next-usage.mjs";
 
 const OPEN_BLOCKER = { repository: REPOSITORY, number: 250, state: "open" };
 const PARKED_COMMENT = {
@@ -9,6 +11,13 @@ const PARKED_COMMENT = {
   body: renderParkedRecord({ blocked: "waiting on the owner", unblocksWhen: "the owner answers" }),
   author_association: "OWNER",
 };
+const REQUEST_COMMENT = {
+  id: 8,
+  body: renderRefineRequest({ reason: "re-read scope after #250" }),
+  author_association: "OWNER",
+};
+const REFINE_HEADING = /## Refine again/u;
+const REFINE_SCRIPT = /refine-request\.mjs/u;
 
 // Two Todo roots, 40 and 41, built from the given issues.
 function twoRoots(first, extra = {}) {
@@ -50,4 +59,19 @@ test("a Todo root with an unfinished delivery branch holds the queue and names t
     kind: "hold",
     reasons: ["issue #40 has unfinished delivery branch codex/40-example without an open pull request"],
   });
+});
+
+test("a Todo root with a refine request is needs-refinement with its reason and the next is selected", async () => {
+  const result = await selectNext(twoRoots(issue(40, { comments: [REQUEST_COMMENT] })));
+  assert.equal(result.selected.rootIssueNumber, 41);
+  assert.deepEqual(groupOf(result, 40), {
+    rootIssueNumber: 40,
+    kind: "needs-refinement",
+    reasons: ["issue #40 asks to be refined again: re-read scope after #250"],
+  });
+});
+
+test("the usage text documents the refine request", () => {
+  assert.match(USAGE, REFINE_HEADING);
+  assert.match(USAGE, REFINE_SCRIPT);
 });
