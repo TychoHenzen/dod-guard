@@ -392,7 +392,9 @@ resolved, declines unsupported, already-fixed and stale ones with an evidence
 reply and resolves their threads, routes partly fixed or out-of-slice ones to
 an existing destination issue before resolving, and rechecks outdated ones
 instead of skipping them. It pushes the smallest verified fix before replying
-to or resolving GitHub threads.
+to or resolving GitHub threads. When it has a fix to push and the pull request
+conflicts with its base, it stops before any edit with `merge_conflict`; run
+conflict triage, then run it again.
 
 After review, explicitly accept and complete the current pull request:
 
