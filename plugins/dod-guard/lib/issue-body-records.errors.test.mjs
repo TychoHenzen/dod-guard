@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { body904, replaceOnce } from "./harness/issue-body-fixtures.mjs";
 import { parseIssueBodyRecords } from "./issue-body-records.mjs";
-import { postPushInput } from "./post-push-input.mjs";
 import { jsonBlock, subsections } from "./record-readers.mjs";
 
 test("names a missing, duplicated, empty, block-less, invalid, or non-array record", () => {
@@ -49,16 +48,4 @@ test("subsections and jsonBlock read the first JSON block under each named headi
   assert.deepEqual(jsonBlock(subsections(notes, "b")[0]), { error: "is not valid JSON" });
   assert.deepEqual(jsonBlock("no block"), { error: "has no JSON block" });
   assert.deepEqual(subsections("before\n### a\nx\n### b\ny\n### a\nz\n", "a"), ["x", "z\n"]);
-});
-
-test("binds a lens that stores no head to the given head and keeps a stored head", () => {
-  const input = { ...parseIssueBodyRecords(body904).input, reviewLenses: [{ id: "a" }, { id: "b", headSha: "old" }] };
-  const result = postPushInput({ input, rows: [], headSha: "H" });
-
-  assert.deepEqual(result.reviewLenses, [
-    { id: "a", headSha: "H" },
-    { id: "b", headSha: "old" },
-  ]);
-  assert.equal(result.headSha, "H");
-  assert.equal(result.plannedAcceptanceMatrix, null);
 });

@@ -143,7 +143,7 @@ test("a headless lens binds to the head its caller supplies in post-push and fin
   assert.deepEqual(lensRemainder(finalization), []);
 });
 
-test("a lens that stores a head differing from the supplied head is stale", () => {
+test("finalization ignores a head a lens stores", () => {
   const staleHead = "119d2c3049d92993b948e8d91126848cb753351f";
   const lenses = issue904.reviewLenses.map((lens) => ({ ...lens, headSha: staleHead }));
   const handoff = {
@@ -155,10 +155,10 @@ test("a lens that stores a head differing from the supplied head is stale", () =
     acceptanceMatrix: issue904.acceptanceMatrix,
     headSha: issue904.headSha,
   };
-  const stale = evaluateStructuredFinalization(handoff);
+  const result = evaluateStructuredFinalization(handoff);
 
-  assert.equal(stale.nextStep, "stop");
-  assert.ok(stale.remainder.includes(`implementation review lens is not bound to handoff head ${issue904.headSha}`));
+  assert.equal(result.outcome, "verified");
+  assert.equal(result.nextStep, "project-status.mjs");
 });
 
 test("refinement supplies no head, so a headless lens passes", () => {

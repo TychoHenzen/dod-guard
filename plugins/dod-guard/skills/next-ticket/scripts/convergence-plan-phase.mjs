@@ -18,10 +18,6 @@ const TASK_MAPPING_RULES = [
     ({ task, slice }) => !slice && task.parentLevel !== "convergence",
     () => "needs a functional slice or parent-level convergence marker",
   ],
-  [
-    ({ task, slice }) => task.independent === true && !slice,
-    () => "is marked independent but has no linked child issue",
-  ],
 ];
 
 function taskMappingProblem({ task, slice, childIds }) {

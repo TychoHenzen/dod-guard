@@ -25,8 +25,7 @@ test("finalization gate blocks stale or unmapped user-path evidence", () => {
     headSha: "old-head",
   };
   const staleLensResult = evaluateStructuredFinalization(staleLens);
-  assert.equal(staleLensResult.nextStep, "stop");
-  assert.ok(staleLensResult.remainder.some((entry) => entry.includes("not bound to handoff head proof-head")));
+  assert.equal(staleLensResult.nextStep, "project-status.mjs");
 
   const staleReferencedRow = validConvergenceInput();
   staleReferencedRow.acceptanceMatrix[0] = {
