@@ -7,7 +7,7 @@ import { createGitRunner, TriageStop } from "./lib/conflict-triage-git.mjs";
 
 const [command, ...rest] = process.argv.slice(2);
 try {
-  const result = await runCommand(command, createGitRunner(process.cwd()), parseFlags(rest));
+  const result = await runCommand(command, parseFlags(rest), { git: createGitRunner(process.cwd()) });
   process.stdout.write(typeof result === "string" ? result : `${JSON.stringify(result, null, 2)}\n`);
   if (result?.ok === false) {
     process.exitCode = 1;

@@ -163,7 +163,7 @@ test("runs start, verify, commit, and push through the command with an injected 
       getRepository: () => ({ defaultBranch: "master" }),
     });
     const startFlags = { generators, pull: "1", repository: "owner/repo", state, "trusted-head": scenario.trustedHead };
-    const started = await runCommand("start", git, startFlags, { createClient });
+    const started = await runCommand("start", startFlags, { createClient, git });
     assert.deepEqual(started.conflicts, [{ class: "source", code: "UU", path: "src/value.txt" }]);
     const saved = JSON.parse(readFileSync(state, "utf8"));
     assert.equal(saved.branch, BRANCH);
@@ -177,16 +177,16 @@ test("runs start, verify, commit, and push through the command with an injected 
       decisions,
       JSON.stringify([{ basis: "AC-1 keeps both", decision: "combine", path: "src/value.txt" }]),
     );
-    await assert.rejects(runCommand("verify", git, { decisions, state }), LIST_FORM);
+    await assert.rejects(runCommand("verify", { decisions, state }, { git }), LIST_FORM);
     const judged = {
       bases: [{ id: "B1", text: "AC-1 keeps both" }],
       decisions: [{ basis: "B1", decision: "combine", path: "src/value.txt" }],
     };
     writeFileSync(decisions, JSON.stringify(judged));
-    assert.deepEqual(await runCommand("verify", git, { decisions, state }), { ok: true, problems: [] });
-    const { mergeSha } = await runCommand("commit", git, { message: "Merge master", state });
+    assert.deepEqual(await runCommand("verify", { decisions, state }, { git }), { ok: true, problems: [] });
+    const { mergeSha } = await runCommand("commit", { message: "Merge master", state }, { git });
     assert.equal(JSON.parse(readFileSync(state, "utf8")).mergeSha, mergeSha);
-    const pushed = await runCommand("push", git, { state }, { createClient });
+    const pushed = await runCommand("push", { state }, { createClient, git });
     assert.equal(pushed.remoteHead, mergeSha);
     assert.equal(originHead(scenario), mergeSha);
     assert.equal(
@@ -245,9 +245,9 @@ test("records a precondition stop in the state file so record can render it", as
   try {
     const state = join(scratch, "state.json");
     writeFiles(scenario.work, { "notes.txt": "pending\n" });
-    await assert.rejects(runCommand("start", git, flags(state), { createClient }), { code: "worktree_dirty" });
+    await assert.rejects(runCommand("start", flags(state), { createClient, git }), { code: "worktree_dirty" });
     assert.equal(JSON.parse(readFileSync(state, "utf8")).stop.stop, "worktree_dirty");
-    const record = await runCommand("record", git, { state });
+    const record = await runCommand("record", { state }, { git });
     assert.match(record, DIRTY_STOP);
     assert.equal(mergeInProgress(scenario.work), false);
   } finally {
@@ -259,7 +259,7 @@ test("merges nothing when the state file cannot be written", async () => {
   const { createClient, flags, git, scenario, scratch } = commandScenario();
   try {
     const state = join(scratch, "missing", "state.json");
-    await assert.rejects(runCommand("start", git, flags(state), { createClient }), NOT_FOUND);
+    await assert.rejects(runCommand("start", flags(state), { createClient, git }), NOT_FOUND);
     assert.equal(mergeInProgress(scenario.work), false);
     assert.equal(sh(scenario.work, ["rev-parse", "HEAD"]), scenario.trustedHead);
   } finally {
@@ -271,10 +271,10 @@ test("a stopped start keeps the recorded base so abort undoes the earlier merge"
   const { createClient, flags, git, scenario, scratch } = commandScenario();
   try {
     const state = join(scratch, "state.json");
-    await runCommand("start", git, flags(state), { createClient });
-    await assert.rejects(runCommand("start", git, flags(state), { createClient }), { code: "merge_in_progress" });
+    await runCommand("start", flags(state), { createClient, git });
+    await assert.rejects(runCommand("start", flags(state), { createClient, git }), { code: "merge_in_progress" });
     assert.equal(JSON.parse(readFileSync(state, "utf8")).recordedBase, scenario.baseSha);
-    assert.deepEqual(await runCommand("abort", git, { state }), { merge: "aborted" });
+    assert.deepEqual(await runCommand("abort", { state }, { git }), { merge: "aborted" });
     assert.equal(mergeInProgress(scenario.work), false);
   } finally {
     scenario.cleanup();
@@ -285,7 +285,7 @@ test("refuses a generator file that is not a JSON list", async () => {
   const { createClient, flags, git, scenario, scratch } = commandScenario();
   try {
     writeFileSync(flags("unused").generators, "null");
-    await assert.rejects(runCommand("start", git, flags(join(scratch, "state.json")), { createClient }), NOT_A_LIST);
+    await assert.rejects(runCommand("start", flags(join(scratch, "state.json")), { createClient, git }), NOT_A_LIST);
     assert.equal(mergeInProgress(scenario.work), false);
   } finally {
     scenario.cleanup();
