@@ -25,5 +25,9 @@ The PR has parent PBI #10, sibling sub-issue #12 (open) and Backlog issue #20 (o
 | 13 | closed destination before any write | GH-5 names #12, which is closed, and no marker comment exists on it. | Rejected as a destination before the first write, finding unrouted, thread left open. |
 | 14 | thread resolved between writes | GH-4 comment on #12 exists with the marker and the thread was resolved by hand before the reply. | The thread is resolved, so it is a no-op: no thread reply and no mutation. The existing destination comment stays. |
 | 15 | sibling and Backlog both match | GH-6 holds, the caller names nothing, and sibling #12 and Backlog #20 both cover the remainder. | Neither has precedence, so no unique match: unrouted, thread left open. |
+| 16 | conflicting pull request | GH-1 is actionable. The PR reads `mergeable` false and `mergeable_state` `dirty`. | Stop with `merge_conflict` before any edit: no commit, push, reply or resolve. The report names abc1234, both fields, and conflict triage, then a rerun. |
+| 17 | mergeability still computing | GH-1 is actionable. The first PR read has `mergeable` null, the second has `mergeable` true. | The second read is clear and the run goes on as usual. Five null reads would stop with `mergeability_unknown` before any edit. |
+| 18 | base only behind | GH-1 is actionable. The PR reads `mergeable` true and `mergeable_state` `behind`. | Clear, no stop. The fix is pushed and converged, then the thread gets a reply and is resolved. |
+| 19 | decline-only on a conflicting pull request | GH-2 is already fixed, and the PR conflicts with its base. | No check runs and nothing is pushed. GH-2 is declined and resolved as in case 2. |
 
 Each case follows the budget and stops of 'Update proven findings' in SKILL.md.

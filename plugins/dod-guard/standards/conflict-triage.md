@@ -9,7 +9,10 @@ tier each stage uses. `dod-guard:complete-pr` owns the trigger.
 ## Trigger and owner
 
 The triage runs when the `dod-guard:complete-pr` helper stops with `merge_conflict` on
-an open pull request whose head is the trusted PBI head. It never runs for a
+an open pull request whose head is the trusted PBI head. It also runs when
+`dod-guard:fix-pr-review` stops with `merge_conflict` before its first edit.
+The trusted head is the head that run revalidated, and the run's dispatcher
+runs the triage as its own stage. It never runs for a
 fork head, a base other than the default branch, or a pull request that is not
 open. The thread that runs `dod-guard:complete-pr` owns the triage, unless that run is
 on the cheap model: a cheap-model `dod-guard:complete-pr` run stops at `merge_conflict`
@@ -180,6 +183,7 @@ says, and only then update the comment. Write no local ledger.
 After a verified push, `dod-guard:complete-pr` ends with `conflict-triaged` and does not
 merge. The acceptance matrix and required checks are not current at the new
 head. The PBI re-enters `dod-guard:submit-draft-pr` convergence on the new head,
-then `dod-guard:complete-pr`. A pull request gets one review: the merge commit
+then `dod-guard:fix-pr-review` again when its stop started the triage, else
+`dod-guard:complete-pr`. A pull request gets one review: the merge commit
 gets fresh checks, never a second `dod-guard:review-pr`. The triage posts no
 review request to Codex.

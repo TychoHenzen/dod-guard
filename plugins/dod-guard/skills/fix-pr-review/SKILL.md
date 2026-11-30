@@ -56,6 +56,17 @@ Record exact evidence for each non-actionable finding, make no edit for it, and 
 
 A `partial` or `out-of-slice` finding is not declined: it follows "Route a partial or out-of-slice finding".
 
+## Check the base before editing
+
+Run it only when a selected finding is `actionable` or `partial`, after "Revalidate" and before the first edit. A run with nothing to push (only declines or routing) skips it.
+
+Read the PR with `gh api "repos/{owner}/{repo}/pulls/{number}"`, not the connector, save it outside the repo, then run
+`node "<skill-dir>/scripts/fix-support.mjs" merge-state --input=<pull.json>`.
+
+- `conflict` (`mergeable` false or `mergeable_state` `dirty`): stop with `merge_conflict` before any edit, commit, push, reply or resolve. GitHub builds no merge ref for a conflicting PR, so a pushed fix fails the merge-parent check in "Update proven findings" and its thread stays open. Report the head SHA and both fields. Remedy: conflict triage under `standards/conflict-triage.md`, then rerun this skill.
+- `unknown` (`mergeable` null, still computing): read again, at most 5 reads in all, one Bash call per read, pausing 20 seconds or less inside it. Still `unknown` at the fifth: stop with `mergeability_unknown` before any edit.
+- `clear`: continue. A base only behind (`mergeable_state` `behind`, or an older `base.sha`) is no stop: GitHub rebuilds the merge ref after the push.
+
 ## Implement and verify
 
 Apply the smallest coherent batch. Add a user-path or edge-case test when the finding exposed missing proof. Follow repo instructions for touched files. Never weaken or delete a test to pass.
@@ -134,6 +145,6 @@ Unrouted: push the fixed part of a `partial` finding, leave the thread open, pos
 
 ## Report
 
-Report the PBI, original and pushed heads (the revalidated head if nothing was pushed), fixed IDs, declined IDs with classification and evidence, routed IDs with the destination issue link, `unrouted: GH-<id>` entries, `unfixed: GH-<id> <failing command>` for each reverted finding, other skipped IDs with reasons, resolved thread IDs, changed files, commit, checks, provider updates and the finalization result of the rebound handoff. Confirm the parent PBI remains open.
+Report the PBI, original and pushed heads (the revalidated head if nothing was pushed), fixed IDs, declined IDs with classification and evidence, routed IDs with the destination issue link, `unrouted: GH-<id>` entries, `unfixed: GH-<id> <failing command>` for each reverted finding, a `merge_conflict` or `mergeability_unknown` stop with the `mergeable` and `mergeable_state` it read, other skipped IDs with reasons, resolved thread IDs, changed files, commit, checks, provider updates and the finalization result of the rebound handoff. Confirm the parent PBI remains open.
 
 Regression checks use [the fix-pr-review fixtures](fixtures.md).
