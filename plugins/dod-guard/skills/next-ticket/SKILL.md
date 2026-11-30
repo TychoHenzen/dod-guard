@@ -146,6 +146,6 @@ The matrix in that comment is the one fenced `json` block under `## Acceptance m
 
 `node <plugin-root>/skills/next-ticket/scripts/handoff-proof.mjs post-push --body-file=<path> --handoff-file=<path> --head-sha=<sha> [--children=<path>]`
 
-Stop before PR handoff on exit 1 or 2. Fix the matrix rows and rerun. When the proof names a lens that is not bound to the handoff head, the lens stores a head (refinement should have rejected it): delete `headSha` and `head` from the `lens-ownership` entries in the issue body, change nothing else, and rerun. Never write a head into a lens.
+Stop before PR handoff on exit 1 or 2. Fix the matrix rows and rerun. Never edit the issue body to pass this proof: it ignores the body-writing rules that only the refinement proof applies ("Structured handoff records" in `standards/project-workflow.md`).
 
 Report repository, Project, issue, branch, commit, the remote head read back with `git ls-remote`, checks, each criterion mapped to evidence, any new gate findings per task, and any check that could not run. Stop after the push, and after the Update-mode run when "Evidence records" requires one: `dod-guard:review-pr` is the one independent review.

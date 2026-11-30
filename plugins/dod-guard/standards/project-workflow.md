@@ -81,8 +81,8 @@ and its focused tests enforce the canonical lens IDs `implementation`,
 to the corresponding user-facing concern. Each lens entry records its owner,
 observable evidence, and the acceptance-matrix `acceptanceEvidence` and
 `verificationEvidence` that prove the lens before Project finalization. The
-proof binds each lens to the pushed head it is given; a stored head that
-differs from that head is reported as stale.
+proof binds each lens to the pushed head it is given through the lens's
+acceptance-matrix rows, and ignores a head that a lens entry stores.
 
 Task-list records use `parentLevel: "convergence"` on a task that owns
 cross-cutting parent work without a linked child. The following is an
@@ -180,16 +180,16 @@ notes`. The exact prose can vary, but the names and meaning stay stable:
 - `implementation-plan`: affected owners, approach, and verification approach.
 - `task-list`: ordered tasks with a clear dependency and an `independent`
   marker only when a task can be committed and closed separately. A task with
-  no linked sub-issue never can be, so the proof reports `independent: true`
-  on it.
+  no linked sub-issue never can be, so the refinement proof reports
+  `independent: true` on it; the post-push and finalization proofs ignore it.
 - `lens-ownership`: an array containing exactly one `implementation`,
   `wiring/usability`, `quality`, and `reliability` (failure/recovery) entry.
   Each entry repeats its
   review-lens id, owner, observable evidence, and any acceptance or
   verification evidence, and stores no head (the refinement proof reports a stored
-  `headSha` or `head`); the executable handoff proof
-  binds each lens to the pushed head it is given, reports a stored head that
-  differs as stale, and compares this record with the review-lens input instead
+  `headSha` or `head`); the post-push and finalization
+  proofs ignore a stored head, bind each lens to the pushed head through
+  its rows, and compare this record with the review-lens input instead
   of treating record presence as proof.
   A lens's own rows must name each path it requires exactly, ignoring case:
   `interactive-control` and `browser/e2e` for wiring/usability, `data/error`
@@ -225,6 +225,14 @@ byte-order mark, exits 2.
 `refine-backlog-item` runs it before `Todo`, and `next-ticket` runs it before
 the branch exists.
 
+Some rules govern how the body is written, not what a delivery proves:
+requirement ids, the body limits, a head stored in a `lens-ownership` entry,
+`independent: true` on a task with no linked sub-issue, and a Godot row that
+asks for a window. Only the refinement proof applies them; the post-push and
+finalization proofs skip them. So a body refined before such a rule existed
+never blocks a pushed branch, and no body edit is needed after the push. A new
+rule of this kind has to run in the refinement proof only.
+
 With `--plans` the same command also reads the step plan comments saved to that file and runs each plan's proxy checks over the checkout at `--root`. `--plans` and `--root` go together, and only `refinement` accepts them. A proxy hit that no `File:` line of its plan names, a proxy check that searched no file, a plan with no `File:` line, and a task id that appears twice are reported as an actionable remainder. `refine-backlog-item` passes both; `next-ticket` plans nothing and passes neither. When `--root` holds a `project.godot`, the same command also reports a planned-matrix row that is not `inapplicable` and whose `proof` or `expected` text asks for a window, screenshot, movie capture, or manual run, because a Godot project's rows must be checkable headless.
 
 Post-push proof: after the implementation handoff is pushed, run the post-push
@@ -239,8 +247,7 @@ The finalization variant takes the same options with the `finalization`
 subcommand; the complete-pr finalization gate runs it before it readies or
 merges. Both use the exit codes above. The proof binds every lens to
 `--head-sha`, so a push needs every row of the Acceptance matrix block re-observed at the new head, the Preflight checkpoint rows rewritten there, and a rerun,
-never an edit of the issue body, except deleting a stored `headSha` or `head` from a
-`lens-ownership` entry (an entry stores no head), after which the proof is rerun.
+never an edit of the issue body.
 
 Step plans are not one of the seven records and are not in the issue body. Each
 task has one `## Step plan: <task-id>` comment on the parent issue, written by
