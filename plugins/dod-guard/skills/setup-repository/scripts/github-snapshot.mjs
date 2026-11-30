@@ -1,6 +1,7 @@
 import { classifyOpenProjects } from "../../../lib/linked-project-response.mjs";
+import { WORKFLOW_STATUSES } from "../../../lib/status-options-write.mjs";
 
-const REQUIRED_STATUSES = ["Backlog", "Todo", "In Progress", "Done"];
+const REQUIRED_STATUSES = WORKFLOW_STATUSES.map(({ name }) => name);
 
 function isRecord(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -40,12 +41,8 @@ function checkName(check) {
   return typeof check.name === "string" ? check.name : "<unnamed>";
 }
 
-function isCheckObject(check) {
-  return Boolean(check) && typeof check === "object";
-}
-
 function checkResultBlockers(check) {
-  if (!isCheckObject(check)) return ["check result is missing or malformed"];
+  if (!check || typeof check !== "object") return ["check result is missing or malformed"];
   if (check.conclusion === "SUCCESS") return [];
   return [`check ${checkName(check)} concluded ${check.conclusion ?? "unknown"}`];
 }

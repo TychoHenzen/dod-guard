@@ -90,11 +90,15 @@ node <plugin-root>/skills/complete-pr/scripts/linked-project.mjs --repository=<o
 Branch on the outcome (`projects` lists owner, number, title):
 
 - `several` (exit 1): stop and list them.
-- `resolved` (exit 0): preserve it and merge status options.
+- `resolved` (exit 0): preserve it.
 - `none` (exit 1): create a Project under the repository owner, run `gh project link`, rerun as a readback. It must report `resolved`.
 - Exit 2: stop with the message.
 
-Read fields through the typed connector or REST ProjectsV2. The final Project has exactly one `Status` field with exactly one case-insensitive option each for `Backlog`, `Todo`, `In Progress`, `Done`. In a new empty Project, replace the unused default Status field if needed. In an existing one, never delete a populated field; use the supported update to keep every option id, name, color, and description. Stop if duplicate statuses cannot merge without changing item meaning. Re-query through the repository link; finding it by owner and title is not proof.
+The final Project has exactly one `Status` field with exactly one case-insensitive option each for `Backlog`, `Todo`, `In Progress`, `Done`. Run `node <plugin-root>/skills/setup-repository/scripts/status-options.mjs --repository=<owner/name>`. It finds the Project through the repository link (finding it by owner and title is not proof), reads its fields over REST, and on a new, empty, user-owned Project adds the missing statuses with the one write `standards/github-request-discipline.md` documents for it, keeping every existing option id, then reads the options back.
+
+- Exit 0 (`unchanged` or `updated`): the readback `options` names are the `statusOptions` of the section 9 snapshot.
+- Exit 1 (`refused`): nothing was written. Stop and report the `reason`. A populated or org-owned Project missing a status needs a person to add the option in the Project settings; never change its options. Rerun as a readback afterwards.
+- Exit 2: stop with the message.
 
 Labels: read live labels (name, description, color) and `scripts/workflow-labels.json`. Through the labels REST endpoint, create missing catalog labels and normalize the description and color of existing ones. Never delete, rename, or alter non-catalog labels. Re-read all; catalog labels must match exactly.
 
