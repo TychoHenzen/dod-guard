@@ -63,7 +63,7 @@ test("an open blocker is reported before a missing refinement", () => {
   assert.equal(groupOf(classify(input), 100).decision.kind, "hold");
 });
 
-test("a refined Todo root with a refine request is needs-refinement, names the reason, and the next group is selected", () => {
+test("a refined Todo root with a refine request is needs-refinement, names the reason, next group selected", () => {
   const input = withIssues([item(100, "Todo"), item(101, "Todo")], [issue(100, { comments: REQUEST }), issue(101)]);
   const result = classify(input);
   const { decision } = groupOf(result, 100);
