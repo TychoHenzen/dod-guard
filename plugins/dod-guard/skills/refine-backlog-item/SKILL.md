@@ -15,7 +15,7 @@ Resolve the plugin root from this skill's directory. Read and apply `standards/w
 
 1. Resolve the repository, linked Project, and Backlog and Todo statuses per the discipline standard ("Resolve the repository and Project"). Get the Project from `node <plugin-root>/skills/complete-pr/scripts/linked-project.mjs --repository=<owner/name>`. Stop on outcome `none` or `several`, or on exit 2.
 2. Verify the issue is in the repository, is in that Project, and has Status `Backlog` or `Todo`. Drafts are not accepted.
-   - A `Todo` parent is refined in place, for example after `select-next` reported it as `needs-refinement`. Run the whole skill, leave its Status `Todo`, and skip step 6 of "Apply labels and verify".
+   - A `Todo` parent is refined in place, for example after `select-next` reported it as `needs-refinement` (an unreadable body, or a refine request). Run the whole skill, leave its Status `Todo`, and skip step 6 of "Apply labels and verify".
    - Exception: a parent in `Todo` or `In Progress` after `dod-guard:next-ticket` stopped with `step-plan-missing`. Run only "Write the step plans", leave Status unchanged, and change nothing else.
 3. Fetch all live labels with descriptions: GitHub MCP, else `gh api --paginate "repos/{owner}/{repo}/labels?per_page=100"`.
 4. Check that each label below has exactly one exact-name match and a nonempty description. Otherwise stop before any mutation.
@@ -59,6 +59,14 @@ This is the one close this skill makes by hand. The hierarchy close in "Effort 1
 4. Read back state `CLOSED`, state reason `NOT_PLANNED`, and Status `Done`. The queues read a closed root as complete only when all three hold, and hold one that is closed but not Done. On any mismatch, report the partial state and stop.
 
 Skip labels, body sections, and step plans. The final report names the case, the evidence, and for a duplicate the issue it duplicates.
+
+## Refine requests
+
+A refine request is an issue comment headed `## Refine again`, defined once in `lib/refine-request-record.mjs` under the plugin root, that asks for a refined issue to be refined again. select-next reports a Todo root with one as `needs-refinement`, with the request's reason. List, write and clear requests only with `node <skill-dir>/scripts/refine-request.mjs --action=<list|request|clear> --repository=<owner/name> --issue=<number>`, and read the JSON it prints. Exit 0 means the readback shows the requested state.
+
+- Read: during research, run `--action=list` on the issue. Treat each request's reason as direction, and record it and what it changed in Implementation notes (`clarifications`, or `discovery-triage` without structured records).
+- Clear: after step 5 of "Apply labels and verify" exits 0, and before any Status change, run `--action=clear --comments=<id>,<id>` with the comment ids you listed. Never clear a request you did not list. On a non-zero exit, stop before the Status change and report.
+- Write: when the research shows that another open Backlog or Todo issue's refined scope changes once this issue is delivered, or a comment on this issue asks to re-read its scope after another open issue closes, run `--action=request --issue=<issue to re-read> --reason=<which issue, and what to re-read>`. When that issue must wait for the other's delivery, also run `gh api --method POST repos/<owner>/<repo>/issues/<waiting issue>/dependencies/blocked_by -F issue_id=<numeric REST id of the issue it waits for>`, then read `dependencies/blocked_by` back. Never write a free-text comment for this: the selector reads none. Write no request on an In Progress issue; record the effect in `discovery-triage`.
 
 ## Repository gate preflight
 
@@ -169,4 +177,4 @@ Post as the authenticated user. Write a plan for every task lacking a comment th
 
 If an edit fails or a readback taken before the status change disagrees, stop before the status change, report the actual partial state, and never claim readiness.
 
-Final report: PBI, priority, effort, standard labels, linked or replacement issues, and unresolved decisions. Then stop before implementation. Regression checks use [the refinement fixtures](fixtures.md).
+Final report: PBI, priority, effort, standard labels, linked or replacement issues, refine requests cleared and written, and unresolved decisions. Then stop before implementation. Regression checks use [the refinement fixtures](fixtures.md).
