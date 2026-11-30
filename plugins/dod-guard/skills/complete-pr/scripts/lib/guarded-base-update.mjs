@@ -56,7 +56,7 @@ function stopForSyncedBranch(previousHead, syncedHead) {
   stop(
     "branch_synced",
     `The branch moved from ${previousHead} to the verified sync head ${syncedHead}; nothing was merged.`,
-    `${structured}; ${ordinary}. Then rerun the helper with --pushed-head ${syncedHead}.`,
+    `${structured}; ${ordinary}. Then rerun the helper with --pushed-head ${syncedHead} and the same route flag.`,
   );
 }
 
