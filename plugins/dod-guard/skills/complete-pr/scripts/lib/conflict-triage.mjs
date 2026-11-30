@@ -2,17 +2,15 @@ import { TRIAGE_LIMITS } from "../../../../lib/handoff-limits.mjs";
 import {
   headParents,
   listConflicts,
-  objectId,
   parentsMatch,
   pendingPaths,
-  readBlob,
   readHead,
   readMergeHead,
 } from "./conflict-triage-checkout.mjs";
 import { classifyConflicts } from "./conflict-triage-classify.mjs";
-import { findGenerator, validateGenerators } from "./conflict-triage-generators.mjs";
+import { validateGenerators } from "./conflict-triage-generators.mjs";
 import { TriageStop } from "./conflict-triage-git.mjs";
-import { abortOwnMerge, resolutionSource } from "./conflict-triage-own-merge.mjs";
+import { abortOwnMerge } from "./conflict-triage-own-merge.mjs";
 import { checkPreconditions } from "./conflict-triage-preconditions.mjs";
 
 // The rules these mechanics enforce live in standards/conflict-triage.md. This
@@ -31,8 +29,6 @@ const PUSH_STOP_REASONS = new Map([
 const OVERSIZED_DECISION =
   `Merge the default branch by hand; a triage takes ${TRIAGE_LIMITS.conflicts} paths ` +
   `of ${TRIAGE_LIMITS.path} characters at most.`;
-const CONFLICT_MARKER = /^(?:<{7}|>{7}|\|{7})(?: |$)|^={7}$/m;
-const DECISIONS = new Set(["take-branch", "take-base", "combine", "regenerate"]);
 
 // The record lists each conflicted path on one line and holds a fixed number of
 // them (lib/handoff-limits.mjs), so a merge with more paths, or a longer one,
@@ -99,109 +95,6 @@ export function startTriage(git, input, { beforeMerge = () => undefined } = {}) 
     }
     throw error;
   }
-}
-
-// The judge states each basis once in bases, as { id, text }, and a decision
-// cites one by id, so the record writes a shared basis once. A decision whose
-// basis names no stated basis with text has no basis.
-function statedBases(bases) {
-  if (!Array.isArray(bases)) {
-    return new Set();
-  }
-  const stated = bases.filter((basis) => typeof basis?.id === "string" && String(basis.text ?? "").trim() !== "");
-  return new Set(stated.map((basis) => basis.id));
-}
-
-function unbasedConflicts(conflicts, decisionByPath, bases) {
-  const stated = statedBases(bases);
-  return conflicts.filter((conflict) => {
-    const decision = decisionByPath.get(conflict.path);
-    return !(decision && DECISIONS.has(decision.decision) && stated.has(decision.basis));
-  });
-}
-
-function decisionVisible(decision, ids) {
-  switch (decision) {
-    case "take-branch":
-      return ids.resolved === ids.branch;
-    case "take-base":
-      return ids.resolved === ids.base;
-    default:
-      return ids.resolved !== null && ids.resolved !== ids.branch && ids.resolved !== ids.base;
-  }
-}
-
-function unstagedPaths(git, source) {
-  return source === "" ? git(["diff", "--name-only", "-z"]).stdout.split("\0").filter(Boolean) : pendingPaths(git);
-}
-
-// The check is limited by path: paths outside the conflict set, and generated
-// paths that regen-check owns, are not judged, because tracked bundles
-// legitimately carry trailing whitespace. Inside a hand-resolved path the whole
-// diff against the trusted head is checked, base-side lines included.
-function whitespaceProblems(git, { conflicts, generators, source, trustedHead }) {
-  const resolvedPaths = conflicts
-    .filter((conflict) => findGenerator(conflict.path, generators) === null)
-    .map((conflict) => conflict.path);
-  if (resolvedPaths.length === 0) {
-    return [];
-  }
-  const range = source === "" ? ["--cached"] : [trustedHead, "HEAD"];
-  const check = git(["diff", "--check", ...range, "--", ...resolvedPaths], [0, 2]).stdout.trim();
-  return check ? [{ path: null, problem: `git diff --check: ${check}` }] : [];
-}
-
-// A declared generated path is rebuilt by its generator, so `regenerate` is the
-// only decision it takes, and no other path may claim `regenerate`.
-function pathProblems(git, conflict, decision, { generators, recordedBase, source, trustedHead }) {
-  const { path } = conflict;
-  const problems = [];
-  const resolved = objectId(git, `${source}:${path}`);
-  if (resolved !== null && CONFLICT_MARKER.test(readBlob(git, `${source}:${path}`))) {
-    problems.push({ path, problem: "conflict markers remain" });
-  }
-  const generated = findGenerator(path, generators) !== null;
-  if (generated !== (decision === "regenerate")) {
-    const problem = generated
-      ? "a declared generated path must be regenerated"
-      : "only a declared generated path can be regenerated";
-    problems.push({ path, problem });
-    return problems;
-  }
-  const ids = {
-    base: objectId(git, `${recordedBase}:${path}`),
-    branch: objectId(git, `${trustedHead}:${path}`),
-    resolved,
-  };
-  if (!(generated || decisionVisible(decision, ids))) {
-    problems.push({ path, problem: `decision ${decision} is not visible in the resolution` });
-  }
-  return problems;
-}
-
-export function verifyResolution(
-  git,
-  { trustedHead, recordedBase, conflicts, bases = [], decisions = [], generators = [] },
-) {
-  const source = resolutionSource(git, trustedHead, recordedBase);
-  const decisionByPath = new Map(decisions.map((decision) => [decision.path, decision]));
-  const unbased = unbasedConflicts(conflicts, decisionByPath, bases);
-  if (unbased.length > 0) {
-    throw new TriageStop("decision_without_basis", "Every conflicted path needs a judged decision with a basis.", {
-      decisionNeeded: "Judge each listed path, citing a basis the bases list states, or decide it by hand.",
-      paths: unbased.map((conflict) => conflict.path),
-    });
-  }
-  const context = { conflicts, generators, recordedBase, source, trustedHead };
-  const problems = [
-    ...listConflicts(git).map((conflict) => ({ path: conflict.path, problem: "still unmerged" })),
-    ...unstagedPaths(git, source).map((path) => ({ path, problem: "change is not in the resolution" })),
-    ...whitespaceProblems(git, context),
-    ...conflicts.flatMap((conflict) =>
-      pathProblems(git, conflict, decisionByPath.get(conflict.path).decision, context),
-    ),
-  ];
-  return { ok: problems.length === 0, problems };
 }
 
 function checkProvenance(git, { trustedHead, recordedBase }) {
