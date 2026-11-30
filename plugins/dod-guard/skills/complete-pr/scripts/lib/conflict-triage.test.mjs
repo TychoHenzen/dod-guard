@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: The tests inspect a real Git CLI.
 import { spawnSync } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: The tests list and read the triage module sources and remove fixture files.
+// biome-ignore lint/correctness/noNodejsModules: The tests read the triage sources and remove fixture files.
 import { readdirSync, readFileSync, rmSync } from "node:fs";
 // biome-ignore lint/correctness/noNodejsModules: The tests address fixture files.
 import { join } from "node:path";
