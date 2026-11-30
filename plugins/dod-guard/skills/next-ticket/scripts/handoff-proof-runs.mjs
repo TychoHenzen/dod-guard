@@ -8,6 +8,7 @@
 import { godotWindowRemainder } from "../../../lib/godot-window-rows.mjs";
 import { bodyLimitProblems, HANDOFF_LIMITS, lineProblem } from "../../../lib/handoff-limits.mjs";
 import { joinPlannedRows, readHandoffMatrix } from "../../../lib/handoff-matrix.mjs";
+import { independentTaskRemainder } from "../../../lib/independent-task-remainder.mjs";
 import { parseIssueBodyRecords } from "../../../lib/issue-body-records.mjs";
 import { postPushInput } from "../../../lib/post-push-input.mjs";
 import { checkpointRemainder, checkpointSection, readPreflightCheckpoint } from "../../../lib/preflight-checkpoint.mjs";
@@ -21,9 +22,9 @@ function outcomeOf(remainder) {
 
 // Parse errors stop before evaluation, and acceptance-id disagreements join the
 // convergence remainder. Requirement-id disagreements, a head stored in a
-// lens-ownership entry and a body over the handoff's limits join the remainder in
-// this proof only, and so does a Godot row that asks for a window, so post-push
-// and finalization never see them.
+// lens-ownership entry, an `independent` flag on a task with no linked child and a
+// body over the handoff's limits join the remainder in this proof only, and so does
+// a Godot row that asks for a window, so post-push and finalization never see them.
 function refinementProof({ body, children, plans = [], godot = false }) {
   const parsed = parseIssueBodyRecords(body);
   if (parsed.errors.length > 0) return { outcome: "parse error", remainder: parsed.errors };
@@ -32,6 +33,7 @@ function refinementProof({ body, children, plans = [], godot = false }) {
     ...parsed.remainder,
     ...parsed.requirementRemainder,
     ...parsed.lensHeadRemainder,
+    ...independentTaskRemainder(parsed.input.tasks),
     ...bodyLimitProblems(parsed.input),
     ...convergence.remainder,
     ...proxyRemainder(plans),
