@@ -548,7 +548,7 @@ test("aborts only a merge of the recorded base", () => {
   }
 });
 
-test("runs only allowlisted git commands and refuses destructive ones", async () => {
+test("runs only allowlisted git commands", async () => {
   const scenario = textScenario();
   const used = new Set();
   const recording = (args, codes) => {
@@ -567,6 +567,9 @@ test("runs only allowlisted git commands and refuses destructive ones", async ()
     scenario.cleanup();
   }
   assert.deepEqual([...used].sort(), [...TRIAGE_GIT_SUBCOMMANDS].sort());
+});
+
+test("refuses destructive git commands", () => {
   for (const forbidden of ["reset", "stash", "checkout", "rebase", "switch", "restore", "clean", "branch"]) {
     assert.ok(!TRIAGE_GIT_SUBCOMMANDS.includes(forbidden), forbidden);
   }
@@ -585,8 +588,11 @@ test("runs only allowlisted git commands and refuses destructive ones", async ()
   ]) {
     assert.throws(() => assertAllowedGitCommand(args), { code: "forbidden_git_command" }, args.join(" "));
   }
+});
+
+test("allowlist source check: only the guarded git runner spawns a program", () => {
   // Every git call goes through the guarded runner, and the triage modules call no
-  // other program, so it cannot reach gh merge --admin either.
+  // other program, so they cannot reach gh merge --admin either.
   const dir = new URL("./", import.meta.url);
   const modules = readdirSync(dir).filter((name) => /^conflict-triage(?:-[a-z-]+)?\.mjs$/.test(name));
   const sources = new Map(modules.map((name) => [name, readFileSync(new URL(name, dir), "utf8")]));
