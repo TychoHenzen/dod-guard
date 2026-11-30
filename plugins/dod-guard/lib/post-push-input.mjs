@@ -1,40 +1,24 @@
-// Binds the parsed records to the pushed head for the post-push proof.
+// Builds the post-push and finalization input from a saved issue body and
+// implementation handoff. A body or handoff that cannot be read returns
+// { failure } before any evaluation runs. Lens entries stay as stored: the
+// matrix rows a lens cites bind it to the head, so no head is added here.
+import { joinPlannedRows, readHandoffMatrix } from "./handoff-matrix.mjs";
+import { parseIssueBodyRecords } from "./issue-body-records.mjs";
 
-// A lens entry stores no head, so the proof binds one to the head the caller
-// supplies. Two places own that rule and must agree: this function gives a
-// headless lens the supplied head, and lensRowRemainder in
-// convergence-lens-rows.mjs reports a lens whose stored head differs, which
-// is how a legacy body that still stores one goes stale.
-function bindLensHead(lens, headSha) {
-  if (!lens || typeof lens !== "object") {
-    return lens;
+// The observed rows, joined to their planned rows by id, and the pushed head
+// replace the planned matrix; a row the join cannot place is a remainder entry.
+function postPushInput({ body, handoff, headSha, children }) {
+  const parsed = parseIssueBodyRecords(body);
+  if (parsed.errors.length > 0) {
+    return { failure: { outcome: "parse error", remainder: parsed.errors } };
   }
-  if (lens.headSha !== undefined || lens.head !== undefined) {
-    return lens;
+  const matrix = readHandoffMatrix(handoff);
+  if (matrix.error) {
+    return { failure: { outcome: "parse error", remainder: [matrix.error] } };
   }
-  return { ...lens, headSha };
-}
-
-// Returns the evaluateConvergence input for the post-push proof: the parsed
-// records with the observed acceptance matrix and the pushed head. The planned
-// matrix is dropped, since observed mode reads only the observed rows. Both the
-// lens-ownership record and the review lenses are bound, so
-// validateLensOwnershipRecord compares like with like.
-function postPushInput({ input, rows, headSha }) {
-  const bindAll = (lenses) => lenses.map((lens) => bindLensHead(lens, headSha));
-  const lensRecord = input.records["lens-ownership"];
-  const records = { ...input.records };
-  if (Array.isArray(lensRecord)) {
-    records["lens-ownership"] = bindAll(lensRecord);
-  }
-  return {
-    ...input,
-    records,
-    plannedAcceptanceMatrix: null,
-    acceptanceMatrix: rows,
-    headSha,
-    reviewLenses: bindAll(input.reviewLenses),
-  };
+  const joined = joinPlannedRows(matrix, parsed.input.plannedAcceptanceMatrix);
+  const input = { ...parsed.input, plannedAcceptanceMatrix: null, acceptanceMatrix: joined.rows, headSha, children };
+  return { parsed, input, joinRemainder: joined.problems };
 }
 
 export { postPushInput };
