@@ -41,6 +41,24 @@ Run triage again after every interview, research, advisor, or debate round. Neve
 - Genuine tradeoff: debate one concrete decision, only after facts and user constraints are known. Use three to five named real experts whose documented positions match the competing concerns. Run at least two rounds (position, then challenge to the strongest opposing position), then a synthesis. Record the result as `debate-synthesis`, `accepted-option`, and `rejected-option` notes. Record a new tradeoff the debate exposes and continue the same decision. Keep raw scratch files outside the repository. Never turn expert speculation into a requirement.
 - Unresolved items: keep the issue in Backlog when a material requirement cannot be stated without inventing it. Document the exact gap, fallback, impact, and next step. An unresolved item does not block Todo if the PBI is independently deliverable, outcome, scope, and criteria are coherent, and no requirement was invented.
 
+## Find an open owner of the scope
+
+Run this on a full refinement, once research names the files and symbols the fix would create, edit, move or delete, and before the judge settles scope or anything is written. Never run it in the step-plan-missing exception or a plan-defect fix.
+
+Write the terms one per line to a UTF-8 file outside the checkout: each path relative to the checkout, and each function, type, command, flag or heading the fix adds, changes or removes. Run `node <skill-dir>/scripts/open-issue-owners.mjs --repository=<owner/name> --issue=<issue> --terms-file=<path>`. It lists open issues, never pull requests or this issue, whose title or body names a term. A path matches on its last two segments, in any case.
+
+- Exit 0: record `scope-owners: none (<searched> open issues searched)` in `discovery-triage`.
+- Exit 2: stop before any write and report the message. A failed search never counts as no owner.
+- Exit 1: read the body of each listed issue.
+
+An issue owns a term when its body plans or asks for a change to that file or symbol (Idea, Scope, Acceptance criteria or `implementation-plan`). Naming it as context, evidence or a non-goal is not ownership. This issue's own sub-issues and parent are never owners. Take one route per owner:
+
+- (a) It asks for the same change: close this issue as a Duplicate under "Close instead of refining".
+- (b) It owns part of the planned scope: drop that part, name it under Scope non-goals as owned by `#<owner>`, and plan no edit of it.
+- (c) The remaining work needs the owner's change first: link the owner as a blocker. Read `repos/<owner/name>/issues/<issue>/dependencies/blocked_by` first. When the owner is absent, run `gh api --method POST repos/<owner/name>/issues/<issue>/dependencies/blocked_by -F issue_id=<the owner's numeric REST id>` with no `--jq`, then read it back. Never link an owner that this issue already blocks. Write no step that needs code only the owner adds. Record that gap as an unresolved item, so a Backlog issue stays in Backlog.
+
+Record one `scope-owners` line per listed issue in `discovery-triage`: `#<n>: owner, route (a), (b) or (c)` or `#<n>: not owner, <why>`.
+
 ## Close instead of refining
 
 The judge may find that the issue asks for nothing left to do. Close it instead of refining it only when the research cites evidence for one of these cases:
