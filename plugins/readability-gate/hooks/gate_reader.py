@@ -1,5 +1,7 @@
-"""The reader check: a model plays the owner, lists what costs them effort in
-the final message, and writes the message they wanted."""
+"""Runs a reader model: the claude CLI with one of the prompts in prompts/
+as its instructions. The Stop check's reader plays the owner, lists what
+costs them effort in the final message, and writes the message they
+wanted."""
 import os
 import subprocess
 import tempfile
@@ -47,18 +49,19 @@ def reader_env():
     return env
 
 
-def reader_command():
-    return READER_ARGS + ['--system-prompt', load_prompt('reader')]
+def reader_command(prompt):
+    return READER_ARGS + ['--system-prompt', load_prompt(prompt)]
 
 
-def ask_reader(reader_input):
-    """Return the reader's reply text. Raises on failure."""
+def ask_reader(reader_input, prompt='reader'):
+    """Return the reader's reply text, with prompts/<prompt>.md as its
+    instructions. Raises on failure."""
     # An empty cwd keeps project CLAUDE.md files out of the reader's context.
     # errors='replace': mis-decoded text in a message can hold lone
     # surrogates, which strict UTF-8 refuses to encode.
     with tempfile.TemporaryDirectory() as empty:
         r = subprocess.run(
-            reader_command(), input=reader_input, capture_output=True,
+            reader_command(prompt), input=reader_input, capture_output=True,
             text=True, encoding='utf-8', errors='replace',
             timeout=TIMEOUT_S, env=reader_env(), cwd=empty)
     if r.returncode != 0:
@@ -72,3 +75,4 @@ def review(message, seen):
     """The reader's Review of the message; its reason is empty on a pass."""
     reply = ask_reader(build_input(message, seen, own_tools()))
     return judge(message, reply)
+

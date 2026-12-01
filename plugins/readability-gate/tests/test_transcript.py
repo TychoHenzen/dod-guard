@@ -1,13 +1,11 @@
-"""read_transcript: what the owner has seen when a turn ends.
-Run with `python -m unittest discover plugins/readability-gate/tests`."""
+"""read_transcript: what the owner has seen when a turn ends."""
 import json
 import os
-import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'hooks'))
-from gate_transcript import Seen, read_transcript  # noqa: E402
+import support  # noqa: F401  (puts hooks/ on the import path)
+from gate_transcript import Seen, read_transcript
 
 
 def typed(uuid, text):
@@ -18,6 +16,13 @@ def typed(uuid, text):
 def said(text):
     message = {'role': 'assistant', 'content': [{'type': 'text', 'text': text}]}
     return {'type': 'assistant', 'message': message}
+
+
+def wrap_up(ask, actions):
+    call = {'type': 'tool_use', 'name': 'mcp__ccd_turn__wrap_up',
+            'input': {'recap': 'r', 'ask': ask, 'actions': actions}}
+    return {'type': 'assistant',
+            'message': {'role': 'assistant', 'content': [call]}}
 
 
 def tool_result():
@@ -70,6 +75,18 @@ class ReadTranscriptTest(unittest.TestCase):
                    said('rewrite')]
         seen = read(entries)
         self.assertEqual((seen.turn, seen.by_event), ('u1', False))
+
+    def test_the_question_box_of_this_turn_is_read_with_its_buttons(self):
+        actions = json.dumps([{'label': 'Fix all'}, {'action': 'commit'}])
+        entries = [typed('u1', 'review it'), said('found 3 bugs'),
+                   wrap_up('Fix the findings?', actions)]
+        self.assertEqual(read(entries).box,
+                         'Fix the findings? Buttons: "Fix all", "commit"')
+
+    def test_a_question_box_from_an_earlier_turn_is_gone(self):
+        entries = [typed('u1', 'first'), wrap_up('Go on?', []),
+                   said('answer'), typed('u2', 'second'), said('done')]
+        self.assertEqual(read(entries).box, '')
 
     def test_a_missing_transcript_reads_as_nothing_seen(self):
         self.assertEqual(read_transcript('no-such-file.jsonl'), Seen())

@@ -1,8 +1,12 @@
 # readability-gate
 
-A Stop hook for an owner who reads only the last message of each turn, often as
-a phone notification. Before Claude stops, the hook checks that this message
-answers the owner in plain spoken English and stands on its own.
+Hooks that check that what Claude writes reads the way a person would say it.
+Before Claude stops, a Stop hook checks that the final message answers the
+owner in plain spoken English, stands on its own, and does not stop to ask
+permission for work the owner already asked for. The owner reads only that
+message, often as a phone notification. Before Claude writes a Markdown file,
+posts a GitHub issue or pull request body, or sends a prompt to a subagent, a
+PreToolUse hook checks that text for sentences no person would write.
 
 ## What the owner has read
 
@@ -13,21 +17,27 @@ event started, since the owner may never have opened those.
 
 ## What it checks
 
-One reader model (`claude -p` with Sonnet) plays the owner, who wants to spend
-as little effort on the message as they can. It gets the owner's request, the
-message they last replied to, the names of their installed plugins and skills,
-and the new message. It writes four sections: what it understood, up to six
-problems, the message the owner wanted, and a verdict. The problems it looks
-for come from [talk-normal](https://github.com/hexiecs/talk-normal), plus
-references the owner has never seen and agreement given without a reason:
+One reader model (`claude -p` with Sonnet) plays the owner, who wants to
+understand the message on the first read and wants it written the way a person
+would talk to them. It gets the owner's request, the message they last replied
+to, the names of their installed plugins and skills, the new message, and the
+question box that the desktop app shows under it, taken from the turn's
+`wrap_up` call. It writes four sections: what it understood, up to six
+problems, the message the owner wanted, and a verdict. Each problem line starts
+with its kind. The problems it looks for come from
+[talk-normal](https://github.com/hexiecs/talk-normal), plus references the
+owner has never seen, agreement given without a reason, and stalling:
 
 - **Answer.** What the owner asked for is in the first sentence or two, and is
   given rather than pointed at.
 - **Unread references.** A number, file, check, script or label that the
   message uses as if the owner knew it.
-- **Effort.** A sentence that makes more than one point, runs past about 20
-  words, or tucks one clause inside another. A fix described only as new
-  behavior, so the owner has to work out what was wrong.
+- **Unnatural.** A sentence that no person would say out loud to a colleague:
+  a thing doing what a person does, no one named where someone acts, a goal
+  written as if it already happened, a label and a colon standing in for a
+  sentence, an "it" or "that" the owner has to work out from elsewhere,
+  shorthand made up during the work, or missing joining words. A long
+  sentence is fine when it reads naturally.
 - **Not needed.** Anything the owner did not ask about and does not need to
   act on now. Claude's own process (searches, failed tools, retries, notes for
   itself or for a hook), counts and file names nobody asked for, a point made
@@ -42,12 +52,20 @@ references the owner has never seen and agreement given without a reason:
   Praise that names nothing specific. This alone does not fail a message,
   because the reader cannot see the evidence from earlier in the turn. One
   case does fail: see below.
+- **Stalling.** The message or the question box stops to ask permission for
+  something the request already covers or that is its obvious next step:
+  whether to continue, commit, fix what Claude broke or found in the code it
+  was changing, run a review or fix its findings, merge, or carry on with a
+  plan the owner already approved.
 
-The wanted message answers what the owner asked, then stops. It says whether
-an instruction is done and what came of it, answers a question directly, gives
-in full anything the owner asked to see, and says what happened if Claude kept
-working on its own. Then it adds only what the owner must do or decide now,
-with Claude's recommendation. It leaves out everything else, even when true:
+The wanted message answers what the owner asked, then stops. It is written in
+complete, natural sentences that name who did what and keep the words that
+connect the ideas. It says whether an instruction is done and what came of it,
+answers a question directly, gives in full anything the owner asked to see,
+and says what happened if Claude kept working on its own. Then it adds only
+what the owner must do or decide now, with Claude's recommendation. It asks a
+question only when Claude cannot go on without the answer, and never asks
+whether to continue. It leaves out everything else, even when true:
 other work, decisions raised before the request, caveats about what was not
 tested, background, and how Claude found things. The owner can ask for those.
 
@@ -62,7 +80,10 @@ reason, the wanted message has a note asking what changed its mind.
 
 The wanted message uses only facts from the real message. Where the owner
 needs something the message does not give, such as a recommendation, the
-reader writes a note in square brackets instead of making it up.
+reader writes a note in square brackets instead of making it up. A note asks
+for a fact, never for permission to go on: when notes could ask whether to
+proceed, Claude turned them into real questions, and 75 of 105 drafts in one
+24-hour period held a question such as "Should I continue?".
 
 Text in a code block is material for somewhere else, so only its purpose is
 checked, not its wording.
@@ -73,7 +94,8 @@ Code decides, in `hooks/gate_verdict.py`. A message fails when either is true:
 
 - The reader's verdict is FAIL. The verdict covers only whether the owner can
   act on the message: the answer is missing or buried, it relies on something
-  the owner cannot place, it asks for a decision the owner cannot make, or it
+  the owner cannot place, it asks for a decision the owner cannot make, it
+  stops to ask permission for something the request already covers, or it
   takes back or contradicts a warning from the message the owner replied to
   with no reason from Claude or the owner. Without that last case, a message
   that gave in to pushback passed in 2 of 2 test runs, and the reader's
@@ -83,32 +105,67 @@ Code decides, in `hooks/gate_verdict.py`. A message fails when either is true:
   3. An earlier wording, "drops a warning", failed that last turn in 2 of 3
   runs.
 - The wanted message is at least 60 words and at least 30% shorter, and the
-  reader listed at least one problem. Words inside code blocks are not
-  counted.
+  reader listed a problem of the kind "Not needed" or "Padding". Words inside
+  code blocks are not counted.
 
 The length rule exists because a reader asked for a holistic verdict passed
 long, report-style messages while listing three or four real problems in
-them. The wanted message is usually a quarter of the real one's length, so
-most messages over about 80 words fail once. Shorter ones fail only on the
-verdict.
+them. It used to apply whenever the reader listed any problem. The reader's
+draft was then told to use "two to four short spoken sentences", so most
+messages over about 80 words failed and were replaced with a draft cut by 60
+to 75 percent, which read like a telegram. Now the rule applies only when the
+reader has found material the owner does not need, so it cuts content rather
+than compressing sentences.
 
 ## What happens on a failure
 
 The hook blocks the stop once per turn. The reason holds the reader's notes and
-its wanted message. Claude sends that draft as its message, with three changes
-only: it fixes any fact the draft got wrong, replaces each note in square
-brackets with the fact it asks for, and drops any question or recommendation
-it does not mean. It adds nothing else. The rewrite is not checked again, so a
-turn costs at most one extra wait.
+its wanted message. When the reader says Claude stopped to ask permission for
+something the request already covers, Claude does that work instead, and then
+sends the draft with what it did in place of the question. Otherwise Claude
+sends that draft as its message, with four changes only: it fixes any fact the
+draft got wrong, replaces each note in square brackets with the fact it asks
+for, drops any question or recommendation it does not mean, and rewrites any
+sentence a person would not say. It adds nothing else. The rewrite is not
+checked again, so a turn costs at most one extra wait.
+
+## The prose check
+
+Before Claude writes or edits a Markdown file, posts a body with `gh issue` or
+`gh pr` (`create`, `edit` or `comment` with `--body` or `-b`), or sends a prompt
+to a subagent, a PreToolUse hook gives the new text to a second reader, with
+`prompts/prose.md` as its instructions. That reader judges only whether the
+sentences read the way a person would write them, not the content or the
+length. It lists each problem sentence, what is wrong with it, and how a person
+would write it. When it fails the text, the hook denies the call with that list
+(`prompts/prose_feedback.md`), and Claude rewrites the text and makes the call
+again.
+
+- For an edit, the reader gets each changed paragraph as it will read after
+  the edit, with the paragraph before it, because a vague "it" or "that" can
+  only be judged against what it points back to.
+- Code blocks are folded into a marker, and text under 25 words is not read.
+- Each text is denied at most once per turn, counted by file path, by `gh`
+  command, or by subagent, so a call never loops. A subagent's own calls are
+  counted apart from the main session's.
+- The check fails open without a notice, because a broken check would
+  otherwise print one on every tool call. The Stop check reports the same
+  cause, such as a missing token, at the end of the turn.
+
+Text that the final message check never saw is where most of the clipped
+writing came from: game design prompts, issue bodies and agent prompts were
+written to files or sent to subagents without any check.
 
 ## At session start
 
 A SessionStart hook adds a short version of the same rules to Claude's context
 on startup, resume, clear and compaction. This is how talk-normal itself works:
-a prompt read before writing. With the rules in context, the first draft
-passes more often and the Stop check has less to send back. The guide states
-only what to do, with no examples of what to avoid, because talk-normal found
-that a quoted bad example gets copied.
+a prompt read before writing. The guide covers everything Claude writes for a
+person or an agent to read, not only the last message, and it says when to ask
+the owner and when to keep working. The guide states only what to do, with no
+examples of what to avoid, because talk-normal found that a quoted bad example
+gets copied. Its one example is the owner's own rewrite of a sentence they
+complained about.
 
 The guide has a second part, on answering the owner's claims, plans and
 pushback. It covers every reply and decision in the turn, such as whether to
@@ -132,6 +189,12 @@ the bare agreement the guide rules out.
 
 Earlier versions tried other checks. Each one made messages worse:
 
+- A rule to use short sentences with one point each, and a reader that
+  flagged any sentence over about 20 words or with a clause inside another.
+  Splitting each thought into one-point sentences dropped the words that
+  connect ideas, such as "because" and "which means", so later sentences had
+  to point back with a vague "it", "that" or "one". The owner found the
+  result unreadable in documents and prompts as well as in final messages.
 - An ASD-STE100 grammar audit. Its rewrites read like a translated manual.
 - A reader that forgot every earlier turn, so each update re-explained
   everything from the start.
@@ -173,26 +236,38 @@ the reader is never checked itself.
 
 ## When something goes wrong
 
-The hook fails open. On any error Claude stops normally, and the hook shows
-"Readability check did not run: ..." with the reason. Every pass, block and
-error is logged in `~/.claude/hook-state/readability-gate.log`. The per-session
-block count lives next to it in `<session id>.gate.json`.
+The hooks fail open. On any error in the Stop check, Claude stops normally, and
+the hook shows "Readability check did not run: ..." with the reason. On any
+error in the prose check, the tool call goes ahead. Every pass, block, denial
+and error is logged in `~/.claude/hook-state/readability-gate.log`. The
+per-session block count lives next to it in `<session id>.gate.json`, and the
+texts the prose check has denied this turn in `<session id>.prose.json`.
 
 ## What ships
 
 | Path | Role |
 |------|------|
-| `hooks/readability-gate.py` | Hook entry: the once-per-turn block, the session-start guide, failing open |
-| `hooks/gate_transcript.py` | Reads the transcript: the current turn, the owner's request, the message they last replied to |
-| `hooks/gate_state.py` | The log and the per-session block count |
-| `hooks/gate_input.py` | Builds the reader's input: the owner's tools, request and last-read message |
-| `hooks/gate_reader.py` | Runs the reader model |
-| `hooks/gate_verdict.py` | Splits the reader's reply into its sections and decides pass or fail |
-| `prompts/reader.md` | The reader's instructions |
+| `hooks/readability-gate.py` | Hook entry: sends each event to its check, adds the guide at session start, and fails open |
+| `hooks/gate_stop.py` | The Stop check: reviews the final message and blocks it once per turn |
+| `hooks/gate_prose_check.py` | The PreToolUse check: reviews the prose a call is about to send and denies it once per text per turn |
+| `hooks/gate_prose.py` | Finds the prose a tool call is about to send: a Markdown write or edit, a `gh` body, a subagent prompt |
+| `hooks/gate_edits.py` | Applies an Edit or MultiEdit to the file's text and cuts out the changed paragraphs |
+| `hooks/gate_gh.py` | Reads the body out of a `gh issue` or `gh pr` command |
+| `hooks/gate_transcript.py` | Reads the transcript: the current turn, the owner's request, the message they last replied to, the question box |
+| `hooks/gate_entries.py` | Reads single transcript entries: which ones the owner typed and which ones start a turn |
+| `hooks/gate_box.py` | Reads the question box from the turn's `wrap_up` call |
+| `hooks/gate_state.py` | The log, the per-session block count and the texts denied this turn |
+| `hooks/gate_input.py` | Builds the final message reader's input: the owner's tools, request, last-read message and question box |
+| `hooks/gate_reader.py` | Runs the reader models |
+| `hooks/gate_text.py` | Splits a reader's reply into its sections, and counts the words outside code blocks |
+| `hooks/gate_verdict.py` | Decides whether the final message passes or fails |
+| `prompts/reader.md` | The final message reader's instructions |
 | `prompts/feedback.md` | What Claude is told on a failure; `{notes}` and `{wanted}` are replaced by the reader's notes and draft |
-| `prompts/guide.md` | The writing rules and the rules for answering claims and pushback, added to context at session start |
-| `tests/` | Tests for transcript reading, the reader input, the verdict, the block path and the guide; no model call |
-| `.claude-plugin/plugin.json` | Plugin manifest; registers the SessionStart and Stop hooks |
+| `prompts/prose.md` | The prose reader's instructions |
+| `prompts/prose_feedback.md` | What Claude is told when a call is denied; `{kind}` and `{problems}` are replaced |
+| `prompts/guide.md` | The writing rules, when to ask the owner, and the rules for answering claims and pushback, added to context at session start |
+| `tests/` | Tests for transcript reading, the question box, the reader input, the reply sections, the verdict, the block path, the prose check and the guide, with shared setup in `tests/support.py`; no model call |
+| `.claude-plugin/plugin.json` | Plugin manifest; registers the SessionStart, PreToolUse and Stop hooks |
 
 The prompts are plain text files so their wording can change without touching
 the code.

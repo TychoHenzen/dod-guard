@@ -1,25 +1,13 @@
-"""The Stop path: one block per turn, with the reader's notes and draft in
+"""The Stop check: one block per turn, with the reader's notes and draft in
 the reason. The reader is replaced by a stub, so no model is called."""
-import contextlib
-import importlib.util
-import io
 import json
-import os
-import sys
-import tempfile
 import unittest
 from unittest import mock
 
-HOOKS = os.path.join(os.path.dirname(__file__), '..', 'hooks')
-sys.path.insert(0, HOOKS)
-import gate_state  # noqa: E402
-from gate_transcript import Seen  # noqa: E402
-from gate_verdict import Review  # noqa: E402
-
-spec = importlib.util.spec_from_file_location(
-    'readability_gate', os.path.join(HOOKS, 'readability-gate.py'))
-entry = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(entry)
+import support
+import gate_stop
+from gate_transcript import Seen
+from gate_verdict import Review
 
 NOTES = 'PROBLEMS:\n"task 8.2" | never said what it is'
 DRAFT = 'I fixed the bug. Nothing is pushed yet.'
@@ -30,22 +18,14 @@ PASSED = Review(notes='', wanted=DRAFT, reason='', size='9 -> 9 words')
 
 class GateTest(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.patch(gate_state, 'STATE_DIR', tmp.name)
-        self.patch(gate_state, 'LOG_PATH', os.path.join(tmp.name, 'gate.log'))
-        self.patch(entry, 'review', mock.Mock(return_value=FAILED))
-
-    def patch(self, module, name, value):
-        patcher = mock.patch.object(module, name, value)
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        support.use_temp_state(self)
+        stub = mock.Mock(return_value=FAILED)
+        self.review = support.started(
+            self, mock.patch.object(gate_stop, 'review', stub))
 
     def run_gate(self, turn):
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            entry.gate('x' * 100, 'session1', Seen(turn, 'request'))
-        return out.getvalue().strip()
+        seen = Seen(turn, 'request')
+        return support.printed(gate_stop.gate, 'x' * 100, 'session1', seen)
 
     def test_a_failed_message_is_blocked_with_the_notes_and_draft(self):
         reply = json.loads(self.run_gate('t1'))
@@ -58,14 +38,14 @@ class GateTest(unittest.TestCase):
     def test_the_rewrite_in_the_same_turn_is_not_checked_again(self):
         self.run_gate('t1')
         self.assertEqual(self.run_gate('t1'), '')
-        entry.review.assert_called_once()
+        self.review.assert_called_once()
 
     def test_a_new_turn_can_be_blocked_again(self):
         self.run_gate('t1')
         self.assertIn('"block"', self.run_gate('t2'))
 
     def test_a_passing_message_is_let_through(self):
-        entry.review.return_value = PASSED
+        self.review.return_value = PASSED
         self.assertEqual(self.run_gate('t1'), '')
 
 

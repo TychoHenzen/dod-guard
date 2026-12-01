@@ -25,6 +25,10 @@ THE LAST MESSAGE YOU REPLIED TO:
 
 THE NEW MESSAGE:
 {message}"""
+BOX = """
+
+THE QUESTION BOX UNDER THE NEW MESSAGE:
+{box}"""
 
 
 def enabled_plugins():
@@ -53,8 +57,12 @@ def quoted(request):
 
 
 def build_input(message, seen, tools):
-    """The reader's input: what the owner knows, then the new message."""
-    return READER_INPUT.format(
+    """The reader's input: what the owner knows, then the new message and
+    the question box under it, if there is one."""
+    text = READER_INPUT.format(
         tools=tools, message=message, request=quoted(seen.request),
         heading=HEADINGS[bool(seen.by_event)],
         last_read=seen.last_read[:LAST_READ_CHARS] or '(none)')
+    if not seen.box:
+        return text
+    return text + BOX.format(box=seen.box)

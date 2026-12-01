@@ -5,11 +5,10 @@ import subprocess
 import sys
 import unittest
 
-HOOKS = os.path.join(os.path.dirname(__file__), '..', 'hooks')
-sys.path.insert(0, HOOKS)
-from gate_reader import load_prompt  # noqa: E402
+import support
+from gate_reader import load_prompt
 
-HOOK = os.path.join(HOOKS, 'readability-gate.py')
+HOOK = os.path.join(support.HOOKS, 'readability-gate.py')
 START = json.dumps({'hook_event_name': 'SessionStart', 'source': 'startup'})
 
 

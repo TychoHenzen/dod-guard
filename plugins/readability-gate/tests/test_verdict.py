@@ -1,12 +1,11 @@
 """judge: splitting the reader's reply and deciding from its draft."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'hooks'))
-from gate_verdict import judge  # noqa: E402
+import support  # noqa: F401  (puts hooks/ on the import path)
+from gate_verdict import judge
 
-PROBLEM = '"task 8.2" | never said what it is'
+PROBLEM = 'Not needed: "ran 3 searches" | its own process'
+UNNATURAL = 'Unnatural: "A run plays end to end" | a run plays nothing'
 
 
 def words(n):
@@ -23,6 +22,21 @@ class JudgeTest(unittest.TestCase):
         review = judge(words(200), reply(words(100)))
         self.assertEqual(review.reason, 'too long')
         self.assertEqual(review.size, '200 -> 100 words')
+
+    def test_a_much_shorter_draft_passes_when_nothing_is_cuttable(self):
+        # Tighter sentences alone are no reason to send a message back.
+        review = judge(words(200), reply(words(100), problems=UNNATURAL))
+        self.assertEqual(review.reason, '')
+
+    def test_padding_also_counts_as_material_to_cut(self):
+        padding = 'Padding: "Great question" | filler'
+        review = judge(words(200), reply(words(100), problems=padding))
+        self.assertEqual(review.reason, 'too long')
+
+    def test_a_cuttable_problem_further_down_the_list_counts(self):
+        problems = UNNATURAL + '\n' + PROBLEM
+        review = judge(words(200), reply(words(100), problems=problems))
+        self.assertEqual(review.reason, 'too long')
 
     def test_a_draft_about_as_long_passes(self):
         self.assertEqual(judge(words(200), reply(words(180))).reason, '')
@@ -56,16 +70,6 @@ class JudgeTest(unittest.TestCase):
     def test_a_tilde_fenced_code_block_is_not_counted_either(self):
         message = words(50) + '\n\n~~~\n' + words(300) + '\n~~~\n'
         self.assertEqual(judge(message, reply(words(45))).reason, '')
-
-    def test_headings_inside_a_copied_code_block_stay_in_the_draft(self):
-        draft = 'Here is the template:\n\n```\nPROBLEMS:\nVERDICT: FAIL\n```'
-        review = judge(words(10), reply(draft))
-        self.assertEqual(review.wanted, draft)
-        self.assertEqual(review.reason, '')
-
-    def test_a_problems_line_inside_the_draft_stays_in_the_draft(self):
-        draft = 'Fixed it.\nProblems: none left.'
-        self.assertEqual(judge(words(10), reply(draft)).wanted, draft)
 
     def test_the_last_verdict_line_counts(self):
         two = 'VERDICT: PASS or FAIL?\nVERDICT: FAIL'

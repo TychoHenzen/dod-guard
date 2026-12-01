@@ -1,93 +1,11 @@
 """Reads a Claude Code transcript the way the owner lived it: which turn is
-running, what the owner last typed, and which final message they have read."""
+running, what the owner last typed, which final message they have read, and
+the question box under this turn's final message."""
 import json
-import re
 from dataclasses import dataclass
 
-# Typed-looking user entries that the owner did not actually write.
-NOT_OWNER_PREFIXES = (
-    'Base directory for this skill',
-    'Stop hook feedback',
-    'This session is being continued',
-    'A session-scoped Stop hook',
-    '[Request interrupted',
-    'Caveat:',
-)
-INJECTED = re.compile(r'<(budget|system-reminder)[^>]*>.*?</\1[^>]*>', re.S)
-COMMAND_NAME = re.compile(r'<command-name>(.*?)</command-name>', re.S)
-COMMAND_ARGS = re.compile(r'<command-args>(.*?)</command-args>', re.S)
-
-
-def is_main_user_entry(entry):
-    """A user entry in the main thread that is not hook feedback."""
-    return (entry.get('type') == 'user' and not entry.get('isMeta')
-            and not entry.get('isSidechain'))
-
-
-def content_of(entry):
-    return (entry.get('message') or {}).get('content')
-
-
-def parts_of(content, kind):
-    return [p for p in content if isinstance(p, dict) and p.get('type') == kind]
-
-
-def has_tool_result(content):
-    return isinstance(content, list) and bool(parts_of(content, 'tool_result'))
-
-
-def joined_text(content):
-    """The text of a string or list content; '' for anything else."""
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        return '\n'.join(p.get('text', '') for p in parts_of(content, 'text'))
-    return ''
-
-
-def command_text(text):
-    """A slash-command turn arrives as <command-name>/x</command-name> plus
-    <command-args>; return "/x args", or None for other tagged entries."""
-    name = COMMAND_NAME.search(text)
-    if not name:
-        return None
-    args = ''.join(COMMAND_ARGS.findall(text)[:1])
-    return (name.group(1).strip() + ' ' + args.strip()).strip()
-
-
-def entry_text(entry):
-    """Return the owner-typed text of a transcript user entry, or None."""
-    content = content_of(entry)
-    if not is_main_user_entry(entry) or has_tool_result(content):
-        return None
-    return owner_text(INJECTED.sub('', joined_text(content)).strip())
-
-
-def owner_text(text):
-    """The text when the owner typed it, a slash command as "/x args", or
-    None for text that only looks typed."""
-    if text.startswith('<'):
-        return command_text(text)
-    if not text or text.startswith(NOT_OWNER_PREFIXES):
-        return None
-    return text
-
-
-def starts_turn(entry):
-    """True for any user entry that begins a turn: the owner's typing, but also
-    task notifications and other events. Block feedback is isMeta, so a rewrite
-    stays in the turn it rewrites. A compaction summary lands in the middle of
-    a turn, so it starts none."""
-    if not is_main_user_entry(entry) or entry.get('isCompactSummary'):
-        return False
-    content = content_of(entry)
-    return isinstance(content, (str, list)) and not has_tool_result(content)
-
-
-def assistant_text(entry):
-    if entry.get('type') != 'assistant' or entry.get('isSidechain'):
-        return ''
-    return joined_text(content_of(entry)).strip()
+from gate_box import question_box
+from gate_entries import assistant_text, entry_text, starts_turn
 
 
 @dataclass
@@ -99,11 +17,13 @@ class Seen:
     come from the event, not from the owner's message. request is what the
     owner last typed, and by_event is True when an event started this turn.
     last_read is the final message the owner last replied to: finals that
-    ended event-started turns may never have been opened."""
+    ended event-started turns may never have been opened. box is the
+    question box shown under this turn's final message, if any."""
     turn: str = ''
     request: str = ''
     by_event: bool = False
     last_read: str = ''
+    box: str = ''
 
     def start_turn(self, entry, last_text):
         """Record a user entry that starts a turn. last_text is the final
@@ -111,6 +31,7 @@ class Seen:
         typed = entry_text(entry)
         self.turn = entry.get('uuid', '')
         self.by_event = not typed
+        self.box = ''
         if typed:
             self.request = typed
             self.last_read = last_text or self.last_read
@@ -135,6 +56,7 @@ def read_entries(transcript_path):
 def read_transcript(transcript_path):
     seen, last_text = Seen(), ''
     for entry in read_entries(transcript_path):
+        seen.box = question_box(entry) or seen.box
         text = assistant_text(entry)
         if text:
             last_text = text
