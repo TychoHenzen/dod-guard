@@ -68,3 +68,16 @@ test("maps REST field and option IDs before issuing a PATCH", () => {
 
   assert.deepEqual(patchCalls(calls)[0], firstItemEditCommand());
 });
+
+// GitHub node ids are base64url, so a real Project id can end in `_-`.
+const UNDERSCORE_DASH_PROJECT_ID = "PVT_kwHOAFboXs4Bt4_-";
+
+test("writes through a Project whose node id holds _ and -", () => {
+  const { calls, runner } = createRunner({ projectId: UNDERSCORE_DASH_PROJECT_ID });
+
+  const result = writeFirst(runner);
+
+  assert.equal(result.projectId, UNDERSCORE_DASH_PROJECT_ID);
+  assert.deepEqual(result.mutations, [{ itemId: ITEM_IDS[0], status: "Done", changed: true }]);
+  assertPatchCount(calls, 1);
+});
