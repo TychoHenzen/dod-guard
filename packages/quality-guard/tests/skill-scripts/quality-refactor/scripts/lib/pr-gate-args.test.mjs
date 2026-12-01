@@ -1,47 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-
-import {
-  GENERATED_PATHS,
-  isGenerated,
-  normalizePath,
-  parseNameStatus,
-} from "../../../../../skills/quality-refactor/scripts/lib/pr-gate-paths.mjs";
-import { parseArgs } from "../../../../../skills/quality-refactor/scripts/lib/pr-gate-args.mjs";
+import { parseArgs } from "#quality-guard-pr-gate-args";
 
 const required = ["--base=main"];
-
-test("normalizePath makes Windows and dot-relative paths comparable", () => {
-  assert.equal(
-    normalizePath("packages\\quality-guard\\a.mjs"),
-    "packages/quality-guard/a.mjs",
-  );
-  assert.equal(normalizePath("./packages/a.mjs"), "packages/a.mjs");
-});
-
-test("generated output is recognised by path fragment", () => {
-  assert.equal(isGenerated("packages/code-explorer/dist-test/src/a.js"), true);
-  assert.equal(isGenerated("packages/code-explorer/dist/src/a.js"), true);
-  assert.equal(isGenerated("node_modules/x/index.js"), true);
-  assert.equal(isGenerated("packages/code-explorer/src/a.ts"), false);
-  assert.ok(GENERATED_PATHS.includes("/dist-test/"));
-});
-
-test("parseNameStatus maps each changed file to where it lived at the merge base", () => {
-  const rows = [
-    "M\tsrc\\a.cs",
-    "A\tsrc/b.cs",
-    "R087\tsrc/old.cs\tsrc/new.cs",
-    "C100\tsrc/orig.cs\tsrc/copy.cs",
-    "",
-  ];
-  assert.deepEqual(parseNameStatus(rows.join("\n")), [
-    { path: "src/a.cs", basePath: "src/a.cs" },
-    { path: "src/b.cs", basePath: null },
-    { path: "src/new.cs", basePath: "src/old.cs" },
-    { path: "src/copy.cs", basePath: "src/orig.cs" },
-  ]);
-});
 
 test("parseArgs requires a base ref and rejects --root", () => {
   assert.match(parseArgs([]).error, /--base/);
@@ -59,7 +20,7 @@ test("parseArgs keeps every exclude, plus the generated defaults", () => {
   assert.ok(options.excludes.includes("/dist-test/"));
 });
 
-test("parseArgs defaults to blocking new medium findings with a 1 medium/high or 3 low quota", () => {
+test("parseArgs defaults: block medium, fix 1 medium/high or 3 low", () => {
   const options = parseArgs(required);
   assert.equal(options.blockOn, "medium");
   assert.equal(options.fixMediumHigh, 1);
@@ -96,7 +57,7 @@ test("parseArgs rejects bad policy values", () => {
   );
 });
 
-test("parseArgs collects per-rule blocking thresholds and rejects malformed ones", () => {
+test("parseArgs reads per-rule thresholds and rejects bad ones", () => {
   const options = parseArgs([...required, "--rule-block-on=line-length:high"]);
   assert.equal(options.error, undefined);
   assert.deepEqual(options.ruleBlockOn, { "line-length": "high" });
