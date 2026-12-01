@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 // biome-ignore lint/correctness/noNodejsModules: The fixtures write temporary repositories.
 import { dirname, join } from "node:path";
-import { createGitRunner, TriageStop } from "./conflict-triage.mjs";
+import { createGitRunner, TriageStop } from "./conflict-triage-git.mjs";
 
 export const REPOSITORY = "owner/repo";
 export const BRANCH = "codex/1-triage";
