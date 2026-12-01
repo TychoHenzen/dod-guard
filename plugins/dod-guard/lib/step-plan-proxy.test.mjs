@@ -119,6 +119,19 @@ test("records a malformed proxy check line and an invalid pattern as plan errors
   ]);
 });
 
+test("reports a bulleted File or Proxy check line and reads it unbulleted", () => {
+  const bulleted = "## Step plan: T1\nFile: a.mjs\n- File: b.mjs\n1. Proxy check: alpha in lib\nCommit: fix: a\n";
+  const plain = "## Step plan: T1\nFile: a.mjs\nFile: b.mjs\nProxy check: alpha in lib\nCommit: fix: a\n";
+  const reason = "has a bulleted File or Proxy check line; write it with no bullet or number";
+  assert.deepEqual(parseStepPlans(bulleted)[0].errors, [
+    `step plan T1 ${reason}: - File: b.mjs`,
+    `step plan T1 ${reason}: 1. Proxy check: alpha in lib`,
+  ]);
+  const [plan] = parseStepPlans(plain);
+  assert.deepEqual(plan.errors, []);
+  assert.deepEqual(plan.files, ["a.mjs", "b.mjs"]);
+});
+
 test("reports each proxy hit that no File line names, and nothing for a named hit", () => {
   const [plan] = parseStepPlans("## Step plan: T1\nCommit: fix: a\nFile: lib/a.mjs\nProxy check: alpha in lib\n");
   const hit = (hits) => proxyRemainder([withResult(plan, { searched: 3, hits })]);
