@@ -82,7 +82,7 @@ test("no inline comment is longer than the bound", () => {
     line: index + 1,
     message: huge("m"),
   }));
-  const scanner = scannerFinding(huge("f"), violations);
+  const scanner = scannerFinding(huge("f"), violations, new Map([[huge("f"), new Set([1])]]));
   for (const finding of [merged, scanner]) {
     const { body } = anchor(finding, trimmedOnly(finding), null);
     assert.ok(widestLabelled(body).length <= commentBound(), `${widestLabelled(body).length} > ${commentBound()}`);
