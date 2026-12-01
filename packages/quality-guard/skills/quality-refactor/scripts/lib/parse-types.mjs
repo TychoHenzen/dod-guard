@@ -2,7 +2,8 @@ import { lineAt } from "./offsets.mjs";
 
 const TYPE_KEYWORDS = {
   ts: /\b(?:abstract\s+)?(class|interface|enum|type)\s+([A-Za-z_$][\w$]*)/g,
-  cs: /\b(class|interface|struct|enum|record)\s+([A-Za-z_]\w*)/g,
+  // `record struct Fluid` names Fluid, not struct.
+  cs: /\b(class|interface|struct|enum|record)\s+(?:(?:struct|class)\s+)?([A-Za-z_]\w*)/g,
   rs: /\b(struct|enum|trait|union)\s+([A-Za-z_]\w*)/g,
   go: /\btype\s+([A-Za-z_]\w*)\s+(struct|interface)\b/g,
   java: /\b(class|interface|enum|record)\s+([A-Za-z_]\w*)/g,

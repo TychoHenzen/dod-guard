@@ -72,7 +72,7 @@ function checkFunction({ file, config, fn, context, out }) {
   };
   const input = { file, config, fn, out };
   checkMetrics({ ...input, metrics });
-  checkFunctionSmells(input);
+  checkFunctionSmells({ ...input, code: context.code });
   checkGuardStyle(input);
   checkStatelessMethod({ file, config, fn, context, out });
   checkUnusedLocal({ file, config, fn, context, out });

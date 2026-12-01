@@ -18,12 +18,13 @@ const NARRATED_FIELD = [
   "}",
 ].join("\n");
 
-test("a seven-line story over a one-line field is an error", () => {
+// The bare `///` separator holds no words, so six of the seven lines count.
+test("a six-line story over a one-line field is an error", () => {
   const found = scan("rs", NARRATED_FIELD, "comment-bloat");
   assert.equal(found.length, 1);
   assert.equal(found[0].severity, "high");
-  assert.equal(found[0].metric, 7);
-  assert.match(found[0].message, /7-line comment over 1 line/);
+  assert.equal(found[0].metric, 6);
+  assert.match(found[0].message, /6-line comment over 1 line/);
 });
 
 test("the ratio keeps a long comment over a long function quiet", () => {

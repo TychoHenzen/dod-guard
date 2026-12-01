@@ -1,10 +1,13 @@
-import { lineAt, matchBracket } from "./offsets.mjs";
+import { boundaryBefore, lineAt, matchBracket } from "./offsets.mjs";
 import { bodyStart, isCallable, splitParams } from "./parse-expressions.mjs";
 import { findExpressionEnd } from "./parse-expression-end.mjs";
 
-const HEADER_DIRECT = /([A-Za-z_$][\w$]*)\s*(?:<[^<>()]*>)?\s*\(/g;
-const HEADER_ASSIGNED =
-  /([A-Za-z_$][\w$]*)\s*(?::[^=;{}()]*)?=\s*(?:async\s+)?(?:function\s*)?\(/g;
+// A header starts at a whole identifier. After an expression body the scan
+// resumes one character into it, and `=> Shift(x)` must not yield `hift`.
+export const HEADER_DIRECT =
+  /(?<![\w$])([A-Za-z_$][\w$]*)\s*(?:<[^<>()]*>)?\s*\(/g;
+export const HEADER_ASSIGNED =
+  /(?<![\w$])([A-Za-z_$][\w$]*)\s*(?::[^=;{}()]*)?=\s*(?:async\s+)?(?:function\s*)?\(/g;
 const HEADER_RUST = /\bfn\s+([A-Za-z_]\w*)\s*(?:<[^<>()]*>)?\s*\(/g;
 const HEADER_GO =
   /\bfunc\s+(?:\([^()]*\)\s+)?([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*\(/g;
@@ -36,8 +39,13 @@ function bodyOptions(code, headerStart, options) {
   return options;
 }
 
+// `options.declares` lets a language refuse a header from the text before it.
+function declared({ name, headerStart, options }) {
+  return isCallable(name) && options?.declares?.(headerStart, name) !== false;
+}
+
 function extractAt({ code, starts, name, openParen, headerStart, options }) {
-  if (!isCallable(name)) return null;
+  if (!declared({ name, headerStart, options })) return null;
   const closeParen = matchBracket(code, openParen, "()");
   if (closeParen === -1) return null;
   const body = bodyStart(code, closeParen + 1, bodyOptions(code, headerStart, options));
@@ -48,7 +56,9 @@ function extractAt({ code, starts, name, openParen, headerStart, options }) {
     name,
     line: lineAt(starts, headerStart),
     params: splitParams(code.slice(openParen + 1, closeParen)),
+    head: code.slice(boundaryBefore(code, headerStart), headerStart),
     headerStart,
+    paramsEnd: closeParen,
     start: body.offset,
     end,
     body: code.slice(body.offset, end + 1),
@@ -76,12 +86,18 @@ function scanHeaders({ code, starts, pattern, found, options }) {
   }
 }
 
-function scanLanguage(code, starts, patterns, options) {
+/** Each pass is `{ pattern, options }`; a later pass wins a shared body. */
+export function scanPasses(code, starts, passes) {
   const found = new Map();
-  for (const pattern of patterns) {
+  for (const { pattern, options } of passes) {
     scanHeaders({ code, starts, pattern, found, options });
   }
   return [...found.values()].sort((left, right) => left.start - right.start);
+}
+
+function scanLanguage(code, starts, patterns, options) {
+  const passes = patterns.map((pattern) => ({ pattern, options }));
+  return scanPasses(code, starts, passes);
 }
 
 export function braceLanguageFunctions(code, starts) {

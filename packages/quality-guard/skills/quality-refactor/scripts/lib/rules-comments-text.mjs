@@ -30,3 +30,17 @@ export function contentWords(text) {
     .map((token) => stem(token.toLowerCase()))
     .filter((word) => word.length > 2 && !STOPWORDS.has(word));
 }
+
+// A delimiter line (`/**`, ` */`) or a markup line (`/// <summary>`) holds
+// no words, so the same prose weighs the same in `//`, `/** */` or `///`.
+const MARKUP = /<\/?[A-Za-z][^<>]*>/g;
+const MARKERS = /^[\s/*#!]+/;
+
+function holdsProse(line) {
+  return /[A-Za-z0-9]/.test(line.replace(MARKUP, "").replace(MARKERS, ""));
+}
+
+/** Lines of a comment that hold words. */
+export function proseLines(text) {
+  return text.split("\n").filter(holdsProse).length;
+}
