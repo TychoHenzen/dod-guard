@@ -16,6 +16,13 @@ class BuildInputTest(unittest.TestCase):
         self.assertIn('THE REQUEST YOU TYPED:\n> my request', text)
         self.assertTrue(text.endswith('THE NEW MESSAGE:\nnew'))
 
+    def test_the_reader_sees_the_question_box_after_the_message(self):
+        seen = Seen('u1', 'my request', False, 'old', 'Fix it? Buttons: "Yes"')
+        text = build_input('new', seen, 'git')
+        self.assertTrue(text.endswith(
+            'THE NEW MESSAGE:\nnew\n\nTHE QUESTION BOX UNDER THE NEW MESSAGE:'
+            '\nFix it? Buttons: "Yes"'))
+
     def test_no_earlier_message_is_marked_none(self):
         text = build_input('new', Seen('e1', 'my request', True, ''), 'git')
         self.assertIn('THE LAST MESSAGE YOU REPLIED TO:\n(none)', text)

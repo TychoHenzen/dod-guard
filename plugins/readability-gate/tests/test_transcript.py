@@ -20,6 +20,13 @@ def said(text):
     return {'type': 'assistant', 'message': message}
 
 
+def wrap_up(ask, actions):
+    call = {'type': 'tool_use', 'name': 'mcp__ccd_turn__wrap_up',
+            'input': {'recap': 'r', 'ask': ask, 'actions': actions}}
+    return {'type': 'assistant',
+            'message': {'role': 'assistant', 'content': [call]}}
+
+
 def tool_result():
     part = {'type': 'tool_result', 'content': 'ok'}
     return {'type': 'user', 'message': {'role': 'user', 'content': [part]}}
@@ -70,6 +77,22 @@ class ReadTranscriptTest(unittest.TestCase):
                    said('rewrite')]
         seen = read(entries)
         self.assertEqual((seen.turn, seen.by_event), ('u1', False))
+
+    def test_the_question_box_of_this_turn_is_read_with_its_buttons(self):
+        actions = json.dumps([{'label': 'Fix all'}, {'action': 'commit'}])
+        entries = [typed('u1', 'review it'), said('found 3 bugs'),
+                   wrap_up('Fix the findings?', actions)]
+        self.assertEqual(read(entries).box,
+                         'Fix the findings? Buttons: "Fix all", "commit"')
+
+    def test_a_wrap_up_without_a_question_shows_no_box(self):
+        entries = [typed('u1', 'do it'), said('done'), wrap_up('', [])]
+        self.assertEqual(read(entries).box, '')
+
+    def test_a_question_box_from_an_earlier_turn_is_gone(self):
+        entries = [typed('u1', 'first'), wrap_up('Go on?', []),
+                   said('answer'), typed('u2', 'second'), said('done')]
+        self.assertEqual(read(entries).box, '')
 
     def test_a_missing_transcript_reads_as_nothing_seen(self):
         self.assertEqual(read_transcript('no-such-file.jsonl'), Seen())

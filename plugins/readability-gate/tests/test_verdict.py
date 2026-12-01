@@ -6,7 +6,8 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'hooks'))
 from gate_verdict import judge  # noqa: E402
 
-PROBLEM = '"task 8.2" | never said what it is'
+PROBLEM = 'Not needed: "ran 3 searches" | its own process'
+UNNATURAL = 'Unnatural: "A run plays end to end" | a run plays nothing'
 
 
 def words(n):
@@ -23,6 +24,21 @@ class JudgeTest(unittest.TestCase):
         review = judge(words(200), reply(words(100)))
         self.assertEqual(review.reason, 'too long')
         self.assertEqual(review.size, '200 -> 100 words')
+
+    def test_a_much_shorter_draft_passes_when_nothing_is_cuttable(self):
+        # Tighter sentences alone are no reason to send a message back.
+        review = judge(words(200), reply(words(100), problems=UNNATURAL))
+        self.assertEqual(review.reason, '')
+
+    def test_padding_also_counts_as_material_to_cut(self):
+        padding = 'Padding: "Great question" | filler'
+        review = judge(words(200), reply(words(100), problems=padding))
+        self.assertEqual(review.reason, 'too long')
+
+    def test_a_cuttable_problem_further_down_the_list_counts(self):
+        problems = UNNATURAL + '\n' + PROBLEM
+        review = judge(words(200), reply(words(100), problems=problems))
+        self.assertEqual(review.reason, 'too long')
 
     def test_a_draft_about_as_long_passes(self):
         self.assertEqual(judge(words(200), reply(words(180))).reason, '')

@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 
 from gate_input import CLAUDE_HOME, build_input, own_tools
-from gate_verdict import judge
+from gate_verdict import judge, prose_problems
 
 # Haiku passed replies the owner called unreadable; sonnet caught them.
 REVIEW_MODEL = 'sonnet'
@@ -47,18 +47,19 @@ def reader_env():
     return env
 
 
-def reader_command():
-    return READER_ARGS + ['--system-prompt', load_prompt('reader')]
+def reader_command(prompt):
+    return READER_ARGS + ['--system-prompt', load_prompt(prompt)]
 
 
-def ask_reader(reader_input):
-    """Return the reader's reply text. Raises on failure."""
+def ask_reader(reader_input, prompt='reader'):
+    """Return the reader's reply text, with prompts/<prompt>.md as its
+    instructions. Raises on failure."""
     # An empty cwd keeps project CLAUDE.md files out of the reader's context.
     # errors='replace': mis-decoded text in a message can hold lone
     # surrogates, which strict UTF-8 refuses to encode.
     with tempfile.TemporaryDirectory() as empty:
         r = subprocess.run(
-            reader_command(), input=reader_input, capture_output=True,
+            reader_command(prompt), input=reader_input, capture_output=True,
             text=True, encoding='utf-8', errors='replace',
             timeout=TIMEOUT_S, env=reader_env(), cwd=empty)
     if r.returncode != 0:
@@ -72,3 +73,10 @@ def review(message, seen):
     """The reader's Review of the message; its reason is empty on a pass."""
     reply = ask_reader(build_input(message, seen, own_tools()))
     return judge(message, reply)
+
+
+def review_prose(prose):
+    """The problem sentences the prose reader found in a Prose, or '' when
+    every sentence reads naturally."""
+    reader_input = 'WHAT THIS IS: %s\n\nTHE TEXT:\n%s' % (prose.kind, prose.text)
+    return prose_problems(ask_reader(reader_input, prompt='prose'))

@@ -16,23 +16,24 @@ def log(msg):
         pass
 
 
-def state_path(session_id):
-    return os.path.join(STATE_DIR, session_id + '.gate.json')
+def state_path(session_id, kind):
+    return os.path.join(STATE_DIR, '%s.%s.json' % (session_id, kind))
 
 
-def load_state(session_id, turn):
-    """The block count for this turn; a new turn starts at zero."""
+def load_state(session_id, turn, kind='gate'):
+    """This turn's state for one check: the Stop check's block count, or the
+    texts the prose check has already stopped. A new turn starts empty."""
     try:
-        with open(state_path(session_id)) as f:
+        with open(state_path(session_id, kind)) as f:
             state = json.load(f)
     except (OSError, ValueError):
         state = {}
     if state.get('turn') != turn:
-        return {'turn': turn, 'blocks': 0}
+        return {'turn': turn, 'blocks': 0, 'denied': []}
     return state
 
 
-def save_state(session_id, state):
+def save_state(session_id, state, kind='gate'):
     os.makedirs(STATE_DIR, exist_ok=True)
-    with open(state_path(session_id), 'w') as f:
+    with open(state_path(session_id, kind), 'w') as f:
         json.dump(state, f)

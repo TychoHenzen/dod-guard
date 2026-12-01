@@ -84,10 +84,46 @@ def starts_turn(entry):
     return isinstance(content, (str, list)) and not has_tool_result(content)
 
 
+def is_main_assistant_entry(entry):
+    return entry.get('type') == 'assistant' and not entry.get('isSidechain')
+
+
 def assistant_text(entry):
-    if entry.get('type') != 'assistant' or entry.get('isSidechain'):
+    if not is_main_assistant_entry(entry):
         return ''
     return joined_text(content_of(entry)).strip()
+
+
+def button_labels(actions):
+    """The button labels of a wrap_up call, whose actions may arrive as a
+    list or as a JSON string of one."""
+    if isinstance(actions, str):
+        try:
+            actions = json.loads(actions)
+        except ValueError:
+            return []
+    if not isinstance(actions, list):
+        return []
+    labels = (a.get('label') or a.get('action') for a in actions
+              if isinstance(a, dict))
+    return [label for label in labels if label]
+
+
+def question_box(entry):
+    """The question the desktop app shows in a box under the final message,
+    with its buttons, from the turn's wrap_up call; '' when there is none.
+    Most questions that stall a turn are asked there, not in the message."""
+    content = content_of(entry)
+    if not is_main_assistant_entry(entry) or not isinstance(content, list):
+        return ''
+    for part in parts_of(content, 'tool_use'):
+        params = part.get('input') or {}
+        ask = str(params.get('ask') or '').strip()
+        if part.get('name', '').endswith('wrap_up') and ask:
+            labels = button_labels(params.get('actions'))
+            buttons = ', '.join('"%s"' % label for label in labels)
+            return ask + (' Buttons: ' + buttons if buttons else '')
+    return ''
 
 
 @dataclass
@@ -99,11 +135,13 @@ class Seen:
     come from the event, not from the owner's message. request is what the
     owner last typed, and by_event is True when an event started this turn.
     last_read is the final message the owner last replied to: finals that
-    ended event-started turns may never have been opened."""
+    ended event-started turns may never have been opened. box is the
+    question box shown under this turn's final message, if any."""
     turn: str = ''
     request: str = ''
     by_event: bool = False
     last_read: str = ''
+    box: str = ''
 
     def start_turn(self, entry, last_text):
         """Record a user entry that starts a turn. last_text is the final
@@ -111,6 +149,7 @@ class Seen:
         typed = entry_text(entry)
         self.turn = entry.get('uuid', '')
         self.by_event = not typed
+        self.box = ''
         if typed:
             self.request = typed
             self.last_read = last_text or self.last_read
@@ -135,6 +174,7 @@ def read_entries(transcript_path):
 def read_transcript(transcript_path):
     seen, last_text = Seen(), ''
     for entry in read_entries(transcript_path):
+        seen.box = question_box(entry) or seen.box
         text = assistant_text(entry)
         if text:
             last_text = text

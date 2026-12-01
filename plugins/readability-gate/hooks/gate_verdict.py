@@ -2,7 +2,11 @@
 
 The reader writes the message the owner wanted. Code compares its length with
 the real message, because a reader asked "is this readable?" said yes to long,
-report-style messages that it had just listed three or four problems in.
+report-style messages that it had just listed three or four problems in. The
+length rule applies only when the reader names material the owner does not
+need, so that it cuts content instead of compressing sentences: when it applied
+to every message, it failed most messages over 80 words and its drafts read
+like telegrams.
 """
 import re
 from dataclasses import dataclass
@@ -24,6 +28,9 @@ VERDICT = re.compile(r'^[^\w\n]*VERDICT:\W*(PASS|FAIL)\b', re.M | re.I)
 CODE_BLOCK = re.compile(r'^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1', re.M | re.S)
 NOT_NEWLINE = re.compile(r'[^\n]')
 WORD = re.compile(r"[A-Za-z0-9']+")
+# A problems line whose kind says the message holds material to cut, as
+# 'Not needed: "quote" | why'. The reader names each problem's kind.
+CUTTABLE = re.compile(r'^[^\w\n]*(not needed|padding)\b', re.M | re.I)
 
 
 @dataclass
@@ -61,10 +68,6 @@ def prose_words(text):
     return len(WORD.findall(CODE_BLOCK.sub('', text)))
 
 
-def none_listed(problems):
-    return problems.strip().strip('."').lower() == 'none'
-
-
 def parse(reply):
     """The reply's sections, with VERDICT holding every verdict line. Raises
     when one is missing, so a garbled review is reported instead of passed."""
@@ -77,15 +80,32 @@ def parse(reply):
 
 
 def too_long(before, after, problems):
+    """True when the draft is much shorter and the reader named material to
+    cut. A reader that found no problems may write "unchanged" for the draft,
+    and a draft that is shorter only because its sentences are tighter is not
+    a reason to send it back."""
     cut = before - after
     shorter = cut >= MIN_CUT_WORDS and cut >= MIN_CUT_SHARE * before
-    # A reader that found no problems may write "unchanged" for the draft.
-    return shorter and not none_listed(problems)
+    return shorter and bool(CUTTABLE.search(problems))
 
 
 def notes_of(parts):
     return '\n\n'.join('%s:\n%s' % (name, parts[name])
                        for name in NOTES if name in parts)
+
+
+def prose_problems(reply):
+    """The problems the prose reader found when its verdict is FAIL, or ''
+    when it passes. Raises when the reply has no verdict or no problems."""
+    parts = dict(sections(reply or ''),
+                 VERDICT=VERDICT.findall(blanked(reply or '')))
+    if not parts.get('PROBLEMS') or not parts['VERDICT']:
+        raise RuntimeError('prose review is incomplete: %r'
+                           % (reply or '')[:200])
+    problems = parts['PROBLEMS']
+    if parts['VERDICT'][-1].upper() != 'FAIL' or '|' not in problems:
+        return ''
+    return problems
 
 
 def judge(message, reply):
