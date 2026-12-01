@@ -14,10 +14,10 @@ sys.path.insert(0, HOOKS)
 import gate_state  # noqa: E402
 
 
-def patch(test, module, name, value):
-    """Replace module.name with value until the test ends."""
-    patcher = mock.patch.object(module, name, value)
-    patcher.start()
+def started(test, patcher):
+    """Start a mock.patch patcher, stop it when the test ends, and return
+    what it put in place."""
+    value = patcher.start()
     test.addCleanup(patcher.stop)
     return value
 
@@ -26,8 +26,9 @@ def use_temp_state(test):
     """Point the gate's state files and log at a directory the test owns."""
     tmp = tempfile.TemporaryDirectory()
     test.addCleanup(tmp.cleanup)
-    patch(test, gate_state, 'STATE_DIR', tmp.name)
-    patch(test, gate_state, 'LOG_PATH', os.path.join(tmp.name, 'gate.log'))
+    log_path = os.path.join(tmp.name, 'gate.log')
+    started(test, mock.patch.object(gate_state, 'STATE_DIR', tmp.name))
+    started(test, mock.patch.object(gate_state, 'LOG_PATH', log_path))
 
 
 def printed(function, *args):

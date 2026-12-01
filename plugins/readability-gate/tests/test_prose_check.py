@@ -15,8 +15,9 @@ PROBLEMS = '"A run plays end to end" | a run plays nothing | You can play it'
 class CheckProseTest(unittest.TestCase):
     def setUp(self):
         support.use_temp_state(self)
-        self.review = support.patch(self, gate_prose_check, 'review_prose',
-                                    mock.Mock(return_value=PROBLEMS))
+        stub = mock.Mock(return_value=PROBLEMS)
+        self.review = support.started(
+            self, mock.patch.object(gate_prose_check, 'review_prose', stub))
 
     def call(self, target='a.md', agent=''):
         data = {'hook_event_name': 'PreToolUse', 'session_id': 's1',

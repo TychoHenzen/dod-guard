@@ -29,13 +29,18 @@ def button_labels(actions):
     return [label for label in map(label_of, actions) if label]
 
 
-def wrap_up_inputs(entry):
-    """The input of each wrap_up call in a main-thread assistant entry."""
+def tool_calls(entry):
+    """The tool calls in a main-thread assistant entry."""
     content = content_of(entry)
     if not is_main_assistant_entry(entry) or not isinstance(content, list):
         return []
-    return [part.get('input') or {} for part in parts_of(content, 'tool_use')
-            if part.get('name', '').endswith('wrap_up')]
+    return parts_of(content, 'tool_use')
+
+
+def wrap_up_inputs(entry):
+    """The input of each wrap_up call in the entry."""
+    return [call.get('input') or {} for call in tool_calls(entry)
+            if call.get('name', '').endswith('wrap_up')]
 
 
 def box_text(params):

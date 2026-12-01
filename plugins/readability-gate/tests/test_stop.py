@@ -19,8 +19,9 @@ PASSED = Review(notes='', wanted=DRAFT, reason='', size='9 -> 9 words')
 class GateTest(unittest.TestCase):
     def setUp(self):
         support.use_temp_state(self)
-        self.review = support.patch(self, gate_stop, 'review',
-                                    mock.Mock(return_value=FAILED))
+        stub = mock.Mock(return_value=FAILED)
+        self.review = support.started(
+            self, mock.patch.object(gate_stop, 'review', stub))
 
     def run_gate(self, turn):
         seen = Seen(turn, 'request')
