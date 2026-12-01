@@ -22,15 +22,18 @@ function bareCall(name) {
   return new RegExp(`(?<![.\\w$])${escaped}\\s*(?:<[^<>()]*>)?\\s*\\(`);
 }
 
+// Another instance method of the same type, not a local function of fn.
+function isSibling({ fn, other, owner, spans }) {
+  if (other.name === fn.name || isStatic(other)) return false;
+  return !encloses(fn, other) && enclosingClass(spans, other) === owner;
+}
+
 export function callsSiblingMethod(fn, owner, context) {
   if (!IMPLICIT_THIS.has(context.file.lang)) return false;
-  // Another instance method of the same type, not a local function of fn.
-  const isSibling = (other) =>
-    other.name !== fn.name &&
-    !isStatic(other) &&
-    !encloses(fn, other) &&
-    enclosingClass(context.spans, other) === owner;
+  const { spans } = context;
   return context.functions.some(
-    (other) => isSibling(other) && bareCall(other.name).test(fn.body),
+    (other) =>
+      isSibling({ fn, other, owner, spans }) &&
+      bareCall(other.name).test(fn.body),
   );
 }

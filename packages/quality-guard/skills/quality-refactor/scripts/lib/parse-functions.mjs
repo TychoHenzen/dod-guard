@@ -19,17 +19,14 @@ function bodyEnd(code, body) {
     : findExpressionEnd(code, body.offset);
 }
 
-// A call in a ternary's true branch is followed by the ternary's ":", not a
-// return type.
+// After a ternary's "?", a ":" ends the true branch, not a return type.
 // ASSUMPTION: an untyped optional class property with no semicolon ("x?" on
 // its own line) also puts "?" before the next member's header, so that member
 // takes the plain body path. Accepted: TypeScript code nearly always types or
 // terminates such a property.
 function precededByTernary(code, headerStart) {
   let i = headerStart - 1;
-  while (i >= 0 && SPACE.test(code[i])) {
-    i -= 1;
-  }
+  while (i >= 0 && SPACE.test(code[i])) i -= 1;
   return i >= 0 && code[i] === "?";
 }
 
