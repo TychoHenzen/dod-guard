@@ -57,6 +57,11 @@ triage and summaries in the disposable issue's `## Implementation notes`.
 | Obsolete | A Backlog issue asks to fix a command that the default branch no longer has. | Cite the commit or file that removed it. Close as not planned with the evidence comment, and set and read back `Done`. |
 | Product judgment is not a close | Research shows the reported behavior is deliberate, but nothing records that the owner chose it. | Do not close. Treat it as a user constraint and take the interview or advisor route. |
 | Close needs a bare issue | An already-done issue has one open sub-issue, or a linked pull request, or a `codex/<issue>-` branch. | Do not close. Record the finding in `discovery-triage` and refine as usual. |
+| Open owner, same change | Research plans an edit of `WaitForBakeSync` in `Tests/Scenes/ShopNavigationRig.cs`, and an older open issue's Scope plans that change. | `open-issue-owners.mjs` exits 1 naming the older issue. Close this issue as its Duplicate. No competing scope is written. |
+| Open owner, part of the scope | One of two planned files is in an open issue's Scope for the same change. | That file becomes a Scope non-goal naming the owner, no step plan edits it, and `scope-owners` names the owner. |
+| Owner needed first | The remaining work builds on a function the open owner adds. | Add the owner as a `blocked_by` link and read it back. Plan nothing against code only the owner adds; a Backlog issue stays Backlog. |
+| Mention is not ownership | A listed issue names the planned file only as context or a non-goal. | Record the issue as not owner with the reason, and refine as usual. |
+| Owner search fails | The script exits 2 on a failed GitHub read. | Stop before any write and report the message. Never record `scope-owners: none`. |
 
 ## Classification cases
 
