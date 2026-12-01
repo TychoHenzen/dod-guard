@@ -42,6 +42,23 @@ exactly `BLOCKER`, `MAJOR`, or `MINOR`. Each finding must contain `slot`,
 `severity`, `file`, `line`, `problem`, `impact`, `requirement`, `correction`,
 `rootCause`, and `evidence`.
 `slot` is the id of one slot assigned to this lens.
+
+Pick `severity` by what the defect does, whichever lens found it:
+
+- `BLOCKER`: the change breaks behavior that worked at the base, loses or
+  exposes data, or fails the build or the tests.
+- `MAJOR`: the code does the wrong thing on a path a user, a caller, or the
+  PBI can reach: a wrong result, an unhandled failure, a file, process or
+  handle left open, a race, a requirement the PBI states left unmet, a
+  behavior the PBI requires that no test would catch breaking, or a
+  documented step that fails when followed.
+- `MINOR`: the behavior is right and only the form is not: naming, comments
+  or docs that drift from the code, duplication, unused code, test names,
+  or style.
+
+A finding whose `impact` is that something goes wrong when the code runs or a
+documented step is followed is never `MINOR`.
+
 Write each field short and say each point once: `problem` is one sentence of
 at most 200 characters, `impact`, `correction`, and `rootCause` at most 300
 each, `requirement` at most 200, and `evidence` at most 400, citing

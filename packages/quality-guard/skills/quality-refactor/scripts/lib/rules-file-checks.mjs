@@ -2,7 +2,9 @@ export {
   EXPORT_KEYWORD,
   IMPLICIT_CALLERS,
   MODULE_SCOPED_LANGS,
+  isOverridable,
   isStatic,
+  overridesContract,
 } from "./rules-file/state-support.mjs";
 export {
   checkFunctionSmells,

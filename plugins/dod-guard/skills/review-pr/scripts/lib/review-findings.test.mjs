@@ -13,7 +13,8 @@ test("structural rules cover the whole touched file and line rules only the chan
   assert.match(fix.body, /^\*\*MAJOR\*\* quality-guard structural findings \(2\)/);
   assert.match(fix.body, /`complexity` line 58[\s\S]*`line-length` line 72/);
   assert.doesNotMatch(fix.body, /line 5:/);
-  assert.equal(fix.line, 71);
+  // The thread sits on the high finding the PR added, not the group's first line.
+  assert.equal(fix.line, 72);
   assert.doesNotMatch(JSON.stringify(payload), /dead-export/);
 });
 
