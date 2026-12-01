@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  findFunctions,
-} from "../../../../../skills/quality-refactor/scripts/lib/parse.mjs";
-import {
-  strip,
-} from "../../../../../skills/quality-refactor/scripts/lib/strip.mjs";
+import { findFunctions } from "../../../../../skills/quality-refactor/scripts/lib/parse.mjs";
+import { strip } from "../../../../../skills/quality-refactor/scripts/lib/strip.mjs";
 
 const names = (code) =>
   findFunctions(strip(code, "cs"), "cs", code).map((fn) => fn.name);

@@ -10,29 +10,35 @@ const stateless = (code) =>
 const crate = (base, ...members) =>
   [`public partial class Crate${base}`, "{", ...members, "}"].join("\n");
 
-// Each member reaches a base-class member the file never declares.
+// Each public member reaches a base-class member the file never declares.
 const REACHES_BASE = [
-  ["a call to an inherited method", " : Node",
-    "public void Retire() { QueueFree(); }"],
-  ["a write to an inherited property", " : Godot.Node3D",
-    "public void Hide() { Visible = false; }"],
-  ["an expression-bodied write", " : Node3D",
-    "public void Hide() => Visible = false;"],
-  ["a compound write", " : Node",
-    "public void Bump(int n) { Priority += n; }"],
-  ["an increment", " : Node", "public void Bump() { Priority++; }"],
-  ["a generic call", " : Control",
-    'public void Title() { GetNode<Label>("t").Text = "a"; }'],
-  ["a base before its interfaces", " : Node, IDisposable",
-    "public void Drop() { RemoveChild(null); }"],
-  ["a primary-constructor base", "(int c) : Base(c)",
-    "public void Grow() => Resize(2);"],
-  ["an explicit base access", "", "public string Name() => base.ToString();"],
+  ["an inherited call", " : Node", "void Go() { QueueFree(); }"],
+  ["an inherited write", " : Godot.Node3D", "void Hide() { Visible = false; }"],
+  [
+    "an expression-bodied write",
+    " : Node3D",
+    "void Hide() => Visible = false;",
+  ],
+  ["a compound write", " : Node", "void Bump(int n) { Priority += n; }"],
+  ["an increment", " : Node", "void Bump() { Priority++; }"],
+  ["a generic call", " : Control", 'void Find() { GetNode<Label>("t"); }'],
+  [
+    "a base, then interfaces",
+    " : Node, IDisposable",
+    "void Drop() { Free(); }",
+  ],
+  [
+    "a primary-constructor base",
+    "(int c) : Base(c)",
+    "void Up() => Resize(2);",
+  ],
+  ["an explicit base access", "", "string Name() => base.ToString();"],
+  ["a _Ready override", " : Node", "override void _Ready() { Speed = 1; }"],
 ];
 
 for (const [label, base, member] of REACHES_BASE) {
   test(`stateless-method: ${label} in a derived class is quiet`, () => {
-    assert.deepEqual(stateless(crate(base, `    ${member}`)), []);
+    assert.deepEqual(stateless(crate(base, `    public ${member}`)), []);
   });
 }
 
