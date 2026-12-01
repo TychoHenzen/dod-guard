@@ -96,6 +96,16 @@ test("no inline comment is longer than the bound", () => {
 const FILE_SLOTS = 426;
 const LONG = (letter, count) => letter.repeat(count);
 
+function scaleViolations(files) {
+  return Array.from({ length: 581 }, (_, index) => ({
+    file: files[index % 60],
+    line: 10,
+    rule: ["complexity", "function-length", "duplicate-block"][index % 3],
+    severity: "high",
+    message: LONG("m", 2000),
+  }));
+}
+
 function cardCleanerScale() {
   const files = Array.from(
     { length: FILE_SLOTS },
@@ -132,14 +142,7 @@ function cardCleanerScale() {
     })),
     assigned,
   );
-  const violations = Array.from({ length: 581 }, (_, index) => ({
-    file: files[index % 60],
-    line: 10,
-    rule: ["complexity", "function-length", "duplicate-block"][index % 3],
-    severity: "high",
-    message: LONG("m", 2000),
-  }));
-  const scan = { violations };
+  const scan = { violations: scaleViolations(files) };
   const judged = judgedCandidates(results, assigned);
   const scanner = scannerCandidates(scan, parseChangedLines(diff));
   const merge = {
