@@ -48,7 +48,7 @@ Compare the merge ref's first parent with the current base branch tip, and recor
 
 ## Bounded branch synchronization
 
-When the pull request is BEHIND its base, the helper runs this once and nothing else may update the branch. It reads the base branch tip, calls update-branch pinned to the trusted head, then waits for the pull request head to become a merge commit whose two parents are exactly the previous head and that base tip. Any other new head stops with `untrusted_base_update`, and a head that does not move in time stops with `base_update_timeout`. The helper then stops with `branch_synced` and merges nothing, because the new head carries no handoff evidence. The stop report names the previous and the synced head. On the structured route, rebind the handoff to the synced head (`dod-guard:fix-pr-review`, "Rebind the handoff") and rerun the required checks, the review-thread read, and the finalization proof at it. On the ordinary route, rerun the required checks, the review-thread read, and the ordinary proof at it. Then run the helper again with `--pushed-head <synced head>`. A conflict goes to "Triage a merge conflict". Never rebase, force-push, or update the branch by hand.
+When the pull request is BEHIND its base, the helper runs this once and nothing else may update the branch. It reads the base branch tip, calls update-branch pinned to the trusted head, then waits for the pull request head to become a merge commit whose two parents are exactly the previous head and that base tip. Any other new head stops with `untrusted_base_update`, and a head that does not move in time stops with `base_update_timeout`. The helper then stops with `branch_synced` and merges nothing, because the new head carries no handoff evidence. The stop report names the previous and the synced head. On the structured route, rebind the handoff to the synced head (`dod-guard:fix-pr-review`, "Rebind the handoff") and rerun the required checks, the review-thread read, and the finalization proof at it. On the ordinary route, rerun the required checks, the review-thread read, and the ordinary proof at it. Then run the helper again with `--pushed-head <synced head>` and the same route flag. A conflict goes to "Triage a merge conflict". Never rebase, force-push, or update the branch by hand.
 
 ## Review threads
 
@@ -79,21 +79,25 @@ Exit 0 with `verified` continues. Exit 1 or 2 stops with the printed remainder b
 Pass repository and PR number as separate native arguments. Keep a non-zero preflight result.
 
 ```text
-node <skill-dir>/scripts/complete-pr.mjs <owner/repository> <pull-request-number> --pushed-head <verified-head-sha> [--no-linked-issue] [--repo-dir <checkout>]
+node <skill-dir>/scripts/complete-pr.mjs <owner/repository> <pull-request-number> --pushed-head <verified-head-sha> (--handoff-file <handoff> [--children <n,...>] | --ordinary | --no-linked-issue) [--repo-dir <checkout>]
 ```
+
+Pass exactly one route. On the structured route, pass `--handoff-file` with the handoff file that "Structured finalization proof" saved (after any refresh), and `--children` listing each linked child the parent finalizes. On the ordinary route, pass `--ordinary`. Any other mix is a usage error (exit 2). The helper reads the handoff (UTF-8, or UTF-16 with a BOM) before any GitHub request. After the linked-issue confirmation and before the branch cleanup, it posts the `## Completion evidence` record on each linked closing issue and each listed child, and returns them as `completion.records`.
 
 The helper can wait about 30 minutes. For a foreground limit shorter than that, start it with `node <skill-dir>/scripts/run-detached.mjs start <state-dir> -- node <skill-dir>/scripts/complete-pr.mjs ...`, then call `node <skill-dir>/scripts/run-detached.mjs wait <state-dir> --seconds 240` until it prints `exited`; its exitCode is the helper's. Wait on the same state directory, never start a second copy, never kill it. On a stop the helper also writes `{ok:false, code, message, recovery}` to stdout.
 
 Pass the exact pushed head SHA already verified. The helper never adopts a mutable provider head as its first acceptance signal. It readies the draft, dispatches CI if needed, waits for every required check, merges through REST with the expected head SHA, confirms the linked issue, and deletes the remote branch. Local cleanup touches only the current checkout, and only when it is clean and fast-forwardable; report any preserved checkout state or local ref, and never touch another checkout. A successful workflow run alone is not acceptance.
 
 - `merge_conflict`: see "Triage a merge conflict".
+- `handoff_unreadable`: the helper could not read the handoff file or its acceptance matrix, and nothing changed. Fix or refetch the handoff, then rerun.
+- `completion_record_failed`: the PR merged, but a completion record could not be written. Never rerun the helper. Fix the named cause, run "Finalize the parent unit", then the "Recover a merged PR" dry run and recovery with the same route flag.
 - `missing_linked_issue`: the PR closes no issue. The helper stops before any ready, auto-merge, CI, or merge step. For a PBI PR, add `Closes #<parent>` to the PR body, or split the undelivered scope into its own issue and narrow the parent so this PR delivers all of it, then rerun. There is no partial-delivery mode: a PR closes its parent.
 - `--no-linked-issue`: only for a PR the user deliberately opened without a backlog issue (a one-off doc or tooling change). The helper then merges and cleans up a PR that closes no issue and returns an empty `linkedIssues`; a PR that does link issues still gets them confirmed closed. Never pass it for a `next-ticket`, `quick-pbi` or `goal-sdlc` PR, and never to get past `missing_linked_issue` on one: that stop means the PR body lost its `Closes #<parent>`.
 - `duplicate_ci_workflow_run`: follow the printed recovery (rerun the failed run), then rerun this skill.
 - `missing_required_checks`: the base branch reports no required checks at all (branch protection absent or empty), so no head can satisfy it and waiting on the head cannot help. Report it and end the run. Repairing protection is the owner's decision; this skill never weakens it.
 - `unknown_check_state`: a required context returned no run or an unsupported state on the exact head. If the workflow was draft-skipped, use the dispatch recovery in "Preflight checkpoint" once, read back run, workflow, ref, and head, and rerun this skill. Otherwise report it and end the run.
 - `base_branch_missing`: the pull request is behind and the default branch has no remote ref to guard the update. The helper takes no base argument and requires the pull request base to be the default branch, so read the default branch's remote ref, report what you observe, and end the run.
-- `linked_issue_open`: the PR merged but a linked closing issue is still open after the helper's bounded poll (GitHub did not auto-close it). Never rerun the helper. Read the live pull request and require MERGED, then close the issue by hand as `completed` with a completion-evidence comment, only when a standing user instruction or the repository instructions in force allow closing issues and the run can cite that source in the comment. Otherwise report the stop and ask the user. After a hand close, run "Finalize the parent unit" so the Project reads `Done`, then run the "Recover a merged PR" dry run and recovery. The closure plan does not cover this: it closes an open issue only under its own rules (see `lib/closure-plan.mjs` and `lib/closure-walk.mjs`), and a completion record alone is not one of them.
+- `linked_issue_open`: the PR merged but a linked closing issue is still open after the helper's bounded poll (GitHub did not auto-close it). Never rerun the helper. Read the live pull request and require MERGED, then close the issue by hand as `completed` with a comment citing the merge commit, only when a standing user instruction or the repository instructions in force allow closing issues and the run can cite that source in the comment. Otherwise report the stop and ask the user. After a hand close, run "Finalize the parent unit" so the Project reads `Done`, then run the "Recover a merged PR" dry run and recovery with the same route flag; the recovery writes the record. The closure plan does not cover this: it closes an open issue only under its own rules (see `lib/closure-plan.mjs` and `lib/closure-walk.mjs`), and a completion record alone is not one of them.
 - Every other stop, including `required_check_failed` and `merge_timeout`: report it and end the run.
 
 Never use `--admin`, force-push, weaken repository protections, or delete a ref whose SHA differs from the merged PR head.
@@ -105,11 +109,11 @@ Use recovery when a prior run merged the PR but stopped before cleanup; check li
 If the helper exits unexpectedly after the merge step (stderr `complete-pr failed [<code>]`, or no result), never rerun it. Read the live pull request state. If it is not MERGED, report the observed state and restart from "Resolve the pull request". If it is MERGED, run "Finalize the parent unit" first, because recovery requires every linked issue closed and `Done` in the Project and the helper sets no Project status, then run the dry run below, then the real recovery. A PR that ran with `--no-linked-issue` and closes no issue has no parent unit: go straight to the dry run, passing `--no-linked-issue` again.
 
 ```text
-node <skill-dir>/scripts/complete-pr.mjs <owner/repository> <pull-request-number> --recover-merged --dry-run [--no-linked-issue]
-node <skill-dir>/scripts/complete-pr.mjs <owner/repository> <pull-request-number> --recover-merged [--no-linked-issue]
+node <skill-dir>/scripts/complete-pr.mjs <owner/repository> <pull-request-number> --recover-merged --dry-run (--handoff-file <handoff> [--children <n,...>] | --ordinary | --no-linked-issue)
+node <skill-dir>/scripts/complete-pr.mjs <owner/repository> <pull-request-number> --recover-merged (--handoff-file <handoff> [--children <n,...>] | --ordinary | --no-linked-issue)
 ```
 
-A dry run deletes and switches nothing.
+A dry run deletes and switches nothing. Recovery posts the completion records before the branch cleanup, as the helper does, while a dry run posts none and reports `completion.dryRun`.
 
 ## Triage a merge conflict
 
@@ -122,7 +126,7 @@ When the helper stops with `merge_conflict` on the trusted PBI head, triage per 
 
 ## Finalize the parent unit
 
-Start only after the helper returns a verified merge result. Never alter unrelated Project items. When a run with `--no-linked-issue` returns an empty `linkedIssues`, there is no parent unit: skip this section and "Record completion and close replaced issues", and report the merge and branch cleanup.
+Start only after the helper returns a verified merge result. Never alter unrelated Project items. When a run with `--no-linked-issue` returns an empty `linkedIssues`, there is no parent unit: skip this section and "Check the records and close replaced issues", and report the merge and branch cleanup.
 
 1. Read the linked parent PBI, its linked children, and their one shared Project. For a structured parent, each child must match one independently delivered and verified functional slice. No fixed child count or category set applies.
 2. Finalize every linked child and every parent-level task owning implementation, wiring and end-to-end usability, code quality, or failure/recovery.
@@ -146,11 +150,9 @@ Prefer numeric REST ids: a `PVTI_` id comes only from the items list, which can 
 
 Never set `Done` on a parent or child whose pushed commit is not in the merged head, and never close a child before step 5's check. No code enforces step 5, so this check is the only gate.
 
-## Record completion and close replaced issues
+## Check the records and close replaced issues
 
-After readback shows the delivered issues `Done`, save the helper's JSON result and the `## Implementation handoff` comment text to files as UTF-8: write them from a POSIX shell, or with `Out-File -Encoding utf8` in PowerShell. `closure.mjs` also reads UTF-8 with a BOM and UTF-16 with a BOM, which Windows PowerShell 5.1 `>` and `1>` write, and refuses any other encoding with the file path in its message. Record evidence on each linked closing issue and finalized child, in the `## Completion evidence` format from `standards/project-workflow.md`. Recording is safe to rerun. The acceptance matrix is read from the handoff comment file: its `## Acceptance matrix` section holds one fenced `json` block, a `{headSha, rows}` object whose rows each have at least `id` and `status` (a handoff posted before 2026-11-27 holds a JSON array of rows instead, which is read the same way). The command takes no separate matrix file and rejects `--matrix`; the full row shape is in `standards/project-workflow.md`.
-
-Fetch the handoff from the issue yourself. Save the comments of each closing issue from `gh api --paginate --slurp repos/{owner}/{repo}/issues/{issue}/comments`, with no `--jq`, as a file. Run `node <plugin-root>/skills/next-ticket/scripts/handoff-select.mjs --comments-file=<comments.json> --author=<login> --output-dir=<dir>`, `PATCH` each superseded comment it lists, and save the body of the kept comment as the handoff file. Never wait for the dispatcher to supply a file, and never skip `record` because none arrived. Report the delivery complete only after `record`, `record-ordinary` or `record-legacy` exited 0 for every linked closing issue and finalized child. A structured ticket with no handoff comment stops the run before `snapshot`, `plan` and `apply`: name the issue and report `completion record missing`.
+The helper or the recovery already posted the `## Completion evidence` records. Report the delivery complete only when `completion.records` lists every linked closing issue and finalized child. A child missing from it is recorded by hand with `closure.mjs record --repository=<owner/repository> --result=<helper result saved as UTF-8> --handoff-file=<handoff> --children=<n>`. Then run the snapshot, plan and apply commands below.
 
 **Legacy delivery.** A closed ticket that predates the structured handoff (none of the seven records in its body, no `## Implementation handoff` comment) may record its merged pull request, accepted head and merge commit alone with the command below. The owner allowed this evidence in TychoHenzen/dod-guard#1116. The command refuses, naming the reason and writing nothing, for a structured ticket, an open issue, an unmerged or wrong-base pull request, a body with no closing keyword for the issue, incomplete required checks, or an existing non-legacy completion record. It never covers children.
 
@@ -158,7 +160,7 @@ Fetch the handoff from the issue yourself. Save the comments of each closing iss
 node <skill-dir>/scripts/closure.mjs record-legacy --repository=<owner/repository> --pull=<n> --issue=<n>
 ```
 
-**Ordinary delivery.** A ticket the ordinary proof verified has no handoff, so record it with the command below in place of `record`. It applies every record-legacy refusal. It also refuses a merged pull request whose body no longer declares the ordinary path or checks every criterion of the issue's own checklist, and an issue that has sub-issues. It writes the record with `ordinary` set to `true`.
+**Ordinary delivery.** The helper's `--ordinary` route writes this record after the merge. `record-ordinary` stays for an ordinary ticket merged without one, under the same refusals: it applies every record-legacy refusal. It also refuses a merged pull request whose body no longer declares the ordinary path or checks every criterion of the issue's own checklist, and an issue that has sub-issues. It writes the record with `ordinary` set to `true`.
 
 ```text
 node <skill-dir>/scripts/closure.mjs record-ordinary --repository=<owner/repository> --pull=<n> --issue=<n>
@@ -167,13 +169,12 @@ node <skill-dir>/scripts/closure.mjs record-ordinary --repository=<owner/reposit
 After either command, run the snapshot, plan and apply commands below; a legacy or ordinary record is judged by the same live readback as any other.
 
 ```text
-node <skill-dir>/scripts/closure.mjs record --repository=<owner/repository> --result=<helper-result.json> --handoff-file=<handoff-comment.md> --children=<child-number>,...
 node <skill-dir>/scripts/closure.mjs snapshot --repository=<owner/repository> --output=<file>
 node <skill-dir>/scripts/closure.mjs plan --snapshot=<file>
 node <skill-dir>/scripts/closure.mjs apply --snapshot=<file>
 ```
 
-Run `record`, `snapshot`, `plan`, and `apply` one at a time and check each exit status before the next. Never chain them. If any of them exits non-zero, including `record`, stop and report its error. Never plan or apply on an older file: `plan` and `apply` read only the snapshot file, so a snapshot taken after a failed `record` gives a `completion evidence missing` hold with exit 0, not an error. The snapshot, holds such as `child #N readback missing` and `issue #P readback missing`, and `unverified-closed` scope are defined in `standards/project-workflow.md`. `plan` is read-only. `apply` closes each planned issue with its `state_reason` (`completed` or `not_planned`). It stops with the observed partial state on a readback disagreement, and a rerun finishes the rest. Report each hold with its reason.
+Run `snapshot`, `plan`, and `apply` one at a time and check each exit status before the next. Never chain them. If any of them exits non-zero, stop and report its error. Never plan or apply on an older file: `plan` and `apply` read only the snapshot file, so a snapshot taken after a failed record write gives a `completion evidence missing` hold with exit 0, not an error. The snapshot, holds such as `child #N readback missing` and `issue #P readback missing`, and `unverified-closed` scope are defined in `standards/project-workflow.md`. `plan` is read-only. `apply` closes each planned issue with its `state_reason` (`completed` or `not_planned`). It stops with the observed partial state on a readback disagreement, and a rerun finishes the rest. Report each hold with its reason.
 
 When the merged PR closes a child of an open epic, the helper closes only the child. The epic stays open and `plan` and `apply` list it under `holds` with the sub-issues that are still open; that hold is expected, so report it and do not close the epic by hand. Read `holdSummary` first, then the full `holds` list only for an issue you act on. `apply` prints `applied` and `repaired` before the plan.
 

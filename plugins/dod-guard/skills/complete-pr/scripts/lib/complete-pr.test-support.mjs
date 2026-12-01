@@ -10,6 +10,7 @@ export const protectionEndpoint = "repos/owner/repo/branches/master/protection/r
 
 export const immediateOptions = {
   ciRunPollLimit: 2,
+  completion: { record: () => ({ records: [] }) },
   issuePollLimit: 2,
   pollLimit: 8,
   pollMs: 0,
