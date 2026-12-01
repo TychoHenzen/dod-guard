@@ -1,13 +1,11 @@
-"""read_transcript: what the owner has seen when a turn ends.
-Run with `python -m unittest discover plugins/readability-gate/tests`."""
+"""read_transcript: what the owner has seen when a turn ends."""
 import json
 import os
-import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'hooks'))
-from gate_transcript import Seen, read_transcript  # noqa: E402
+import support  # noqa: F401  (puts hooks/ on the import path)
+from gate_transcript import Seen, read_transcript
 
 
 def typed(uuid, text):
@@ -84,10 +82,6 @@ class ReadTranscriptTest(unittest.TestCase):
                    wrap_up('Fix the findings?', actions)]
         self.assertEqual(read(entries).box,
                          'Fix the findings? Buttons: "Fix all", "commit"')
-
-    def test_a_wrap_up_without_a_question_shows_no_box(self):
-        entries = [typed('u1', 'do it'), said('done'), wrap_up('', [])]
-        self.assertEqual(read(entries).box, '')
 
     def test_a_question_box_from_an_earlier_turn_is_gone(self):
         entries = [typed('u1', 'first'), wrap_up('Go on?', []),

@@ -63,4 +63,6 @@ def build_input(message, seen, tools):
         tools=tools, message=message, request=quoted(seen.request),
         heading=HEADINGS[bool(seen.by_event)],
         last_read=seen.last_read[:LAST_READ_CHARS] or '(none)')
-    return text + (BOX.format(box=seen.box) if seen.box else '')
+    if not seen.box:
+        return text
+    return text + BOX.format(box=seen.box)

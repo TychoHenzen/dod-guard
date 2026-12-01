@@ -1,11 +1,9 @@
 """build_input: what the reader is told the owner has seen."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'hooks'))
-from gate_input import build_input  # noqa: E402
-from gate_transcript import Seen  # noqa: E402
+import support  # noqa: F401  (puts hooks/ on the import path)
+from gate_input import build_input
+from gate_transcript import Seen
 
 
 class BuildInputTest(unittest.TestCase):

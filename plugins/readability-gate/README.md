@@ -247,19 +247,26 @@ texts the prose check has denied this turn in `<session id>.prose.json`.
 
 | Path | Role |
 |------|------|
-| `hooks/readability-gate.py` | Hook entry: the once-per-turn block, the once-per-text prose denial, the session-start guide, failing open |
-| `hooks/gate_transcript.py` | Reads the transcript: the current turn, the owner's request, the message they last replied to, the question box |
-| `hooks/gate_state.py` | The log, the per-session block count and the texts denied this turn |
-| `hooks/gate_input.py` | Builds the reader's input: the owner's tools, request, last-read message and question box |
+| `hooks/readability-gate.py` | Hook entry: sends each event to its check, adds the guide at session start, and fails open |
+| `hooks/gate_stop.py` | The Stop check: reviews the final message and blocks it once per turn |
+| `hooks/gate_prose_check.py` | The PreToolUse check: reviews the prose a call is about to send and denies it once per text per turn |
 | `hooks/gate_prose.py` | Finds the prose a tool call is about to send: a Markdown write or edit, a `gh` body, a subagent prompt |
+| `hooks/gate_edits.py` | Applies an Edit or MultiEdit to the file's text and cuts out the changed paragraphs |
+| `hooks/gate_gh.py` | Reads the body out of a `gh issue` or `gh pr` command |
+| `hooks/gate_transcript.py` | Reads the transcript: the current turn, the owner's request, the message they last replied to, the question box |
+| `hooks/gate_entries.py` | Reads single transcript entries: which ones the owner typed and which ones start a turn |
+| `hooks/gate_box.py` | Reads the question box from the turn's `wrap_up` call |
+| `hooks/gate_state.py` | The log, the per-session block count and the texts denied this turn |
+| `hooks/gate_input.py` | Builds the final message reader's input: the owner's tools, request, last-read message and question box |
 | `hooks/gate_reader.py` | Runs the reader models |
-| `hooks/gate_verdict.py` | Splits each reader's reply into its sections and decides pass or fail |
+| `hooks/gate_text.py` | Splits a reader's reply into its sections, and counts the words outside code blocks |
+| `hooks/gate_verdict.py` | Decides whether the final message passes or fails |
 | `prompts/reader.md` | The final message reader's instructions |
 | `prompts/feedback.md` | What Claude is told on a failure; `{notes}` and `{wanted}` are replaced by the reader's notes and draft |
 | `prompts/prose.md` | The prose reader's instructions |
 | `prompts/prose_feedback.md` | What Claude is told when a call is denied; `{kind}` and `{problems}` are replaced |
 | `prompts/guide.md` | The writing rules, when to ask the owner, and the rules for answering claims and pushback, added to context at session start |
-| `tests/` | Tests for transcript reading, the reader input, the verdict, the block path, the prose check and the guide; no model call |
+| `tests/` | Tests for transcript reading, the question box, the reader input, the reply sections, the verdict, the block path, the prose check and the guide, with shared setup in `tests/support.py`; no model call |
 | `.claude-plugin/plugin.json` | Plugin manifest; registers the SessionStart, PreToolUse and Stop hooks |
 
 The prompts are plain text files so their wording can change without touching

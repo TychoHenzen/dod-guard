@@ -1,11 +1,13 @@
-"""The reader check: a model plays the owner, lists what costs them effort in
-the final message, and writes the message they wanted."""
+"""Runs a reader model: the claude CLI with one of the prompts in prompts/
+as its instructions. The Stop check's reader plays the owner, lists what
+costs them effort in the final message, and writes the message they
+wanted."""
 import os
 import subprocess
 import tempfile
 
 from gate_input import CLAUDE_HOME, build_input, own_tools
-from gate_verdict import judge, prose_problems
+from gate_verdict import judge
 
 # Haiku passed replies the owner called unreadable; sonnet caught them.
 REVIEW_MODEL = 'sonnet'
@@ -74,9 +76,3 @@ def review(message, seen):
     reply = ask_reader(build_input(message, seen, own_tools()))
     return judge(message, reply)
 
-
-def review_prose(prose):
-    """The problem sentences the prose reader found in a Prose, or '' when
-    every sentence reads naturally."""
-    reader_input = 'WHAT THIS IS: %s\n\nTHE TEXT:\n%s' % (prose.kind, prose.text)
-    return prose_problems(ask_reader(reader_input, prompt='prose'))
