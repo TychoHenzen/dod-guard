@@ -1,8 +1,9 @@
 import { lineAt } from "./offsets.mjs";
+import { CS_TYPE } from "./parse-csharp-type.mjs";
 
 const TYPE_KEYWORDS = {
   ts: /\b(?:abstract\s+)?(class|interface|enum|type)\s+([A-Za-z_$][\w$]*)/g,
-  cs: /\b(class|interface|struct|enum|record)\s+([A-Za-z_]\w*)/g,
+  cs: CS_TYPE,
   rs: /\b(struct|enum|trait|union)\s+([A-Za-z_]\w*)/g,
   go: /\btype\s+([A-Za-z_]\w*)\s+(struct|interface)\b/g,
   java: /\b(class|interface|enum|record)\s+([A-Za-z_]\w*)/g,

@@ -1,6 +1,6 @@
 import { severityFor } from "./config.mjs";
 import { push } from "./violations.mjs";
-import { contentWords } from "./rules-comments-text.mjs";
+import { contentWords, proseLines } from "./rules-comments-text.mjs";
 const BLOAT_FLOOR = 5;
 const RESTATE_MAX_LINES = 2;
 const RESTATE_SHARE = 0.75;
@@ -46,7 +46,7 @@ function unitLines(codeLines, block) {
 }
 
 function checkBloat(ctx, block, unit) {
-  const lines = block.end - block.start + 1;
+  const lines = proseLines(block.text);
   if (lines < BLOAT_FLOOR) return;
   const severity = severityFor(ctx.config, "comment-bloat", lines / unit);
   const message =

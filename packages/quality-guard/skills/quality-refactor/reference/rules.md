@@ -34,14 +34,14 @@ scanner remains advisory when a source pattern cannot prove intent.
 | `comment-metadata` | `comments/bad-comments.md` | Stale author/history metadata is a review signal; keep current tool or protocol metadata when it is required. |
 | `comment-placeholder` | `comments/bad-comments.md`; `comments/good-comments.md` | Empty placeholders are a review signal; replace them with an actionable issue or useful context. |
 | `comment-missing-reference` | `comments/intent-and-limits.md` | An incomplete reference is a review signal; the scanner does not infer which external source was intended. |
-| `output-parameter` | `functions/arguments.md` | Explicit output syntax is a design signal; caller-owned mutation or framework contracts may justify it. |
-| `flag-parameter` | `functions/arguments.md` | Explicit boolean behavior switches are review signals; data booleans and one coherent operation may remain. |
+| `output-parameter` | `functions/arguments.md` | Explicit output syntax is a design signal; caller-owned mutation or framework contracts may justify it. Overrides and C# `Deconstruct` are quiet. |
+| `flag-parameter` | `functions/arguments.md` | Explicit boolean behavior switches are review signals; data booleans and one coherent operation may remain. Overrides and parameterized-test data columns are quiet. |
 | `wildcard-import` | `smells-and-heuristics/overview.md`; `dispositions.md` | Retain only syntax-proven Python/Rust wildcard findings; quiet language forms without the same proof. Rust test-region wildcards are quiet. |
 | `naming-encoding` | `meaningful-names/intent-and-disinformation.md` | Explicit `m_`/`f_` member prefixes are review signals; other naming policy stays language or repository-specific. |
 | `build-entrypoint` | `smells-and-heuristics/comments-and-environment.md` | Missing root build command is a reproducibility signal; the scanner does not invent project commands. |
 | `test-entrypoint` | `smells-and-heuristics/comments-and-environment.md` | Missing root test command is a reproducibility signal; the scanner does not infer a complete test workflow. |
 | `todo-marker` | `comments/good-comments.md`; `comments/bad-comments.md` | Bare deferred-work markers are review signals; linked, current work items may be retained. |
-| `stateless-method` | `classes/srp-and-class-size.md`; `emergence/pragmatic-size.md`; `dispositions.md` | Syntax-only candidate for a free function; ownership, inheritance, and framework intent are not inferred. Bodiless TypeScript signatures are quiet; Python is unsupported. |
+| `stateless-method` | `classes/srp-and-class-size.md`; `emergence/pragmatic-size.md`; `dispositions.md` | Syntax-only candidate for a free function; ownership and framework intent are not inferred. Overrides, interface, `virtual` and `abstract` members are quiet, and C# bare calls and writes of inherited members count as state. Bodiless TypeScript signatures are quiet; Python is unsupported. |
 | `assumption-marker` | `comments/good-comments.md`; `comments/intent-and-limits.md` | Retired from generic scanning: `ASSUMPTION` has no source/use contract, so it is quiet rather than a policy finding. |
 | `test-quality` | `smells-and-heuristics/test-strategy.md` | Separate report-only T1-T9 evidence path; manifests and coverage observations are diagnostic, never a commit gate. |
 
@@ -446,6 +446,13 @@ external framework contract can keep the parameter. The scanner deliberately
 leaves Python and TypeScript output idioms quiet because their syntax does not
 prove output intent.
 
+**Not reported:** an override or a C# explicit interface implementation,
+which keeps the signature its base type declares (`JsonConverter.Read(ref
+Utf8JsonReader reader, ...)`), and C# `Deconstruct`, which the language
+requires to use `out`. `in` and `ref readonly` are inputs, not outputs. A
+signature the author chose, such as `TryRead(string text, out int value)`,
+is still reported.
+
 ---
 
 ## `flag-parameter` - explicit boolean flags
@@ -465,6 +472,13 @@ policy type when the choice is an actual domain value.
 **False positives:** a boolean that is data rather than a behavior switch can
 be valid. Keep it when the two paths are genuinely one operation and the name
 makes the policy obvious.
+
+**Not reported:** an override, which keeps its base type's signature
+(`Dispose(bool disposing)`), and a parameter of a parameterized test marked
+`[Theory]`, `[InlineData]`, `[MemberData]`, `[ClassData]`, `[TestCase]`,
+`[TestCaseSource]`, `[DataTestMethod]` or `[DataRow]`. Its bool is a column
+of the test's data, not a switch the author can split. A test helper called
+with a literal, such as `Run(bool verbose)`, is still reported.
 
 ---
 
@@ -578,7 +592,38 @@ whose body makes one is not reported. A call on another object
 that only appears in a comment or string do not count. TypeScript and Rust need
 an explicit receiver, so a bare call there is not a call on the type.
 
-**When quiet:** TypeScript and JavaScript method signatures without a body
+**Inherited members (C#):** a class or record whose base list starts with a
+base class reaches that class's members through the implicit `this`, and the
+base class usually lives in another file or a library such as Godot. A bare
+call (`QueueFree()`, `GetNode<Label>("t")`) or a statement-level write
+(`Visible = false;`, `Priority += n;`, `Count++;`) of a PascalCase name that
+the file does not declare as static or as a local function is taken as
+inherited state, so the method is not reported. `base.X` counts in any C#
+class. A first base entry named `I` plus a capital letter is taken as an
+interface, so a class that only implements interfaces gains nothing, and a
+struct or `record struct` never does. An object or `with` initializer
+(`new Options { Limit = n }`) sets the new value's members, so its member
+names do not count. The cost: a `using static` import called in a derived
+class, such as gdUnit's `AssertThat`, looks the same as an inherited member,
+so that method goes quiet. A bare read (`if (Visible)`, `GlobalPosition.X`)
+cannot be told apart from a type name, so it still counts for nothing. Java's
+`extends` has the same gap and is not handled.
+
+**C# declarations:** a call followed by `with { }`, `switch { }`, an
+`is { }` pattern, or an object initializer belongs to an expression, not a
+method. Before taking a header as a method, the scanner checks that the text
+back to the previous `;`, `{` or `}` is a declaration head: attributes,
+modifiers and a return type, or a constructor or finalizer of a type the file
+declares. A record or a primary-constructor class is a type, not a method
+named after it, and preprocessor lines such as `#region` are blanked first.
+This governs every per-function rule, not only this one.
+
+**When quiet:** an `override` (C++'s trailing `override` and Java's
+`@Override` too), a C# explicit interface implementation, a `virtual` or
+`abstract` member, and every member of an interface keep their place in the
+type whatever they read, so none is reported. A local function is not a member
+of the type: it is never reported, and a call to one is not a sibling call.
+TypeScript and JavaScript method signatures without a body
 (interface, type-literal, abstract, overload, and `declare` members) are not
 functions, so they are never reported. A return-type annotation is never taken
 as the body, so per-function metrics measure the real body. Python is
@@ -598,14 +643,16 @@ exported function in the same module. Rust: a free function, or a separate
 has gaps. Java and a plain C# field need their own visibility modifier
 (`private int balance;`) to be recognized at all. A C# auto-property
 (`Foo { get; set; }`) or expression-bodied property (`Foo => expr;`) is
-recognized as a field too, but a constructor-shorthand property is not. A
+recognized as a field too, and so is a parameter of a record or a primary
+constructor (`record struct Fluid(string Id)`, `class Store(int capacity)`). A
 C++ field needs no modifier of its own - fields grouped under a
 `private:`/`protected:`/`public:` section are recognized whichever section,
 explicit or default, holds them - but a pointer or reference member written
 with no space before its name (`int* p;`) is missed. A Rust struct field
 needs no modifier either (`bar: i32,`, with or without `pub`). In every
 class-based language here, a field inherited from a base type declared in
-another file is missed.
+another file is missed when the method only reads it. C# bare calls and writes
+of inherited members are covered above.
 
 ---
 
@@ -803,9 +850,14 @@ in a file you have not otherwise touched, and never before wave 6.
 
 ## `comment-bloat` - a comment that outweighs its own declaration
 
-**Detects:** a block of five or more standalone comment lines. It fires when
-that count is more than twice (preferred) or four times (hard) the lines of
-code below it. The subject is the run of code lines under the block. That run
+**Detects:** a block of standalone comment lines with five or more lines that
+hold words. It fires when that count is more than twice (preferred) or four
+times (hard) the lines of code below it. A line holding only comment markers,
+a doc-comment delimiter (`/**`, ` */`, a bare `///`), or XML doc markup
+(`<summary>`, `</summary>`) does not count, so the same prose weighs the same
+in every comment style. `<param name="x">Whether to wrap.</param>` counts for
+its words. Doc comments are judged like any other comment: five lines of prose
+over a one-line member are still reported. The subject is the run of code lines under the block. That run
 stops at the first blank line, or at a line that only closes a bracket.
 
 **Why the ratio and not the length:** ten lines over a forty-line function is

@@ -26004,6 +26004,11 @@ function lineAt(starts, offset) {
   }
   return lo + 1;
 }
+function boundaryBefore(code, offset) {
+  let i = offset - 1;
+  while (i >= 0 && !";{}".includes(code[i])) i -= 1;
+  return i + 1;
+}
 function matchBracket(code, open, pair) {
   const [left, right] = pair;
   let depth = 0;
@@ -27274,19 +27279,18 @@ function findExpressionEnd(code, from) {
 }
 
 // skills/quality-refactor/scripts/lib/parse-functions.mjs
-var HEADER_DIRECT = /([A-Za-z_$][\w$]*)\s*(?:<[^<>()]*>)?\s*\(/g;
-var HEADER_ASSIGNED = /([A-Za-z_$][\w$]*)\s*(?::[^=;{}()]*)?=\s*(?:async\s+)?(?:function\s*)?\(/g;
-var HEADER_RUST = /\bfn\s+([A-Za-z_]\w*)\s*(?:<[^<>()]*>)?\s*\(/g;
-var HEADER_GO = /\bfunc\s+(?:\([^()]*\)\s+)?([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*\(/g;
+var HEADER_DIRECT = /(?<![\w$])([A-Za-z_$][\w$]*)\s*(?:<[^<>()]*>)?\s*\(/g;
+var HEADER_ASSIGNED = new RegExp(
+  String.raw`(?<![\w$])([A-Za-z_$][\w$]*)\s*(?::[^=;{}()]*)?=\s*` + String.raw`(?:async\s+)?(?:function\s*)?\(`,
+  "g"
+);
 var SPACE2 = /\s/;
 function bodyEnd(code, body) {
   return body.kind === "block" ? matchBracket(code, body.offset, "{}") : findExpressionEnd(code, body.offset);
 }
 function precededByTernary(code, headerStart) {
   let i = headerStart - 1;
-  while (i >= 0 && SPACE2.test(code[i])) {
-    i -= 1;
-  }
+  while (i >= 0 && SPACE2.test(code[i])) i -= 1;
   return i >= 0 && code[i] === "?";
 }
 function bodyOptions(code, headerStart, options) {
@@ -27295,11 +27299,15 @@ function bodyOptions(code, headerStart, options) {
   }
   return options;
 }
+function declared({ name, headerStart, options }) {
+  return isCallable(name) && options?.declares?.(headerStart, name) !== false;
+}
 function extractAt({ code, starts, name, openParen, headerStart, options }) {
-  if (!isCallable(name)) return null;
+  if (!declared({ name, headerStart, options })) return null;
   const closeParen = matchBracket(code, openParen, "()");
   if (closeParen === -1) return null;
-  const body = bodyStart(code, closeParen + 1, bodyOptions(code, headerStart, options));
+  const at = bodyOptions(code, headerStart, options);
+  const body = bodyStart(code, closeParen + 1, at);
   if (body === null) return null;
   const end = bodyEnd(code, body);
   if (end === -1) return null;
@@ -27307,7 +27315,9 @@ function extractAt({ code, starts, name, openParen, headerStart, options }) {
     name,
     line: lineAt(starts, headerStart),
     params: splitParams(code.slice(openParen + 1, closeParen)),
+    head: code.slice(boundaryBefore(code, headerStart), headerStart),
     headerStart,
+    paramsEnd: closeParen,
     start: body.offset,
     end,
     body: code.slice(body.offset, end + 1)
@@ -27333,25 +27343,246 @@ function scanHeaders({ code, starts, pattern, found, options }) {
     match = pattern.exec(code);
   }
 }
-function scanLanguage(code, starts, patterns, options) {
+function scanPasses(code, starts, passes) {
   const found = /* @__PURE__ */ new Map();
-  for (const pattern of patterns) {
+  for (const { pattern, options } of passes) {
     scanHeaders({ code, starts, pattern, found, options });
   }
   return [...found.values()].sort((left, right) => left.start - right.start);
 }
+
+// skills/quality-refactor/scripts/lib/parse-function-finders.mjs
+var HEADER_RUST = /\bfn\s+([A-Za-z_]\w*)\s*(?:<[^<>()]*>)?\s*\(/g;
+var HEADER_GO = /\bfunc\s+(?:\([^()]*\)\s+)?([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*\(/g;
+var passesOf = (patterns, options) => patterns.map((pattern) => ({ pattern, options }));
 function braceLanguageFunctions(code, starts) {
-  return scanLanguage(code, starts, [HEADER_ASSIGNED, HEADER_DIRECT]);
+  return scanPasses(code, starts, passesOf([HEADER_ASSIGNED, HEADER_DIRECT]));
 }
 function tsFunctions(code, starts, source) {
   const options = { returnTypeAnnotation: true, source };
-  return scanLanguage(code, starts, [HEADER_ASSIGNED, HEADER_DIRECT], options);
+  const passes = passesOf([HEADER_ASSIGNED, HEADER_DIRECT], options);
+  return scanPasses(code, starts, passes);
 }
 function rustFunctions(code, starts) {
-  return scanLanguage(code, starts, [HEADER_RUST]);
+  return scanPasses(code, starts, passesOf([HEADER_RUST]));
 }
 function goFunctions(code, starts) {
-  return scanLanguage(code, starts, [HEADER_GO]);
+  return scanPasses(code, starts, passesOf([HEADER_GO]));
+}
+
+// skills/quality-refactor/scripts/lib/parse-csharp-type.mjs
+var CS_TYPE = new RegExp(
+  String.raw`\b(class|interface|struct|enum|record)\s+` + String.raw`(?:(?:struct|class)\s+)?([A-Za-z_]\w*)`,
+  "g"
+);
+var NAME = /[A-Za-z_]\w*/y;
+var NOT_A_TYPE = /* @__PURE__ */ new Set([
+  "as",
+  "base",
+  "break",
+  "case",
+  "catch",
+  "checked",
+  "class",
+  "const",
+  "continue",
+  "default",
+  "delegate",
+  "do",
+  "else",
+  "enum",
+  "event",
+  "false",
+  "finally",
+  "fixed",
+  "for",
+  "foreach",
+  "goto",
+  "if",
+  "in",
+  "interface",
+  "is",
+  "lock",
+  "namespace",
+  "null",
+  "operator",
+  "out",
+  "params",
+  "return",
+  "sizeof",
+  "stackalloc",
+  "struct",
+  "switch",
+  "this",
+  "throw",
+  "true",
+  "try",
+  "typeof",
+  "unchecked",
+  "using",
+  "while",
+  "await",
+  "yield",
+  "var",
+  "when",
+  "and",
+  "or",
+  "not",
+  "with",
+  "nameof",
+  "record",
+  "where"
+]);
+function skipSpace2(text3, from) {
+  let i = from;
+  while (i < text3.length && /\s/.test(text3[i])) i += 1;
+  return i;
+}
+function nameAt(text3, i) {
+  NAME.lastIndex = i;
+  return NAME.exec(text3)?.[0] ?? null;
+}
+function bracketEnd(text3, open, pair) {
+  const close = matchBracket(text3, open, pair);
+  return close === -1 ? -1 : close + 1;
+}
+function firstToken(text3, i) {
+  if (text3[i] === "(") return bracketEnd(text3, i, "()");
+  const name = nameAt(text3, i);
+  if (name === null || NOT_A_TYPE.has(name)) return -1;
+  return i + name.length;
+}
+function separatorEnd(text3, j) {
+  if (text3.startsWith("::", j)) return j + 2;
+  return text3[j] === "." ? j + 1 : -1;
+}
+function nextSegment(text3, i) {
+  const j = skipSpace2(text3, i);
+  if (text3[j] === "<") return bracketEnd(text3, j, "<>");
+  const after = separatorEnd(text3, j);
+  if (after === -1) return null;
+  const start = skipSpace2(text3, after);
+  const name = nameAt(text3, start);
+  return name === null ? null : start + name.length;
+}
+function rankEnd(text3, open) {
+  const close = matchBracket(text3, open, "[]");
+  if (close === -1) return null;
+  return /^[\s,]*$/.test(text3.slice(open + 1, close)) ? close + 1 : null;
+}
+function nextSuffix(text3, i) {
+  const j = skipSpace2(text3, i);
+  if ("?*".includes(text3[j] ?? "_")) return j + 1;
+  return text3[j] === "[" ? rankEnd(text3, j) : null;
+}
+function readWhile(text3, from, step2) {
+  let i = from;
+  for (let next = step2(text3, i); next !== null; next = step2(text3, i)) {
+    if (next === -1) return -1;
+    i = next;
+  }
+  return i;
+}
+function readType2(text3, from) {
+  const first = firstToken(text3, skipSpace2(text3, from));
+  if (first === -1) return -1;
+  const end = readWhile(text3, first, nextSegment);
+  return end === -1 ? -1 : readWhile(text3, end, nextSuffix);
+}
+
+// skills/quality-refactor/scripts/lib/parse-csharp-head.mjs
+var MODIFIERS = /* @__PURE__ */ new Set([
+  "public",
+  "private",
+  "protected",
+  "internal",
+  "static",
+  "readonly",
+  "sealed",
+  "override",
+  "virtual",
+  "abstract",
+  "async",
+  "extern",
+  "unsafe",
+  "new",
+  "partial",
+  "file",
+  "required",
+  "volatile",
+  "ref",
+  "implicit",
+  "explicit"
+]);
+var WORD2 = /[A-Za-z_]\w*(?=\s)/y;
+var OPERATOR_TAIL = /\boperator\s*$/;
+function skipAttributes(text3, from) {
+  let i = skipSpace2(text3, from);
+  while (text3[i] === "[") {
+    const close = matchBracket(text3, i, "[]");
+    if (close === -1) return -1;
+    i = skipSpace2(text3, close + 1);
+  }
+  return i;
+}
+function nextModifier(text3, i) {
+  WORD2.lastIndex = i;
+  const word = WORD2.exec(text3)?.[0];
+  return MODIFIERS.has(word) ? word : null;
+}
+function splitModifiers(head) {
+  let i = skipAttributes(head, 0);
+  if (i === -1) return null;
+  const modifiers = [];
+  for (let word = nextModifier(head, i); word; word = nextModifier(head, i)) {
+    modifiers.push(word);
+    i = skipSpace2(head, i + word.length);
+  }
+  return { modifiers, rest: head.slice(i).trimEnd() };
+}
+function endsAtInterface(text3, from) {
+  const end = readType2(text3, from);
+  return end !== -1 && text3.slice(end).trim() === ".";
+}
+function typedThrough(rest, end) {
+  const after = skipSpace2(rest, end);
+  return after === rest.length || endsAtInterface(rest, after);
+}
+function returnTypeShape(rest) {
+  if (rest === "" || rest === "~") return "none";
+  const end = readType2(rest, 0);
+  return end !== -1 && typedThrough(rest, end) ? "typed" : null;
+}
+function shapeOf(parts) {
+  if (!OPERATOR_TAIL.test(parts.rest)) return returnTypeShape(parts.rest);
+  const shape = returnTypeShape(parts.rest.replace(OPERATOR_TAIL, "").trim());
+  return shape === null ? null : "typed";
+}
+function declaresMethod({ code, nameStart, name, typeNames: typeNames2 }) {
+  const head = code.slice(boundaryBefore(code, nameStart), nameStart);
+  const parts = splitModifiers(head);
+  if (parts === null) return false;
+  const shape = shapeOf(parts);
+  if (shape !== "none") return shape === "typed";
+  return typeNames2.has(name) && !parts.modifiers.includes("new");
+}
+
+// skills/quality-refactor/scripts/lib/parse-csharp.mjs
+var DIRECTIVE = /^[ \t]*#[^\n]*/gm;
+function blankDirectives(code) {
+  return code.replace(DIRECTIVE, (line) => " ".repeat(line.length));
+}
+function declaredTypeNames(code) {
+  return new Set([...code.matchAll(CS_TYPE)].map((m) => m[2]));
+}
+function csFunctions(code, starts) {
+  const blanked = blankDirectives(code);
+  const typeNames2 = declaredTypeNames(blanked);
+  const declares = (nameStart, name) => declaresMethod({ code: blanked, nameStart, name, typeNames: typeNames2 });
+  return scanPasses(blanked, starts, [
+    { pattern: HEADER_ASSIGNED },
+    { pattern: HEADER_DIRECT, options: { declares } }
+  ]);
 }
 
 // skills/quality-refactor/scripts/lib/parse-python-lines.mjs
@@ -27435,6 +27666,7 @@ function pythonFunctions(stripped, starts, source) {
 
 // skills/quality-refactor/scripts/lib/parse.mjs
 var FINDERS = {
+  cs: (stripped, starts) => csFunctions(stripped.code, starts),
   py: pythonFunctions,
   rs: (stripped, starts) => rustFunctions(stripped.code, starts),
   go: (stripped, starts) => goFunctions(stripped.code, starts),
@@ -27632,9 +27864,9 @@ function factsFor2(file, { lang, types, imports }) {
 function extractArchitectureFacts(file) {
   const lang = languageFor(file.path);
   if (!lang) return emptyFacts(file.path);
-  const declared = declaredTypes(file.content, lang);
-  if (declared.error) return { facts: null, errors: [declared.error] };
-  const types = declared.types.map((type) => typeFacts(type, lang)).sort((left, right) => left.name.localeCompare(right.name));
+  const declared2 = declaredTypes(file.content, lang);
+  if (declared2.error) return { facts: null, errors: [declared2.error] };
+  const types = declared2.types.map((type) => typeFacts(type, lang)).sort((left, right) => left.name.localeCompare(right.name));
   const imports = importsFor(file.content, lang);
   return factsFor2(file, { lang, types, imports });
 }
