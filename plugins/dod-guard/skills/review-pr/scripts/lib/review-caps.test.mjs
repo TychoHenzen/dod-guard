@@ -106,14 +106,9 @@ function scaleViolations(files) {
   }));
 }
 
-function cardCleanerScale() {
-  const files = Array.from(
-    { length: FILE_SLOTS },
-    (_, index) => `src/CardCleaner/Feature${index}/Component${index}.cs`,
-  );
-  const diff = files.flatMap((file) => hunk(file, 10)).join("\n");
+function scalePlan(files) {
   const lensPair = (index) => [REVIEWERS[index % 4], REVIEWERS[(index + 1) % 4]];
-  const plan = [
+  return [
     ...files.map((file, index) => ({
       slot: `file:${file}`,
       questions: lensPair(index).map((lens, at) => ({
@@ -124,24 +119,37 @@ function cardCleanerScale() {
     })),
     { slot: "criterion:1", questions: [question("C1", REVIEWERS[0]), question("C2", REVIEWERS[1])] },
   ];
-  const assigned = slotsByLens(plan);
-  const findingFor = (slot) =>
-    judgment(slot.slice("file:".length), {
-      line: 10,
-      problem: LONG("p", 1000),
-      impact: LONG("i", 1000),
-      correction: LONG("c", 1000),
-      rootCause: LONG("r", 1000),
-      requirement: LONG("a", 1000),
-      evidence: LONG("e", 5000),
-    });
-  const results = complete(
-    REVIEWERS.map((reviewer) => ({
-      reviewer,
-      findings: [...assigned.get(reviewer)].filter((slot) => slot.startsWith("file:")).map(findingFor),
-    })),
+}
+
+function scaleFinding(slot) {
+  return judgment(slot.slice("file:".length), {
+    line: 10,
+    problem: LONG("p", 1000),
+    impact: LONG("i", 1000),
+    correction: LONG("c", 1000),
+    rootCause: LONG("r", 1000),
+    requirement: LONG("a", 1000),
+    evidence: LONG("e", 5000),
+  });
+}
+
+function scaleResults(assigned) {
+  const fileSlots = (reviewer) => [...assigned.get(reviewer)].filter((slot) => slot.startsWith("file:"));
+  return complete(
+    REVIEWERS.map((reviewer) => ({ reviewer, findings: fileSlots(reviewer).map(scaleFinding) })),
     assigned,
   );
+}
+
+function cardCleanerScale() {
+  const files = Array.from(
+    { length: FILE_SLOTS },
+    (_, index) => `src/CardCleaner/Feature${index}/Component${index}.cs`,
+  );
+  const diff = files.flatMap((file) => hunk(file, 10)).join("\n");
+  const plan = scalePlan(files);
+  const assigned = slotsByLens(plan);
+  const results = scaleResults(assigned);
   const scan = { violations: scaleViolations(files) };
   const judged = judgedCandidates(results, assigned);
   const scanner = scannerCandidates(scan, parseChangedLines(diff));
