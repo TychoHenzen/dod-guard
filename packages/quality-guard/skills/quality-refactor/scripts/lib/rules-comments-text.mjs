@@ -33,11 +33,14 @@ export function contentWords(text) {
 
 // A delimiter line (`/**`, ` */`) or a markup line (`/// <summary>`) holds
 // no words, so the same prose weighs the same in `//`, `/** */` or `///`.
-const MARKUP = /<\/?[A-Za-z][^<>]*>/g;
+// The line is split around tags, never stripped of them: it is only read.
+const MARKUP = /<\/?[A-Za-z][^<>]*>/;
 const MARKERS = /^[\s/*#!]+/;
+const WORD = /[A-Za-z0-9]/;
 
 function holdsProse(line) {
-  return /[A-Za-z0-9]/.test(line.replace(MARKUP, "").replace(MARKERS, ""));
+  const parts = line.replace(MARKERS, "").split(MARKUP);
+  return parts.some((part) => WORD.test(part));
 }
 
 /** Lines of a comment that hold words. */
