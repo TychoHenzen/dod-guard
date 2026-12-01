@@ -3,6 +3,7 @@ import { confirmClosedIssues } from "./closing-issue-gate.mjs";
 import { stop } from "./completion-error.mjs";
 import { waitForHeadConvergence } from "./head-convergence.mjs";
 import { inspectRequiredChecks, requireOwnRepositoryHead } from "./merge-gates.mjs";
+import { recordMergedCompletion, requireCompletionRoute } from "./merged-completion.mjs";
 import { cleanupTrustedBranch } from "./trusted-cleanup.mjs";
 
 const DEFAULT_OPTIONS = {
@@ -20,6 +21,12 @@ function validateMergedRecoveryState(repository, pullRequest) {
   requireOwnRepositoryHead(repository, pullRequest);
   if (!(pullRequest.headSha && pullRequest.mergeCommitSha)) {
     stop("unverified_merge", "The merged pull request lacks a trusted head or merge commit.");
+  }
+}
+
+async function requireMergedChecks(client, pullRequest) {
+  if (!inspectRequiredChecks(await client.getRequiredChecks(pullRequest))) {
+    stop("unverified_merge", "The pull request merged without complete required-check evidence.");
   }
 }
 
@@ -46,8 +53,18 @@ function recoveryResult(pullRequest, cleanup, linkedIssues) {
   };
 }
 
+// A dry run writes nothing, so it reports no record.
+function recoverCompletion(options, pullRequest, linkedIssues) {
+  if (options.dryRun) {
+    return { records: [], dryRun: true };
+  }
+  const { headSha, mergeCommitSha, number } = pullRequest;
+  return recordMergedCompletion(options, { linkedIssues, mergeCommitSha, pullNumber: number, trustedHead: headSha });
+}
+
 async function recoverMergedPullRequest(client, overrides = {}) {
   const options = { ...DEFAULT_OPTIONS, ...overrides };
+  requireCompletionRoute(options);
   const repository = await client.getRepository();
   const pullRequest = await client.getPullRequest();
   validateMergedRecoveryState(repository, pullRequest);
@@ -57,14 +74,11 @@ async function recoverMergedPullRequest(client, overrides = {}) {
     options,
     repository,
   });
-
-  const checksPassed = inspectRequiredChecks(await client.getRequiredChecks(synchronizedPullRequest));
-  if (!checksPassed) {
-    stop("unverified_merge", "The pull request merged without complete required-check evidence.");
-  }
+  await requireMergedChecks(client, synchronizedPullRequest);
 
   const linkedIssues = await confirmClosedIssues(client, pullRequest.number, options);
   await confirmDoneProjects(client, linkedIssues);
+  const completion = await recoverCompletion(options, synchronizedPullRequest, linkedIssues);
   const cleanup = await cleanupTrustedBranch(client, {
     branchName: synchronizedPullRequest.headBranch,
     defaultBranch: repository.defaultBranch,
@@ -72,7 +86,7 @@ async function recoverMergedPullRequest(client, overrides = {}) {
     localGit: options.localGit,
     trustedHead: synchronizedPullRequest.headSha,
   });
-  return recoveryResult(synchronizedPullRequest, cleanup, linkedIssues);
+  return { ...recoveryResult(synchronizedPullRequest, cleanup, linkedIssues), completion };
 }
 
 export { recoverMergedPullRequest };

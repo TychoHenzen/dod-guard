@@ -36,8 +36,7 @@ At the start of every iteration, before step 1, read `version` from `.claude-plu
    - In `../complete-pr/scripts`, run `node closure.mjs snapshot --repository=<owner/name> --output=<file>`. On a non-zero exit, stop and report the error. Never plan from an older snapshot.
    - Run `node closure.mjs plan --snapshot=<file>`. Report every close, hold, and `unverified-closed` entry with its reason.
    - Delegate closes and status repairs to complete-pr's section `Close delivered issues for goal-sdlc` as one write-capable stage, then reread.
-   - Run `node closure.mjs annotate --snapshot=<file> --output=<annotated-file>`. It supplies `activeCheckpoint` and `trustedHeadSha`.
-   - In this skill's directory, run `node scripts/select-next.mjs --snapshot=<annotated-file>`. Report its holds. Report every `unlinkedPullRequests` entry with its reason too. `queueState: held` is not exhaustion.
+   - After the closes, take a fresh `closure.mjs snapshot`, then in this skill's directory run `node scripts/select-next.mjs --snapshot=<fresh-file>`. select-next reads `activeCheckpoint` and `trustedHeadSha` from the completion records itself. Report its holds. Report every `unlinkedPullRequests` entry with its reason too. `queueState: held` is not exhaustion.
    - For each group of kind `needs-refinement`, run `refine-backlog-item` on its root as one stage with the Status left at Todo, then take a fresh snapshot and select again, because the snapshot holds the old body.
 3. Follow `dod-guard:quick-pbi` steps 2 to 6 and run the owner whose condition the parent meets. On `step-plan-missing`, refine, then rerun next-ticket. If refinement needs a user answer, leave the parent in Backlog with the questions recorded and move on.
 4. On `conflict-triaged`, go to submit-draft-pr in update mode for the new head. After `dod-guard:fix-pr-review` pushed a fix, its "Rebind the handoff" section has already rewritten the checkpoint at the new head, so run no submit-draft-pr for it. Otherwise, if any parent or child status is not Done, re-evaluate the Owners table against the parent's current PR and review state and run the owner whose condition it now meets, as in step 3; never assume complete-pr. If no owner's condition matches, record the parent as a blocker under Blockers. If all are Done, go to step 1.
@@ -49,7 +48,7 @@ The main thread sequences and checks. Subagents are Agent-tool subagents in Clau
 - No row starts on the strong tier.
 - A stage report naming a live child, a pending named proof, or a still-applied temporary probe is incomplete. Resume that stage at its checkpoint. Launch no replacement.
 - Read back the commit of any stage that changed tracked files before the next stage.
-- A cheap complete-pr run stops at `merge_conflict`. The main thread then runs conflict triage.
+- A cheap complete-pr run stops at `merge_conflict`, and so does a fix-pr-review run whose pull request conflicts with its base. The main thread then runs conflict triage.
 - A report that says an agent waits on its own background work means the agent is live, not finished. List the running agents, stop the old agent with the client's stop operation (`TaskStop` in Claude Code), and confirm it is gone from the list before any replacement dispatch. Never run two writers on one branch.
 - Identify a stage worker by its task id, never by its sender address: a worker's messages arrive under your own address. Run one foreground worker at a time, and hold exclusive write access to the issue branch. When `ListAgents` shows any running agent other than your own id and your dispatcher's id, compare it with the workers you dispatched. Report an unexplained writer by id to the dispatcher and change nothing.
 - Retire a subagent near 100,000 tokens of context. Brief a fresh one with the compact checkpoint: the parent issue number, the branch, the last pushed SHA, the stage, the completed task ids, the pending named proofs, and the one next command. Put nothing else in it.
@@ -59,7 +58,7 @@ Agent names take the `dod-guard:` prefix.
 
 | Stage | Tier | Agent | Runs |
 |---|---|---|---|
-| Queue snapshot read | cheap | stage-cheap | Follows Loop step 2, dispatched twice: first only `closure.mjs snapshot` and `plan`, returns plan. After the closes, only fresh `snapshot`, `annotate`, `select-next.mjs`, returns selection. Close delegation stays on main thread |
+| Queue snapshot read | cheap | stage-cheap | Follows Loop step 2, dispatched twice: first only `closure.mjs snapshot` and `plan`, returns plan. After the closes, only fresh `snapshot` and `select-next.mjs`, returns selection. Close delegation stays on main thread |
 | Refinement owner thread | standard | stage-standard | Skill `dod-guard:refine-backlog-item <issue>` |
 | Refinement plan research questions | standard | read-standard | "Research and discovery triage" in refine-backlog-item |
 | Refinement investigate code, callers, tests | cheap | read-cheap | Same section |
@@ -86,9 +85,10 @@ Agent names take the `dod-guard:` prefix.
 
 Follow the failure-recovery rule in `standards/working-defaults.md`, including `dod-guard:codex-advisor` for a blocker that survives local triage. A blocked parent is not a reason to stop. Record on its issue what blocks it, what was tried, and what would unblock it. Keep its branch and checkpoint and select the next eligible parent. On a provider rate limit, record the reset time, work other parents, and retry once after it.
 
-The selector reads two records, so write the one that matches the cause:
+The selector reads three records, so write the one that matches the cause:
 
 - A prerequisite issue must finish first: the parent is blocked by it through GitHub's `blocked_by` relationship, which the selector already reads. Add no parked record.
+- A refined issue must be refined again before delivery, because another issue's delivery changes its scope: write a refine request with `node ../refine-backlog-item/scripts/refine-request.mjs --action=request --repository=<owner/name> --issue=<issue> --reason=<one line>`, and a `blocked_by` link when it must wait for that delivery. The selector sends a Todo root with a request back to refinement, which clears it. Add no parked record.
 - No issue can finish first (an unanswered owner decision, an external service, a failed attempt that needs a human): park the root with `node scripts/park.mjs --action=park --repository=<owner/name> --issue=<root> --blocked=<one line> --unblocks-when=<one line>`. The selector then holds that root, with both lines in its reason, until the comment is deleted. A parked In Progress root is held ahead of resume, so park only after recording the branch and checkpoint on the issue.
 - Only the user releases a park, by deleting the comment or by asking for `node scripts/park.mjs --action=unpark --repository=<owner/name> --issue=<root>`. A run never unparks on its own reading that the cause is gone.
 - An `unfinished delivery branch` hold needs no `blocked_by` link and no parked record, and a run never works around it: only the user finishes the branch into a pull request or deletes it.

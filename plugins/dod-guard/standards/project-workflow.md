@@ -26,8 +26,8 @@ only where fresh evidence exists at its head, closes the issue with
 `skills/complete-pr/scripts/ordinary-proof.mjs` verifies that evidence and sorts
 any issue that carries a structured record or comment onto the structured path,
 whose stops then apply unchanged. The merge helper waits for every required
-check at the exact pushed head. After the merge, `closure.mjs record-ordinary`
-writes the completion record.
+check at the exact pushed head. After the merge, the merge helper run with
+`--ordinary` writes the completion record.
 
 ## Principles and source of truth
 
@@ -81,8 +81,8 @@ and its focused tests enforce the canonical lens IDs `implementation`,
 to the corresponding user-facing concern. Each lens entry records its owner,
 observable evidence, and the acceptance-matrix `acceptanceEvidence` and
 `verificationEvidence` that prove the lens before Project finalization. The
-proof binds each lens to the pushed head it is given; a stored head that
-differs from that head is reported as stale.
+proof binds each lens to the pushed head it is given through the lens's
+acceptance-matrix rows, and ignores a head that a lens entry stores.
 
 Task-list records use `parentLevel: "convergence"` on a task that owns
 cross-cutting parent work without a linked child. The following is an
@@ -180,16 +180,16 @@ notes`. The exact prose can vary, but the names and meaning stay stable:
 - `implementation-plan`: affected owners, approach, and verification approach.
 - `task-list`: ordered tasks with a clear dependency and an `independent`
   marker only when a task can be committed and closed separately. A task with
-  no linked sub-issue never can be, so the proof reports `independent: true`
-  on it.
+  no linked sub-issue never can be, so the refinement proof reports
+  `independent: true` on it; the post-push and finalization proofs ignore it.
 - `lens-ownership`: an array containing exactly one `implementation`,
   `wiring/usability`, `quality`, and `reliability` (failure/recovery) entry.
   Each entry repeats its
   review-lens id, owner, observable evidence, and any acceptance or
   verification evidence, and stores no head (the refinement proof reports a stored
-  `headSha` or `head`); the executable handoff proof
-  binds each lens to the pushed head it is given, reports a stored head that
-  differs as stale, and compares this record with the review-lens input instead
+  `headSha` or `head`); the post-push and finalization
+  proofs ignore a stored head, bind each lens to the pushed head through
+  its rows, and compare this record with the review-lens input instead
   of treating record presence as proof.
   A lens's own rows must name each path it requires exactly, ignoring case:
   `interactive-control` and `browser/e2e` for wiring/usability, `data/error`
@@ -225,6 +225,14 @@ byte-order mark, exits 2.
 `refine-backlog-item` runs it before `Todo`, and `next-ticket` runs it before
 the branch exists.
 
+Some rules govern how the body is written, not what a delivery proves:
+requirement ids, the body limits, a head stored in a `lens-ownership` entry,
+`independent: true` on a task with no linked sub-issue, and a Godot row that
+asks for a window. Only the refinement proof applies them; the post-push and
+finalization proofs skip them. So a body refined before such a rule existed
+never blocks a pushed branch, and no body edit is needed after the push. A new
+rule of this kind has to run in the refinement proof only.
+
 With `--plans` the same command also reads the step plan comments saved to that file and runs each plan's proxy checks over the checkout at `--root`. `--plans` and `--root` go together, and only `refinement` accepts them. A proxy hit that no `File:` line of its plan names, a proxy check that searched no file, a plan with no `File:` line, and a task id that appears twice are reported as an actionable remainder. `refine-backlog-item` passes both; `next-ticket` plans nothing and passes neither. When `--root` holds a `project.godot`, the same command also reports a planned-matrix row that is not `inapplicable` and whose `proof` or `expected` text asks for a window, screenshot, movie capture, or manual run, because a Godot project's rows must be checkable headless.
 
 Post-push proof: after the implementation handoff is pushed, run the post-push
@@ -239,8 +247,7 @@ The finalization variant takes the same options with the `finalization`
 subcommand; the complete-pr finalization gate runs it before it readies or
 merges. Both use the exit codes above. The proof binds every lens to
 `--head-sha`, so a push needs every row of the Acceptance matrix block re-observed at the new head, the Preflight checkpoint rows rewritten there, and a rerun,
-never an edit of the issue body, except deleting a stored `headSha` or `head` from a
-`lens-ownership` entry (an entry stores no head), after which the proof is rerun.
+never an edit of the issue body.
 
 Step plans are not one of the seven records and are not in the issue body. Each
 task has one `## Step plan: <task-id>` comment on the parent issue, written by
@@ -263,8 +270,9 @@ files, commits, and checks. It does not create a parallel local plan.
 ## Closure records
 
 Two records let delivered and superseded issues close without a person. They
-are defined here once; `skills/complete-pr/scripts/lib/closure-records.mjs`
-parses and renders them, `skills/complete-pr/scripts/closure.mjs` is the
+are defined here once; `lib/supersedes-record.mjs` parses the `supersedes`
+record, `skills/complete-pr/scripts/lib/closure-records.mjs` parses and renders
+the completion record, `skills/complete-pr/scripts/closure.mjs` is the
 command that records and applies them, and no prose comment is parsed in
 their place.
 
@@ -272,11 +280,13 @@ their place.
   under its `## Implementation notes`, a JSON block holding a non-empty array of
   issue numbers in the same repository that the root replaces. The record lives
   only on the root; the original carries no reverse link.
-- `## Completion evidence`: after a verified merge, `complete-pr` posts one
-  comment with this heading on each linked closing issue and each finalized
-  child. It carries the marker `<!-- dod-guard-completion-evidence -->` and a
-  JSON block with `pullRequest`, `mergeCommit`, `trustedHeadSha` (the head the
-  merge helper trusted, which moves after a base update), `requiredChecks`, and
+- `## Completion evidence`: after a verified merge, the `complete-pr` merge
+  helper posts one comment with this heading on each linked closing issue and
+  each child given in `--children`, before it deletes the branch;
+  `--recover-merged` posts it the same way. It carries the marker
+  `<!-- dod-guard-completion-evidence -->` and a JSON block with
+  `pullRequest`, `mergeCommit`, `trustedHeadSha` (the head the merge helper
+  trusted, which moves after a base update), `requiredChecks`, and
   `pendingRows`: every acceptance-matrix row whose status is neither `pass` nor
   `inapplicable`. A record with pending rows is `merged-pending`, not verified.
   Recording again updates the same comment in place. `closure.mjs record-legacy`
@@ -287,9 +297,9 @@ their place.
   any of the seven records or that carries an `## Implementation handoff` or
   `## Step plan:` comment, so a structured ticket always keeps the matrix.
   `closure.mjs record-ordinary` posts the same record for a closed ordinary-path
-  ticket, with `ordinary` set to `true` in place of `legacy`. It makes the same
-  refusals and also requires the ordinary pull-request evidence that "Choose the
-  path" describes.
+  ticket merged without one, with `ordinary` set to `true` in place of
+  `legacy`. It makes the same refusals and also requires the ordinary
+  pull-request evidence that "Choose the path" describes.
 
 Each caller builds one closure snapshot with
 `node <plugin-root>/skills/complete-pr/scripts/closure.mjs snapshot --repository=<owner/name> --output=<file>`.
@@ -387,12 +397,31 @@ that is not closed and is not part of the group. The hold names the blocker as
 read fails. An In Progress delivery that resumes is never held by a blocker. The
 closure judgement does not read `blockedBy`.
 
+select-next holds an open issue that a target issue's `supersedes` record names,
+in every status, with "issue #N is superseded by #R" until `closure.mjs` closes
+it. A Todo root whose `supersedes` record cannot be read is `needs-refinement`,
+with the record's error as its reason. select-next derives `activeCheckpoint` and
+`trustedHeadSha` from the completion records itself, as `annotate` does.
+
 A Todo root whose body `parseIssueBodyRecords` cannot read cleanly is classified
 `needs-refinement`: not eligible, never selected, and counted as held work. A
 missing or unreadable record, or acceptance ids that disagree with the Acceptance
 criteria checkboxes, are its reasons. Only the Todo root's own body is read. A
 Backlog root and a child body are not, and a blocker hold is reported first.
 `refine-backlog-item` clears it in place and leaves the Status at Todo.
+
+A refine request sends one refined Todo root back to refinement. It is an issue
+comment on the root, and `lib/refine-request-record.mjs` is the one definition
+that both writes and reads it: the heading `## Refine again`, a blank line, the
+marker line `<!-- dod-guard-refine-again -->`, a blank line, and a line
+`Reason: <what to re-read>`. It counts under the same prefix and author rules as
+the parked record below. A Todo root with one is classified `needs-refinement`
+with the reason `issue #N asks to be refined again: <Reason>`, after any blocker
+hold; a Backlog or In Progress root is not read for it.
+`refine-backlog-item/scripts/refine-request.mjs` lists, writes and clears
+requests. Refinement reads them as direction and deletes the ones it listed once
+its readback passes. The selector reads no free-text comment, because every
+comment a session posts carries the owner's token.
 
 A parked record holds one queue root out of selection for a cause no issue can
 finish. It is an issue comment on the root, and `lib/parked-record.mjs` is the one
@@ -404,7 +433,8 @@ A comment counts only when its body begins with the heading, a blank line, and t
 marker line, and its `author_association` is `OWNER`, `MEMBER`, or `COLLABORATOR`.
 A comment that quotes the marker elsewhere, or comes from anyone else, does not park
 the root. The closure snapshot keeps `author_association` on every comment it reads.
-`lib/comment-record.mjs` holds the prefix match that closure records share. A
+`lib/comment-record.mjs` holds the prefix match that closure records share, and
+the trusted-author read that the parked record and the refine request share. A
 record missing a field line still parks, and the field reads "not stated". Only the
 root's comments are read, in every queue status, and the check runs after the
 closed-issue and merged-delivery checks and before the resume check, so a parked

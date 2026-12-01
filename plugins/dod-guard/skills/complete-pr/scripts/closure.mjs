@@ -29,7 +29,8 @@ repairs, holds, unverified-closed reports, and deliveries; apply performs each
 close as read, comment, close, readback, Project Done, and it also sets Done on
 each status repair. --hierarchy asks to close that issue as a pure hierarchy
 record (not_planned). annotate prints the snapshot with activeCheckpoint and
-trustedHeadSha taken from the completion records, ready for select-next.mjs.
+trustedHeadSha taken from the completion records, the same values
+select-next.mjs derives itself.
 With --output the annotated snapshot goes to that file and stdout holds a
 one-object summary; without it the snapshot prints to stdout.
 record reads the acceptance matrix from the json block under ## Acceptance

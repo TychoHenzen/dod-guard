@@ -12,6 +12,7 @@ const numbered = (count, overrides) =>
     judgment(FIX, { problem: `Problem ${index + 1}`, rootCause: `cause ${index + 1}`, ...overrides }),
   );
 const threadProblems = (payload) => payload.comments.map((comment) => comment.body.split("\n")[0]);
+const DEFERRED_NOTE = "Every BLOCKER gets a thread; the worst MAJOR findings fill the rest up to 5. No reply needed.";
 
 test("only the five worst MAJOR findings get a thread; the rest are listed as deferred", () => {
   const results = [{ reviewer: "review-pr-design", findings: numbered(7, {}) }];
@@ -23,7 +24,7 @@ test("only the five worst MAJOR findings get a thread; the rest are listed as de
     threadProblems(payload),
     [1, 2, 3, 4, 5].map((n) => `**MAJOR** Problem ${n}`),
   );
-  assert.match(payload.body, /### Deferred findings\n\nOnly the 5 worst findings get a thread\. These need no reply\./);
+  assert.ok(payload.body.includes(`### Deferred findings\n\n${DEFERRED_NOTE}\n`));
   // A deferred finding is one line: severity, location, and its problem as the headline.
   assert.match(
     payload.body,
@@ -39,6 +40,19 @@ test("every BLOCKER keeps its thread even past the cap", () => {
   assert.equal(payload.comments.length, 6);
   assert.equal(deferred, 0);
   assert.doesNotMatch(payload.body, /### Deferred findings/);
+});
+
+test("past five BLOCKERs, every MAJOR is deferred and no BLOCKER is", () => {
+  const blockers = numbered(6, { severity: "BLOCKER" });
+  const results = [
+    { reviewer: "review-pr-design", findings: [...blockers, judgment(FIX, { problem: "Late major", rootCause: "y" })] },
+  ];
+  const { payload, deferred } = review(results);
+  assert.equal(payload.comments.length, 6);
+  assert.ok(threadProblems(payload).every((line) => line.startsWith("**BLOCKER**")));
+  assert.equal(deferred, 1);
+  assert.ok(payload.body.includes(`### Deferred findings\n\n${DEFERRED_NOTE}\n`));
+  assert.match(payload.body, /\n- MAJOR `[^`]*` Late major$/);
 });
 
 test("a BLOCKER outranks a MAJOR, and a feature finding outranks a hygiene one", () => {

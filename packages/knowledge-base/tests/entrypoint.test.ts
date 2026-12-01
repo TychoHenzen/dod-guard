@@ -20,8 +20,22 @@ import {
 
 const entryPoint = join(packageRoot, "dist", "bundle.js");
 const sourceEntryPoint = join(packageRoot, "dist-test", "src", "index.js");
-const coverageDirectory = process.env.NODE_V8_COVERAGE;
-const coverageEnvironment: Record<string, string> = coverageDirectory ? { NODE_V8_COVERAGE: coverageDirectory } : {};
+
+// Coverage output and the run's temp root (scripts/ci/run-with-temp-root.mjs)
+// reach every child. The MCP SDK's default stdio environment has no TMPDIR on
+// Linux and no TMP on Windows, so a child would write its temp files elsewhere.
+function inheritedEnvironment(names: readonly string[]): Record<string, string> {
+  const environment: Record<string, string> = {};
+  for (const name of names) {
+    const value = process.env[name];
+    if (value !== undefined) {
+      environment[name] = value;
+    }
+  }
+  return environment;
+}
+
+const childEnvironment = inheritedEnvironment(["NODE_V8_COVERAGE", "TEMP", "TMP", "TMPDIR"]);
 
 async function withStdioClient<Result>(options: {
   executable: string;
@@ -35,7 +49,7 @@ async function withStdioClient<Result>(options: {
     command: process.execPath,
     args: [executable],
     cwd: tmpdir(),
-    env: { ...coverageEnvironment, DOD_GUARD_KNOWLEDGE_BASE_DIR: root },
+    env: { ...childEnvironment, DOD_GUARD_KNOWLEDGE_BASE_DIR: root },
   });
   try {
     await client.connect(transport);
@@ -94,7 +108,7 @@ test("runs the source entrypoint as a hosted HTTP service", () =>
   withSyntheticKnowledgeRoot(syntheticStoreEntries, async (root) => {
     const child = spawn(process.execPath, [sourceEntryPoint, "--http", "--port=0"], {
       cwd: tmpdir(),
-      env: { ...coverageEnvironment, DOD_GUARD_KNOWLEDGE_BASE_DIR: root },
+      env: { ...childEnvironment, DOD_GUARD_KNOWLEDGE_BASE_DIR: root },
       stdio: ["ignore", "ignore", "pipe"],
     });
     let output = "";
@@ -142,7 +156,7 @@ test("runs the hosted HTTP branch through the in-process entrypoint", async () =
 test("reports a missing HTTP corpus root from the source entrypoint", async () => {
   const child = spawn(process.execPath, [sourceEntryPoint, "--http"], {
     cwd: tmpdir(),
-    env: coverageEnvironment,
+    env: childEnvironment,
     stdio: ["ignore", "ignore", "pipe"],
   });
   let output = "";

@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import process from "node:process";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
+import { tempEnvironment } from "../../../lib/temp-environment.test-support.mjs";
 
 const RECOVERY_FLAG = /--recover-merged/;
 const PUSHED_HEAD_FLAG = /--pushed-head/;
@@ -45,8 +46,8 @@ test("rejects a malformed pushed head", () => {
 
 test("a failed run prints the stop report JSON and exits 1", () => {
   // A PATH holding no git binary makes the checkout guard fail at spawn, which is a stop that needs no network.
-  const env = Object.fromEntries([["PATH", import.meta.dirname]]);
-  const args = ["complete-pr.mjs", "owner/repo", "24", "--pushed-head", VALID_HEAD];
+  const env = { ...tempEnvironment(), ...Object.fromEntries([["PATH", import.meta.dirname]]) };
+  const args = ["complete-pr.mjs", "owner/repo", "24", "--pushed-head", VALID_HEAD, "--ordinary"];
   const result = spawnSync(process.execPath, args, { cwd: import.meta.dirname, encoding: "utf8", env });
 
   assert.equal(result.status, 1, result.stderr);

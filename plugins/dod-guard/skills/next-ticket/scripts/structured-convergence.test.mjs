@@ -232,7 +232,7 @@ test("functional convergence keeps provider child ids separate from slice ids", 
   assert.ok(!result.remainder.some((entry) => entry.includes("missing functional slice search-flow")));
 });
 
-test("functional convergence rejects an independent task that has no linked child", () => {
+test("functional convergence leaves the independent flag to the refinement proof", () => {
   const result = evaluateConvergence({
     records: recordsWithRequiredKeys([]),
     tasks: [
@@ -244,10 +244,10 @@ test("functional convergence rejects an independent task that has no linked chil
     children: [{ id: "search-flow", evidence: "slice-proof" }],
   });
 
-  const independent = result.remainder.filter((entry) => entry.includes("marked independent"));
-  assert.equal(independent.length, 1, JSON.stringify(independent));
-  assert.ok(independent[0].includes("task-1"), independent[0]);
-  assert.ok(independent[0].includes("no linked child issue"), independent[0]);
+  assert.deepEqual(
+    result.remainder.filter((entry) => entry.includes("marked independent")),
+    [],
+  );
 });
 
 test("functional convergence reports one remainder for an independent task with no mapping at all", () => {

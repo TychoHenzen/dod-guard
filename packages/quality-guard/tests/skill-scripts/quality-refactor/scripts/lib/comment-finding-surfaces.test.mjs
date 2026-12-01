@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
@@ -14,9 +15,7 @@ import { resultFor } from "../../../../../skills/quality-refactor/scripts/qualit
 import { scan } from "../../../../../skills/quality-refactor/scripts/quality-scan-run.mjs";
 
 test("comment findings keep stable fields through text, JSON, and units", () => {
-  const root = mkdtempSync(
-    join(process.env.TEMP ?? process.cwd(), "quality-surfaces-"),
-  );
+  const root = mkdtempSync(join(tmpdir(), "quality-surfaces-"));
   try {
     mkdirSync(join(root, "src"), { recursive: true });
     writeFileSync(

@@ -6,6 +6,8 @@ const PLAN_HEADING = /^## Step plan: (\S+)\s*$/u;
 const FILE_LINE = /^\s*File:\s*(\S+)/u;
 const PROXY_LINE = /^\s*Proxy check:\s*(.+?)\s+in\s+(\S+)\s*$/u;
 const PROXY_PREFIX = /^\s*Proxy check:/u;
+// A File or Proxy check line behind a list bullet or number is not read as one, so it is reported.
+const BULLETED_RECORD = /^\s*(?:[-*+]|\d+[.)])\s+(?:File|Proxy check):/u;
 const COMMIT_LINE = /^\s*Commit:\s*(.*?)\s*$/u;
 const FENCE = /^\s*```\s*([\w+-]*)/u;
 // An untagged fence counts as shell: plans often leave the tag off their validation commands.
@@ -39,11 +41,12 @@ function addProxy(plan, match) {
 
 // An empty Commit line leaves commit "", which the proof reports as a missing one.
 function setCommit(plan, message) {
-  if (plan.commit !== "" && message !== "") {
+  if (message === "") return;
+  if (plan.commit !== "") {
     plan.errors.push(`step plan ${plan.task} has more than one Commit line`);
-  } else if (message !== "") {
-    plan.commit = message;
+    return;
   }
+  plan.commit = message;
 }
 
 function checkFencedCommand(plan, line) {
@@ -54,6 +57,13 @@ function checkFencedCommand(plan, line) {
         `and put the message on the plan's Commit line: ${line.trim()}`,
     );
   }
+}
+
+// The reason a line that looks like a plan record cannot be read, or "" for any other line.
+function malformedLine(line) {
+  if (PROXY_PREFIX.test(line)) return "a malformed proxy check line";
+  if (BULLETED_RECORD.test(line)) return "a bulleted File or Proxy check line; write it with no bullet or number";
+  return "";
 }
 
 // fence is null outside a fenced block, else { shell } for the block the line sits in.
@@ -68,8 +78,9 @@ function readLine(plan, line, fence) {
     addProxy(plan, proxy);
     return;
   }
-  if (PROXY_PREFIX.test(line)) {
-    plan.errors.push(`step plan ${plan.task} has a malformed proxy check line: ${line.trim()}`);
+  const malformed = malformedLine(line);
+  if (malformed) {
+    plan.errors.push(`step plan ${plan.task} has ${malformed}: ${line.trim()}`);
     return;
   }
   const commit = fence === null ? COMMIT_LINE.exec(line) : null;

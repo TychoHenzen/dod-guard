@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { requirePostableBody } from "./review-body.mjs";
 import { findingsFixture } from "./review-pr.test-support.mjs";
+import { slotsByLens } from "./review-slots.mjs";
 
 const { FIX, UNICODE, SUB_SLOT, PBI, PLAN, scan, question, review } = findingsFixture;
 
@@ -69,4 +70,26 @@ test("an over-long question is refused before the body is built", () => {
   const long = { ...question("F1", "review-pr-feature"), question: "x".repeat(70_000) };
   const plan = [{ slot: `file:${FIX}`, questions: [long, question("D1", "review-pr-design")] }, ...PLAN.slice(1)];
   assert.throws(() => review([], { scan, plan }), /is 70000 characters; the limit is 240/);
+});
+
+// A criterion only the merge can settle, such as CI on the merge commit, takes
+// one exclusion; no other lens is assigned it, so it needs no placeholder questions.
+const POST_MERGE = { lens: "review-pr-feature", reason: "CI on the merge commit runs after the review" };
+const postMergePlan = () =>
+  PLAN.map((entry) => (entry.slot === "criterion:1" ? { slot: "criterion:1", excluded: POST_MERGE } : entry));
+
+test("a post-merge criterion with one exclusion builds and is assigned to that lens only", () => {
+  const plan = postMergePlan();
+  const holders = [...slotsByLens(plan)].filter(([, slots]) => slots.has("criterion:1")).map(([lens]) => lens);
+  assert.deepEqual(holders, ["review-pr-feature"]);
+  assert.equal(review([], { plan }).recommendation, "APPROVE");
+});
+
+test("a lens the exclusion does not name may not rule on the post-merge criterion", () => {
+  const rulings = [`file:${FIX}`, "criterion:1"].map((slot) => ({ slot, status: "VERIFIED", evidence: "checked" }));
+  const design = { reviewer: "review-pr-design", rulings };
+  assert.throws(
+    () => review([design], { plan: postMergePlan() }),
+    /review-pr-design: ruling for slot "criterion:1" is not assigned to this lens/,
+  );
 });

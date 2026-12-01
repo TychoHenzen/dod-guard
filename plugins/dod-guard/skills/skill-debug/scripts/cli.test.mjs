@@ -1,13 +1,20 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const FIND = fileURLToPath(new URL("./find-runs.mjs", import.meta.url));
 const EXTRACT = fileURLToPath(new URL("./extract-run.mjs", import.meta.url));
+const roots = [];
+
+after(() => {
+  for (const root of roots) {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 function record(object) {
   return JSON.stringify(object);
@@ -26,6 +33,7 @@ function bash(command) {
 // One project holding one session, laid out the way Claude Code writes them.
 function projects(lines) {
   const root = mkdtempSync(join(tmpdir(), "skill-debug-"));
+  roots.push(root);
   const dir = join(root, "C--work-thing");
   mkdirSync(dir);
   writeFileSync(join(dir, "abcd1234-session.jsonl"), `${lines.join("\n")}\n`);

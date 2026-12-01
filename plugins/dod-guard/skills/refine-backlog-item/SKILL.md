@@ -15,7 +15,7 @@ Resolve the plugin root from this skill's directory. Read and apply `standards/w
 
 1. Resolve the repository, linked Project, and Backlog and Todo statuses per the discipline standard ("Resolve the repository and Project"). Get the Project from `node <plugin-root>/skills/complete-pr/scripts/linked-project.mjs --repository=<owner/name>`. Stop on outcome `none` or `several`, or on exit 2.
 2. Verify the issue is in the repository, is in that Project, and has Status `Backlog` or `Todo`. Drafts are not accepted.
-   - A `Todo` parent is refined in place, for example after `select-next` reported it as `needs-refinement`. Run the whole skill, leave its Status `Todo`, and skip step 6 of "Apply labels and verify".
+   - A `Todo` parent is refined in place, for example after `select-next` reported it as `needs-refinement` (an unreadable body, or a refine request). Run the whole skill, leave its Status `Todo`, and skip step 6 of "Apply labels and verify".
    - Exception: a parent in `Todo` or `In Progress` after `dod-guard:next-ticket` stopped with `step-plan-missing`. Run only "Write the step plans", leave Status unchanged, and change nothing else.
 3. Fetch all live labels with descriptions: GitHub MCP, else `gh api --paginate "repos/{owner}/{repo}/labels?per_page=100"`.
 4. Check that each label below has exactly one exact-name match and a nonempty description. Otherwise stop before any mutation.
@@ -41,6 +41,24 @@ Run triage again after every interview, research, advisor, or debate round. Neve
 - Genuine tradeoff: debate one concrete decision, only after facts and user constraints are known. Use three to five named real experts whose documented positions match the competing concerns. Run at least two rounds (position, then challenge to the strongest opposing position), then a synthesis. Record the result as `debate-synthesis`, `accepted-option`, and `rejected-option` notes. Record a new tradeoff the debate exposes and continue the same decision. Keep raw scratch files outside the repository. Never turn expert speculation into a requirement.
 - Unresolved items: keep the issue in Backlog when a material requirement cannot be stated without inventing it. Document the exact gap, fallback, impact, and next step. An unresolved item does not block Todo if the PBI is independently deliverable, outcome, scope, and criteria are coherent, and no requirement was invented.
 
+## Find an open owner of the scope
+
+Run this on a full refinement, once research names the files and symbols the fix would create, edit, move or delete, and before the judge settles scope or anything is written. Never run it in the step-plan-missing exception or a plan-defect fix.
+
+Write the terms one per line to a UTF-8 file outside the checkout: each path relative to the checkout, and each function, type, command, flag or heading the fix adds, changes or removes. Run `node <skill-dir>/scripts/open-issue-owners.mjs --repository=<owner/name> --issue=<issue> --terms-file=<path>`. It lists open issues, never pull requests or this issue, whose title or body names a term. A path matches on its last two segments, in any case.
+
+- Exit 0: record `scope-owners: none (<searched> open issues searched)` in `discovery-triage`.
+- Exit 2: stop before any write and report the message. A failed search never counts as no owner.
+- Exit 1: read the body of each listed issue.
+
+An issue owns a term when its body plans or asks for a change to that file or symbol (Idea, Scope, Acceptance criteria or `implementation-plan`). Naming it as context, evidence or a non-goal is not ownership. This issue's own sub-issues and parent are never owners. Take one route per owner:
+
+- (a) It asks for the same change: close this issue as a Duplicate under "Close instead of refining".
+- (b) It owns part of the planned scope: drop that part, name it under Scope non-goals as owned by `#<owner>`, and plan no edit of it.
+- (c) The remaining work needs the owner's change first: link the owner as a blocker. Read `repos/<owner/name>/issues/<issue>/dependencies/blocked_by` first. When the owner is absent, run `gh api --method POST repos/<owner/name>/issues/<issue>/dependencies/blocked_by -F issue_id=<the owner's numeric REST id>` with no `--jq`, then read it back. Never link an owner that this issue already blocks. Write no step that needs code only the owner adds. Record that gap as an unresolved item, so a Backlog issue stays in Backlog.
+
+Record one `scope-owners` line per listed issue in `discovery-triage`: `#<n>: owner, route (a), (b) or (c)` or `#<n>: not owner, <why>`.
+
 ## Close instead of refining
 
 The judge may find that the issue asks for nothing left to do. Close it instead of refining it only when the research cites evidence for one of these cases:
@@ -59,6 +77,14 @@ This is the one close this skill makes by hand. The hierarchy close in "Effort 1
 4. Read back state `CLOSED`, state reason `NOT_PLANNED`, and Status `Done`. The queues read a closed root as complete only when all three hold, and hold one that is closed but not Done. On any mismatch, report the partial state and stop.
 
 Skip labels, body sections, and step plans. The final report names the case, the evidence, and for a duplicate the issue it duplicates.
+
+## Refine requests
+
+A refine request is an issue comment headed `## Refine again`, defined once in `lib/refine-request-record.mjs` under the plugin root, that asks for a refined issue to be refined again. select-next reports a Todo root with one as `needs-refinement`, with the request's reason. List, write and clear requests only with `node <skill-dir>/scripts/refine-request.mjs --action=<list|request|clear> --repository=<owner/name> --issue=<number>`, and read the JSON it prints. Exit 0 means the readback shows the requested state.
+
+- Read: during research, run `--action=list` on the issue. Treat each request's reason as direction, and record it and what it changed in Implementation notes (`clarifications`, or `discovery-triage` without structured records).
+- Clear: after step 5 of "Apply labels and verify" exits 0, and before any Status change, run `--action=clear --comments=<id>,<id>` with the comment ids you listed. Never clear a request you did not list. On a non-zero exit, stop before the Status change and report.
+- Write: when the research shows that another open Backlog or Todo issue's refined scope changes once this issue is delivered, or a comment on this issue asks to re-read its scope after another open issue closes, run `--action=request --issue=<issue to re-read> --reason=<which issue, and what to re-read>`. When that issue must wait for the other's delivery, also run `gh api --method POST repos/<owner>/<repo>/issues/<waiting issue>/dependencies/blocked_by -F issue_id=<numeric REST id of the issue it waits for>`, then read `dependencies/blocked_by` back. Never write a free-text comment for this: the selector reads none. Write no request on an In Progress issue; record the effect in `discovery-triage`.
 
 ## Repository gate preflight
 
@@ -129,7 +155,7 @@ If the snapshot exits non-zero, stop and report. Never plan or apply from an old
 
 Write one comment per task on the parent, headed `## Step plan: <task-id>`, with the id from the `task-list` record (`task-1` when there is no task list). Write them on this thread at the standard tier, because `dod-guard:next-ticket` runs cheap and plans nothing.
 
-Per step, give the file, the edit (symbol and intent), the test to add or change (name and assertion), the validation command, and the expected result. Also give the plan `File: <path>` lines, one per file the plan creates or changes, including every test, fixture, and caller of a changed contract, and one `Proxy check: <regex> in <path>` line per search for code the edits can affect, such as the callers of a changed symbol. The regex is a JavaScript regular expression matched per file with the multiline flag, and the path is a file or directory relative to the checkout. The refinement proof reports any hit of a proxy check that no `File:` line of the same plan names, so add the hit's file to the plan or narrow the check. Use fenced code blocks only, never indented ones, and give at most 5 steps per comment. A plan fits 6000 characters: give code only as a signature, an assertion, or a short change of a few lines, and never copy in a whole file, a long body, or a script. When a step must write a whole file or a long text, list what that text must contain as rules and give the task `Tier: standard`, so a standard model writes it. Save each plan and run `node <plugin-root>/lib/github-text-check.mjs --kind=stepPlan --file=<path>` before posting; on exit 1 write it again shorter. If a task needs more, split it in the `task-list` so each part has its own id and its own comment. A split part with no sub-issue is a parent-level task with `parentLevel: "convergence"`. The plan carries every design decision, so a cheap model chooses nothing. A control run is a proof an acceptance criterion depends on, such as a baseline or a negative control that must fail or differ before the change. Write each one as its own step with its own command and expected result, never folded into another step's validation.
+Per step, give the file, the edit (symbol and intent), the test to add or change (name and assertion), the validation command, and the expected result. Also give the plan `File: <path>` lines, one per file the plan creates or changes, including every test, fixture, and caller of a changed contract, and one `Proxy check: <regex> in <path>` line per search for code the edits can affect, such as the callers of a changed symbol. The regex is a JavaScript regular expression matched per file with the multiline flag, and the path is a file or directory relative to the checkout. The refinement proof reports any hit of a proxy check that no `File:` line of the same plan names, so add the hit's file to the plan or narrow the check. Start each `File:` and `Proxy check:` line at the beginning of its line, with no bullet or number: a bulleted one is not read as a plan line. Use fenced code blocks only, never indented ones, and give at most 5 steps per comment. A plan fits 6000 characters: give code only as a signature, an assertion, or a short change of a few lines, and never copy in a whole file, a long body, or a script. When a step must write a whole file or a long text, list what that text must contain as rules and give the task `Tier: standard`, so a standard model writes it. Save each plan and run `node <plugin-root>/lib/github-text-check.mjs --kind=stepPlan --file=<path>` before posting; on exit 1 write it again shorter. If a task needs more, split it in the `task-list` so each part has its own id and its own comment. A split part with no sub-issue is a parent-level task with `parentLevel: "convergence"`. The plan carries every design decision, so a cheap model chooses nothing. A control run is a proof an acceptance criterion depends on, such as a baseline or a negative control that must fail or differ before the change. Write each one as its own step with its own command and expected result, never folded into another step's validation.
 
 **Tier line.** Give the plan of a task that restructures or splits code to clear scanner findings (extracting a helper, splitting a file or function, moving a symbol, or redesigning a signature so that a finding goes away) one plain line, `Tier: standard`, outside any fenced block and beside the `File:` lines. Give the same line to a task whose step writes a whole file or a long text from rules, as "Write the step plans" says. Write no `Tier:` line in any other plan, and no other value. `dod-guard:next-ticket` reads that exact line and implements the task on `dod-guard:stage-standard`; a plan without it runs on the cheap tier. A task that carries the cleanup recorded by the Repository gate preflight is the usual cause. The refinement proof does not read the line.
 
@@ -141,6 +167,7 @@ Per step, give the file, the edit (symbol and intent), the test to add or change
 - A step that changes or reads a group, signal, or public member lists every reader of it. A step that adds a collider lists every consumer that walks that node's collision shapes, such as footprint builders, raycasts, and overlap queries.
 - A step that adds a service names its DI key and the file that registers it.
 - Every new test case gets exact assertions, and every step states which tests fail before it and which pass after it.
+- A test value shaped like a secret (a token, a password, a credential inside a URL) is built from parts in the plan, such as `["not", "a", "real", "token"].join("-")`, so a secret scanner does not flag the commit.
 - The plan settles what a cheap model would otherwise guess: field or property, and the repository's naming rules.
 - When the issue has blockers, read their merged code and check every plan target against it. Never plan against a blocker's issue text, or against a symbol that exists only in an open blocker.
 - A validation that searches or reads files names the Grep, Glob, or Read tool with its pattern, path, and expected result, because `agents/stage-cheap.md` forbids `grep`, `cat`, `head`, `tail`, `sed`, `find`, `ls`, and `rg` in a shell. A plan that pipes through them makes the worker rewrite the check.
@@ -169,4 +196,4 @@ Post as the authenticated user. Write a plan for every task lacking a comment th
 
 If an edit fails or a readback taken before the status change disagrees, stop before the status change, report the actual partial state, and never claim readiness.
 
-Final report: PBI, priority, effort, standard labels, linked or replacement issues, and unresolved decisions. Then stop before implementation. Regression checks use [the refinement fixtures](fixtures.md).
+Final report: PBI, priority, effort, standard labels, linked or replacement issues, refine requests cleared and written, and unresolved decisions. Then stop before implementation. Regression checks use [the refinement fixtures](fixtures.md).

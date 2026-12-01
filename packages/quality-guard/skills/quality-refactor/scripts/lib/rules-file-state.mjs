@@ -12,10 +12,8 @@ import {
   checkMetrics,
   checkFunctionSmells,
 } from "./rules-file-checks.mjs";
-import {
-  checkStatelessMethod,
-  enclosingClass,
-} from "./rules-file-stateless.mjs";
+import { enclosingClass } from "./rules-file/sibling-calls.mjs";
+import { checkStatelessMethod } from "./rules-file-stateless.mjs";
 import { push } from "./violations.mjs";
 
 // `obj.name = () => ...` or `this.name = function () {}` writes a property, so
@@ -24,7 +22,8 @@ import { push } from "./violations.mjs";
 const MEMBER_WRITE = /\.\s*$/;
 
 function unusedCandidate({ file, fn, context }) {
-  const before = context.code.slice(Math.max(0, fn.headerStart - 40), fn.headerStart);
+  const from = Math.max(0, fn.headerStart - 40);
+  const before = context.code.slice(from, fn.headerStart);
   const guards = [
     !MODULE_SCOPED_LANGS.has(file.lang),
     file.isTest,
@@ -72,7 +71,7 @@ function checkFunction({ file, config, fn, context, out }) {
   };
   const input = { file, config, fn, out };
   checkMetrics({ ...input, metrics });
-  checkFunctionSmells(input);
+  checkFunctionSmells({ ...input, code: context.code });
   checkGuardStyle(input);
   checkStatelessMethod({ file, config, fn, context, out });
   checkUnusedLocal({ file, config, fn, context, out });

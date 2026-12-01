@@ -56,6 +56,17 @@ Record exact evidence for each non-actionable finding, make no edit for it, and 
 
 A `partial` or `out-of-slice` finding is not declined: it follows "Route a partial or out-of-slice finding".
 
+## Check the base before editing
+
+Run it only when a selected finding is `actionable` or `partial`, after "Revalidate" and before the first edit. A run with nothing to push (only declines or routing) skips it.
+
+Read the PR with `gh api "repos/{owner}/{repo}/pulls/{number}"`, not the connector, save it outside the repo, then run
+`node "<skill-dir>/scripts/fix-support.mjs" merge-state --input=<pull.json>`.
+
+- `conflict` (`mergeable` false or `mergeable_state` `dirty`): stop with `merge_conflict` before any edit, commit, push, reply or resolve. GitHub builds no merge ref for a conflicting PR, so a pushed fix fails the merge-parent check in "Update proven findings" and its thread stays open. Report the head SHA and both fields. Remedy: conflict triage under `standards/conflict-triage.md`, then rerun this skill.
+- `unknown` (`mergeable` null, still computing): read again, at most 5 reads in all, one Bash call per read, pausing 20 seconds or less inside it. Still `unknown` at the fifth: stop with `mergeability_unknown` before any edit.
+- `clear`: continue. A base only behind (`mergeable_state` `behind`, or an older `base.sha`) is no stop: GitHub rebuilds the merge ref after the push.
+
 ## Implement and verify
 
 Apply the smallest coherent batch. Add a user-path or edge-case test when the finding exposed missing proof. Follow repo instructions for touched files. Never weaken or delete a test to pass.
@@ -103,15 +114,15 @@ On rerun, read the thread first and never post a duplicate. A resolved thread is
 
 ## Rebind the handoff
 
-Apply this section only when a fix was pushed and the parent is structured. A run that pushed nothing leaves the handoff comment as it is. An ordinary-path parent has no handoff: after the push, recheck each checked criterion in the pull request body's `## Acceptance criteria` at the pushed head and uncheck any that no longer holds, since `dod-guard:complete-pr` reads that checklist. Step 1 is the handoff matrix update that "Update proven findings" requires before any thread is resolved. Steps 2 to 4 run after the fixed threads are replied to and resolved, so no thread waits on CI.
+Apply this section only when a fix was pushed and the parent is structured, or when "Wait for required checks" in `skills/complete-pr/SKILL.md` pushed a commit that restarts checks stuck in the queue. A run that pushed nothing leaves the handoff comment as it is. An ordinary-path parent has no handoff: after the push, recheck each checked criterion in the pull request body's `## Acceptance criteria` at the pushed head and uncheck any that no longer holds, since `dod-guard:complete-pr` reads that checklist. Step 1 is the handoff matrix update that "Update proven findings" requires before any thread is resolved. Steps 2 to 4 run after the fixed threads are replied to and resolved, so no thread waits on CI.
 
 1. Save the current `## Implementation handoff` comment as the previous handoff (the newest by creation time when several comments by the authenticated user carry the heading; `skills/next-ticket/scripts/handoff-select.mjs` names it), read with `--jq .body` as `standards/github-request-discipline.md` says for an edited comment, and stop if its first line is not the heading. Build <evidence.json> from that comment: keep every task entry as its `id`, `commit` and `result` only (a handoff posted before 2026-11-27 also lists files and evidence ids on the task line; leave them out, since the builder refuses `files`), replace every acceptance matrix row with its value observed at the pushed head in one or two sentences (a row whose value is unchanged still takes the pushed head, and keeps its `deferredTo` while its findings stay deferred; a row may keep or add `deferredTo` only while its planned row in the issue body has `"acceptsResiduals": true`, as `standards/project-workflow.md` defines, and this skill never adds that opt-in), and set `commit` to the pushed SHA for each task the fix touched. Rebuild the comment for the converged pushed head with `node <plugin-root>/skills/next-ticket/scripts/handoff-build.mjs --body-file=<issue-body.md> --evidence-file=<evidence.json> --head-sha=<sha> --previous-handoff-file=<previous.md>`. The option copies the previous `## Preflight checkpoint` section into the new comment, so the rebuilt comment never loses it. Exit 0 prints the rebuilt comment. Exit 1 prints the unmet evidence and exit 2 a usage error; stop on either, report the printed text, and leave the existing comment as it is. Update the one existing comment with `gh api --method PATCH repos/{owner}/{repo}/issues/comments/<comment-id> -F body=@<file>` and read it back with `--jq .body`. Never post a second handoff comment.
-2. The carried rows are bound to the old head. Wait until every required context at the converged head has a terminal state with `gh pr checks <pull-request> --watch --required`: exit 0 and 1 are terminal, 8 is not.
+2. The carried rows are bound to the old head. Wait at the converged head as "Wait for required checks" in `skills/complete-pr/SKILL.md` says. When that wait pushes a commit to restart checks stuck in the queue, the new head becomes the converged head: go back to step 1, where every task keeps its commit and every row its observed value.
 3. Rewrite the checkpoint rows at the converged head as step 2 of "Update mode" in `skills/submit-draft-pr/SKILL.md` says, by steps 1, 2 and 4 of its "Early preflight checkpoint". When the comment holds no `## Preflight checkpoint` (the carry-over in step 1 had none to carry, because no submit-draft-pr run reached it), write the section now, the same way, and do not leave it for a later run. Head convergence and the post-push proof already ran above and the draft body is not resubmitted here. Check the whole comment with `github-text-check --kind=handoff` as `standards/github-request-discipline.md` says, then update the same comment as step 1 says and read it back.
 4. Run `node <plugin-root>/skills/next-ticket/scripts/handoff-proof.mjs finalization --body-file=<path> --handoff-file=<path> --head-sha=<sha> [--children=<path>]`. The expected result is exit 0 with `{"outcome": "verified", "remainder": []}`, and the rebound comment keeps its `## Preflight checkpoint` with every row at the converged head. Any other result is a stop branch:
    - Exit 1 (`actionable remainder`, for example a failed or stale context row): report the printed remainder as the stage remainder and claim no verified handoff.
    - Exit 2 (a body or handoff that cannot be read or parsed): report the printed error and claim no verified handoff.
-   - A checkpoint section missing from the rebuilt comment, or a `gh pr checks` timeout or non-terminal exit: stop, report it, and leave the comment as last read back.
+   - A checkpoint section missing from the rebuilt comment, or a wait that stops non-terminal under "Wait for required checks": stop, report it, and leave the comment as last read back.
 
    Do not resubmit the draft pull request.
 
@@ -134,6 +145,6 @@ Unrouted: push the fixed part of a `partial` finding, leave the thread open, pos
 
 ## Report
 
-Report the PBI, original and pushed heads (the revalidated head if nothing was pushed), fixed IDs, declined IDs with classification and evidence, routed IDs with the destination issue link, `unrouted: GH-<id>` entries, `unfixed: GH-<id> <failing command>` for each reverted finding, other skipped IDs with reasons, resolved thread IDs, changed files, commit, checks, provider updates and the finalization result of the rebound handoff. Confirm the parent PBI remains open.
+Report the PBI, original and pushed heads (the revalidated head if nothing was pushed), fixed IDs, declined IDs with classification and evidence, routed IDs with the destination issue link, `unrouted: GH-<id>` entries, `unfixed: GH-<id> <failing command>` for each reverted finding, a `merge_conflict` or `mergeability_unknown` stop with the `mergeable` and `mergeable_state` it read, other skipped IDs with reasons, resolved thread IDs, changed files, commit, checks, provider updates and the finalization result of the rebound handoff. Confirm the parent PBI remains open.
 
 Regression checks use [the fix-pr-review fixtures](fixtures.md).

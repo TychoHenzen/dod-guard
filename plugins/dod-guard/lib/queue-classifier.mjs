@@ -20,8 +20,9 @@ import {
 } from "./closure-index.mjs";
 import { collectingFrictionLog } from "./friction-log.mjs";
 import { branchesOf } from "./queue-branches.mjs";
-import { firstDecision, hold, parkedDecision, readyDecision } from "./queue-readiness.mjs";
+import { firstDecision, hold, parkedDecision, readyDecision, supersededDecision } from "./queue-readiness.mjs";
 import { sameRepository } from "./repository-identity.mjs";
+import { supersedesRecords } from "./supersedes-record.mjs";
 
 const OPEN_PULL_REQUEST = "open implementation pull request remains active";
 const ACTIVE_CHECKPOINT = "active implementation checkpoint remains";
@@ -243,6 +244,7 @@ function unmergedDecision(records, context, evidence) {
   return firstDecision([
     () => closedIssueDecision(records, evidence.reasons, context),
     () => parkedDecision(records),
+    () => supersededDecision(records, context),
     () => resumableDecision(evidence.reasons, records),
     () => queueDecision(records, context, evidence),
   ]);
@@ -584,6 +586,7 @@ function classifyQueue(snapshot, { today }) {
     defaultBranch: index.defaultBranch,
     today,
     branches: branchesOf(snapshot),
+    supersedes: supersedesRecords(index),
   };
   const groups = causes.length > 0 ? [] : classifyGroups(records, context);
   const selected = selectGroup(groups);

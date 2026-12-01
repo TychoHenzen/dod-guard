@@ -43,7 +43,7 @@ function checkoutWithOrigin(origin) {
 }
 
 function runFrom(cwd, env, extraArgs) {
-  const args = [SCRIPT, "owner/repo", "24", "--pushed-head", HEAD, ...extraArgs];
+  const args = [SCRIPT, "owner/repo", "24", "--pushed-head", HEAD, "--ordinary", ...extraArgs];
   return spawnSync(process.execPath, args, { cwd, encoding: "utf8", env });
 }
 

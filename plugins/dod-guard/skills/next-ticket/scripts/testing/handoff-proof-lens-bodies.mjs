@@ -3,7 +3,6 @@ import { BODY_TEXT, LENSES_904, ROWS_904 } from "./handoff-proof-harness.mjs";
 export const UNPUSHED_HEAD = "cccccccccccccccccccccccccccccccccccccccc";
 export const HEAD_B = "1111111111111111111111111111111111111111";
 const LENS_OWNERSHIP_BLOCK = /### lens-ownership\r?\n[\s\S]*?```json\r?\n([\s\S]*?)\r?\n```/;
-const STALE_LENS = /review lens is not bound to handoff head/;
 
 export function bodyWithLensRecords(transform) {
   const [, block] = LENS_OWNERSHIP_BLOCK.exec(BODY_TEXT);
@@ -28,5 +27,3 @@ export function staleAt(actual, expected) {
   );
   return [...rows, ...lenses];
 }
-
-export const staleLensEntries = (json) => json.remainder.filter((entry) => STALE_LENS.test(entry));

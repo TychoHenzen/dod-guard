@@ -8,6 +8,7 @@ import process from "node:process";
 import test from "node:test";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { fileURLToPath } from "node:url";
+import { tempEnvironment } from "../../../lib/temp-environment.test-support.mjs";
 import { listReads } from "./fixtures/project-status-calls.mjs";
 import {
   projectFields,
@@ -75,7 +76,7 @@ test("--list-options with an argument missing exits 2 with usage and makes no gh
   // Built from scratch without PATH, so a gh call would fail with ENOENT and exit 1 instead of 2.
   // biome-ignore lint/style/noProcessEnv: only SystemRoot is copied; the host environment is never spread.
   const systemRoot = process.env.SystemRoot;
-  const env = {};
+  const env = tempEnvironment();
   if (systemRoot !== undefined) {
     env.SystemRoot = systemRoot;
   }
