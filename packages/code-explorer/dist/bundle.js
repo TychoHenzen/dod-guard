@@ -14967,6 +14967,7 @@ function contains(haystack, needle) {
 // src/semantic/direct-lsp/direct-lsp-protocol.ts
 var MAX_BODY_BYTES = 1024 * 1024;
 var SHUTDOWN_TIMEOUT_MS = 5e3;
+var INITIALIZE_TIMEOUT_MS = 2e4;
 var RESTART_WINDOW_MS = 6e4;
 var RESTART_DELAYS_MS = [250, 1e3];
 var PERMITTED_NOTIFICATIONS = /* @__PURE__ */ new Set([
@@ -15059,7 +15060,7 @@ function registerRequest(input, id, expectedEpoch) {
         expectedEpoch,
         reject
       });
-    }, boundedTimeout(input.timeout));
+    }, input.timeout);
     input.state.setPending(id, { resolve: resolve5, reject, timer });
     input.state.send(
       {
@@ -15413,7 +15414,7 @@ async function initializeRuntime(input) {
     state: input.state,
     method: "initialize",
     params: initializeParams(input.state),
-    timeout: input.state.timeoutMs,
+    timeout: INITIALIZE_TIMEOUT_MS,
     expectedEpoch: input.expectedEpoch,
     onRestart: input.onRestart
   });
