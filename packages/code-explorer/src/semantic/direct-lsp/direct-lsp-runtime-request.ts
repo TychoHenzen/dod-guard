@@ -1,5 +1,4 @@
 import { DirectLspError } from "./direct-lsp-error.js";
-import { boundedTimeout } from "./direct-lsp-protocol.js";
 import type { RestartProcess } from "./direct-lsp-restart-process.js";
 import { failWithRestart } from "./direct-lsp-runtime-failure.js";
 import type { DirectLspRuntimeState } from "./direct-lsp-runtime-state.js";
@@ -31,6 +30,7 @@ function registerRequest(
   expectedEpoch: number,
 ): Promise<unknown> {
   return new Promise((resolve, reject) => {
+    // No clamp here: it would cut initialize's 20 s deadline to 5 s.
     const timer = input.state.scheduler.setTimeout(() => {
       onRequestTimeout({
         ...input,
@@ -38,7 +38,7 @@ function registerRequest(
         expectedEpoch,
         reject,
       });
-    }, boundedTimeout(input.timeout));
+    }, input.timeout);
     input.state.setPending(id, { resolve, reject, timer });
     input.state.send(
       {
