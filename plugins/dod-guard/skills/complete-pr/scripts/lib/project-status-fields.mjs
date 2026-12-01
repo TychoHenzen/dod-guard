@@ -1,7 +1,8 @@
 import { hasNodeOrRestId } from "./project-item-identity.mjs";
 import { statusValueName } from "./project-reads.mjs";
 
-const PROJECT_NODE_ID = /^PVT_[A-Za-z0-9]+$/;
+// GitHub node ids are base64url-like, so the suffix can hold `_` and `-`.
+const PROJECT_NODE_ID = /^PVT_[\w-]+$/u;
 
 function parseJson(result, operation) {
   if (result?.status !== 0) {

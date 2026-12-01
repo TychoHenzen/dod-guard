@@ -9,6 +9,9 @@ export {
 
 export const MAX_BODY_BYTES = 1024 * 1024;
 export const SHUTDOWN_TIMEOUT_MS = 5_000;
+// initialize also waits for the backend process to start, which can pass the
+// 5 s request cap on Windows; 20 s stays under the 30 s status budget.
+export const INITIALIZE_TIMEOUT_MS = 20_000;
 export const RESTART_WINDOW_MS = 60_000;
 export const RESTART_DELAYS_MS = [250, 1_000] as const;
 export const PERMITTED_NOTIFICATIONS = new Set([

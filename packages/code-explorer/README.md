@@ -62,6 +62,9 @@ and started. A language without any is never built.
   `initializing`. If the presence check or the backend start stays
   `initializing` for 30 seconds, `code_status` reports `failed` with
   `initialization_timeout` instead.
+- A backend that does not answer the LSP `initialize` request
+  within 20 seconds is reported as `failed` with `failure_code`
+  `backend_timeout`.
 - A language with no matching file is reported as `unavailable` with
   `failure_code` `language_not_present`, and its backend is never built.
 - `code_status` with `action: "refresh"` checks presence again for a language

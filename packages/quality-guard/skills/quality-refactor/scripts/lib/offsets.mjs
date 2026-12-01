@@ -23,6 +23,17 @@ export function lineAt(starts, offset) {
   return lo + 1;
 }
 
+/**
+ * Start of the declaration that ends at `offset`: the offset just past the
+ * last `;`, `{` or `}` before it, or 0. The text from there to `offset` holds
+ * the attributes, modifiers and return type of a header found at `offset`.
+ */
+export function boundaryBefore(code, offset) {
+  let i = offset - 1;
+  while (i >= 0 && !";{}".includes(code[i])) i -= 1;
+  return i + 1;
+}
+
 /** Offset of the bracket matching the one at `open`, or -1. */
 export function matchBracket(code, open, pair) {
   const [left, right] = pair;

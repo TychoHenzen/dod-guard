@@ -4,10 +4,12 @@ import {
   goFunctions,
   rustFunctions,
   tsFunctions,
-} from "./parse-functions.mjs";
+} from "./parse-function-finders.mjs";
+import { csFunctions } from "./parse-csharp.mjs";
 import { pythonFunctions } from "./parse-python.mjs";
 
 const FINDERS = {
+  cs: (stripped, starts) => csFunctions(stripped.code, starts),
   py: pythonFunctions,
   rs: (stripped, starts) => rustFunctions(stripped.code, starts),
   go: (stripped, starts) => goFunctions(stripped.code, starts),
