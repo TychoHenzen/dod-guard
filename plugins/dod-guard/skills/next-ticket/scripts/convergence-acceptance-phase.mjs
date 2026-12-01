@@ -1,4 +1,5 @@
-import { ACCEPTANCE_MATRIX_PATHS, validateAcceptanceMatrix } from "../../../lib/acceptance-matrix.mjs";
+import { validateAcceptanceMatrix } from "../../../lib/acceptance-matrix.mjs";
+import { ACCEPTANCE_MATRIX_PATHS } from "../../../lib/matrix-path-coverage.mjs";
 import { declareEvidence, evidenceValues, normalizedIdentifier } from "./convergence-core.mjs";
 import { lensRowRemainder } from "./convergence-lens-rows.mjs";
 import { LENS_ROW_KINDS } from "./convergence-row-resolve.mjs";
