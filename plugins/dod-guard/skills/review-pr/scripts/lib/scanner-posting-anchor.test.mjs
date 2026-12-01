@@ -8,10 +8,12 @@ const REMOVED = "plugins/dod-guard/skills/review-pr/scripts/lib/removed-only.mjs
 const ADDED = "plugins/dod-guard/skills/review-pr/scripts/lib/added-lines.mjs";
 const keep = (ids) => ({ ids, status: "KEEP" });
 
-test("a MAJOR scanner group on a file with no added line gets a thread on that file's removed line", () => {
-  const message = "file is 600 lines";
+// A whole-file rule reports a touched file's findings on lines the PR left alone.
+// Those are notes: nine of fourteen threads in late November 2026 were such
+// findings, which pushed the reviewers' defects out of the five-thread cap.
+test("a high scanner finding on a file the PR only trims is a minor note, not a thread", () => {
   const violations = [
-    { file: REMOVED, line: 600, rule: "file-length", severity: "high", message },
+    { file: REMOVED, line: 600, rule: "file-length", severity: "high", message: "file is 600 lines" },
     { file: ADDED, line: 10, rule: "line-length", severity: "medium", message: "line is 85 chars" },
   ];
   const files = [ADDED, REMOVED];
@@ -22,32 +24,25 @@ test("a MAJOR scanner group on a file with no added line gets a thread on that f
     rule: keep,
     removed: [REMOVED],
   });
-  assert.equal(recommendation, "REQUEST_CHANGES");
+  assert.equal(recommendation, "APPROVE");
+  assert.deepEqual(counts, { BLOCKER: 0, MAJOR: 0, MINOR: 2 });
+  assert.deepEqual(payload.comments, []);
+  assert.match(payload.body, /- `[^`]*removed-only\.mjs:600` 1 quality-guard finding: `file-length` x1/);
+});
+
+test("a high scanner finding on an added line takes the thread on that line, and one off it does not", () => {
+  const violations = [
+    { file: REMOVED, line: 600, rule: "file-length", severity: "high", message: "file is 600 lines" },
+    { file: ADDED, line: 5, rule: "else-branch", severity: "high", message: "run() has 1 if/else branch" },
+    { file: ADDED, line: 10, rule: "complexity", severity: "high", message: "run() cyclomatic complexity 14" },
+  ];
+  const files = [ADDED, REMOVED];
+  const { payload, counts } = scannerReview({ files, line: 10, violations, rule: keep, removed: [REMOVED] });
   assert.deepEqual(counts, { BLOCKER: 0, MAJOR: 1, MINOR: 1 });
   assert.deepEqual(
     payload.comments.map((comment) => [comment.path, comment.line, comment.side]),
-    [[REMOVED, 4, "LEFT"]],
+    [[ADDED, 10, "RIGHT"]],
   );
-  assert.match(payload.comments[0].body, /^\*\*MAJOR\*\* quality-guard structural findings \(1\)/);
-  assert.match(payload.comments[0].body, /Cited location: `[^`]*removed-only\.mjs:600`\. This PR only removes lines/);
-  assert.doesNotMatch(payload.body, /no added line/);
-});
-
-test("a MAJOR scanner group on a file with added lines moves to that file's nearest added line", () => {
-  const violations = [
-    { file: REMOVED, line: 600, rule: "file-length", severity: "high", message: "file is 600 lines" },
-    { file: ADDED, line: 600, rule: "file-length", severity: "high", message: "file is 700 lines" },
-  ];
-  const files = [ADDED, REMOVED];
-  const { payload } = scannerReview({ files, line: 10, violations, rule: keep, removed: [REMOVED] });
-  assert.deepEqual(
-    payload.comments.map((comment) => [comment.path, comment.line, comment.side]),
-    [
-      [ADDED, 10, "RIGHT"],
-      [REMOVED, 4, "LEFT"],
-    ],
-  );
-  const cited = `Cited location: \`${ADDED}:600\`, which is outside the lines this PR changes\\.`;
-  assert.match(payload.comments[0].body, new RegExp(cited));
-  assert.doesNotMatch(payload.body, /no added line/);
+  assert.match(payload.comments[0].body, /^\*\*MAJOR\*\* quality-guard structural findings \(2\)/);
+  assert.doesNotMatch(payload.comments[0].body, /Cited location/);
 });

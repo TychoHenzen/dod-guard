@@ -41,8 +41,8 @@ function checkedInputs(input) {
 
 // Only kept violations reach scannerFinding, so a dropped one never sets a
 // file's severity or shows in the counts.
-function reviewFindings({ judged, kept }, merge) {
-  const groups = [...groupBy(kept, "file")].map(([file, group]) => scannerFinding(file, group));
+function reviewFindings({ judged, kept, changedLines }, merge) {
+  const groups = [...groupBy(kept, "file")].map(([file, group]) => scannerFinding(file, group, changedLines));
   return [...mergedFindings(merge.groups, judged), ...groups];
 }
 

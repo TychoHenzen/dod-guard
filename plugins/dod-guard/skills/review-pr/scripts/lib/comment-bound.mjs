@@ -47,7 +47,8 @@ function violation(index) {
 function scannerFindings() {
   return Array.from({ length: MANY }, (_, size) => {
     const violations = Array.from({ length: size + 1 }, (_item, index) => violation(index));
-    return scannerFinding(past(PATH_SHOWN), violations);
+    const file = past(PATH_SHOWN);
+    return scannerFinding(file, violations, new Map([[file, new Set(violations.map(({ line }) => line))]]));
   });
 }
 
