@@ -31,18 +31,17 @@ async function waitForGuardedUpdate(client, update) {
     // biome-ignore lint/performance/noAwaitInLoops: Each poll depends on the preceding GitHub state.
     const pullRequest = await client.getPullRequest(pullNumber);
     requireDefaultBase(pullRequest, defaultBranch);
-    if (pullRequest.headSha === previousHead) {
-      await client.wait(options.pollMs);
-      continue;
+    if (pullRequest.headSha !== previousHead) {
+      const convergedPullRequest = await waitForHeadConvergence(client, {
+        expectedHead: pullRequest.headSha,
+        initialPullRequest: pullRequest,
+        options,
+        repository,
+      });
+      await requireGuardedMerge(client, convergedPullRequest.headSha, [previousHead, baseHead]);
+      return convergedPullRequest;
     }
-    const convergedPullRequest = await waitForHeadConvergence(client, {
-      expectedHead: pullRequest.headSha,
-      initialPullRequest: pullRequest,
-      options,
-      repository,
-    });
-    await requireGuardedMerge(client, convergedPullRequest.headSha, [previousHead, baseHead]);
-    return convergedPullRequest;
+    await client.wait(options.pollMs);
   }
 
   stop("base_update_timeout", "GitHub accepted the base update but did not publish its new head in time.");
