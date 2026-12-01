@@ -1,9 +1,5 @@
 import { encloses, isStatic } from "./state-support.mjs";
 
-// A C# method reaches base-class members through the implicit this, and the
-// base class is usually declared in another file or in a library such as
-// Godot. A bare call or write of a member this file does not declare as
-// static or local is therefore taken as inherited instance state.
 // ASSUMPTION: members are PascalCase and locals camelCase, as the .NET naming
 // guidelines ask, so a bare PascalCase write is a member, not a local.
 const BARE_CALL = /(?<![.:\w$])(?<!\bnew\s*)([A-Z]\w*)\s*(?:<[^<>()]*>)?\s*\(/g;
@@ -55,7 +51,12 @@ function resolvedNames(fn, functions) {
   return names;
 }
 
-/** Whether a C# member reaches its base class's instance members. */
+/**
+ * Whether a C# member reaches its base class's members through the implicit
+ * this. The base class is usually in another file or a library such as
+ * Godot, so a bare call or write of a name this file does not declare as
+ * static or local is taken as inherited state.
+ */
 export function reachesInherited(fn, owner, context) {
   if (context.file.lang !== "cs") return false;
   if (BASE_ACCESS.test(fn.body)) return true;

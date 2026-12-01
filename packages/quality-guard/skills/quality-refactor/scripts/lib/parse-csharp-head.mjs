@@ -49,13 +49,16 @@ function endsAtInterface(text, from) {
   return end !== -1 && text.slice(end).trim() === ".";
 }
 
+// The type must run to the name, or to an interface name and its dot.
+function typedThrough(rest, end) {
+  const after = skipSpace(rest, end);
+  return after === rest.length || endsAtInterface(rest, after);
+}
+
 function returnTypeShape(rest) {
   if (rest === "" || rest === "~") return "none";
   const end = readType(rest, 0);
-  if (end === -1) return null;
-  const after = skipSpace(rest, end);
-  if (after === rest.length || endsAtInterface(rest, after)) return "typed";
-  return null;
+  return end !== -1 && typedThrough(rest, end) ? "typed" : null;
 }
 
 function shapeOf(parts) {

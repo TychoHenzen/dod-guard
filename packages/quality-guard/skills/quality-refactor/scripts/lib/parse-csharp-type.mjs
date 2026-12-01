@@ -4,6 +4,12 @@
 // statement that happens to precede a call is never taken for a type.
 import { matchBracket } from "./offsets.mjs";
 
+// A C# type declaration: kind, then name. `record struct Fluid` names Fluid.
+export const CS_TYPE = new RegExp(
+  String.raw`\b(class|interface|struct|enum|record)\s+` +
+    String.raw`(?:(?:struct|class)\s+)?([A-Za-z_]\w*)`,
+  "g",
+);
 const NAME = /[A-Za-z_]\w*/y;
 const NOT_A_TYPE = new Set([
   "as", "base", "break", "case", "catch", "checked", "class", "const",
@@ -55,13 +61,17 @@ function nextSegment(text, i) {
   return name === null ? null : start + name.length;
 }
 
+// `[]` or `[,]` is an array rank; `[0]` is an index, not part of a type.
+function rankEnd(text, open) {
+  const close = matchBracket(text, open, "[]");
+  if (close === -1) return null;
+  return /^[\s,]*$/.test(text.slice(open + 1, close)) ? close + 1 : null;
+}
+
 function nextSuffix(text, i) {
   const j = skipSpace(text, i);
-  if (text[j] === "?" || text[j] === "*") return j + 1;
-  if (text[j] !== "[") return null;
-  const close = matchBracket(text, j, "[]");
-  const rank = close === -1 ? "x" : text.slice(j + 1, close);
-  return /^[\s,]*$/.test(rank) ? close + 1 : null;
+  if ("?*".includes(text[j] ?? "_")) return j + 1;
+  return text[j] === "[" ? rankEnd(text, j) : null;
 }
 
 function readWhile(text, from, step) {

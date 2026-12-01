@@ -4,18 +4,17 @@ import {
   HEADER_DIRECT,
   scanPasses,
 } from "./parse-functions.mjs";
+import { CS_TYPE } from "./parse-csharp-type.mjs";
 
 // A directive owns its whole line. `#region Text (more)` is not a call.
 const DIRECTIVE = /^[ \t]*#[^\n]*/gm;
-const TYPE_DECLARATION =
-  /\b(?:class|struct|record|interface)\s+(?:(?:struct|class)\s+)?([A-Za-z_]\w*)/g;
 
 function blankDirectives(code) {
   return code.replace(DIRECTIVE, (line) => " ".repeat(line.length));
 }
 
 function declaredTypeNames(code) {
-  return new Set([...code.matchAll(TYPE_DECLARATION)].map((m) => m[1]));
+  return new Set([...code.matchAll(CS_TYPE)].map((m) => m[2]));
 }
 
 /**

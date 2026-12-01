@@ -5,15 +5,12 @@ import {
   overridesContract,
 } from "./rules-file-checks.mjs";
 import { reachesInherited } from "./rules-file/inherited.mjs";
+import {
+  callsSiblingMethod,
+  enclosingClass,
+} from "./rules-file/sibling-calls.mjs";
 import { encloses } from "./rules-file/state-support.mjs";
 import { push } from "./violations.mjs";
-
-export function enclosingClass(spans, fn) {
-  return (
-    spans.find((span) => fn.headerStart > span.open && fn.end < span.close) ??
-    null
-  );
-}
 
 function interpolationsInFn(fn, context) {
   const end = lineAt(context.starts, fn.end);
@@ -28,29 +25,6 @@ function touchesState(fn, fields, interpolations) {
     if (new RegExp(`\\b${field}\\b`).test(fn.body)) return true;
   }
   return interpolations.some((id) => fields.has(id.name));
-}
-
-// C#, Java and C++ resolve a bare call to a sibling instance method through the
-// implicit this, so `A() ?? B()` is not a free function there. TypeScript and
-// Rust need an explicit receiver, so a bare call is not a call on this type.
-const IMPLICIT_THIS = new Set(["cs", "java", "cpp"]);
-
-// A name may hold `$` (Java), and a call may carry type arguments: `Gen<int>()`.
-function bareCall(name) {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?<![.\\w$])${escaped}\\s*(?:<[^<>()]*>)?\\s*\\(`);
-}
-
-function callsSiblingMethod(fn, owner, context) {
-  if (!IMPLICIT_THIS.has(context.file.lang)) return false;
-  return context.functions.some(
-    (other) =>
-      other.name !== fn.name &&
-      enclosingClass(context.spans, other) === owner &&
-      !isStatic(other) &&
-      !encloses(fn, other) &&
-      bareCall(other.name).test(fn.body),
-  );
 }
 
 function reachesInstance(fn, owner, context) {

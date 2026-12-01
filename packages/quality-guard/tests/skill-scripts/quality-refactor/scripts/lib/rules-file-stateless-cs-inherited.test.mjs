@@ -7,38 +7,49 @@ const stateless = (code) =>
     .filter((violation) => violation.rule === "stateless-method")
     .map((violation) => violation.message.split("(")[0]);
 
-const crate = (base, ...members) => [`public partial class Crate${base}`, "{", ...members, "}"].join("\n");
+const crate = (base, ...members) =>
+  [`public partial class Crate${base}`, "{", ...members, "}"].join("\n");
 
 // Each member reaches a base-class member the file never declares.
 const REACHES_BASE = [
-  ["a call to an inherited method", crate(" : Node", "    public void Retire() { QueueFree(); }")],
-  ["a write to an inherited property", crate(" : Godot.Node3D", "    public void Hide() { Visible = false; }")],
-  ["an expression-bodied write", crate(" : Node3D", "    public void Hide() => Visible = false;")],
-  ["a compound write", crate(" : Node", "    public void Bump(int n) { Priority += n; }")],
-  ["an increment", crate(" : Node", "    public void Bump() { Priority++; }")],
-  ["a generic call", crate(" : Control", '    public void Title() { GetNode<Label>("t").Text = "a"; }')],
-  ["a base past its interface", crate(" : Node, IDisposable", "    public void Drop() { RemoveChild(null); }")],
-  ["a primary-constructor base", crate("(int c) : Base(c)", "    public void Grow() => Resize(2);")],
-  ["an explicit base access", crate("", "    public string Name() => base.ToString();")],
+  ["a call to an inherited method", " : Node",
+    "public void Retire() { QueueFree(); }"],
+  ["a write to an inherited property", " : Godot.Node3D",
+    "public void Hide() { Visible = false; }"],
+  ["an expression-bodied write", " : Node3D",
+    "public void Hide() => Visible = false;"],
+  ["a compound write", " : Node",
+    "public void Bump(int n) { Priority += n; }"],
+  ["an increment", " : Node", "public void Bump() { Priority++; }"],
+  ["a generic call", " : Control",
+    'public void Title() { GetNode<Label>("t").Text = "a"; }'],
+  ["a base before its interfaces", " : Node, IDisposable",
+    "public void Drop() { RemoveChild(null); }"],
+  ["a primary-constructor base", "(int c) : Base(c)",
+    "public void Grow() => Resize(2);"],
+  ["an explicit base access", "", "public string Name() => base.ToString();"],
 ];
 
-for (const [label, code] of REACHES_BASE) {
+for (const [label, base, member] of REACHES_BASE) {
   test(`stateless-method: ${label} in a derived class is quiet`, () => {
-    assert.deepEqual(stateless(code), []);
+    assert.deepEqual(stateless(crate(base, `    ${member}`)), []);
   });
 }
 
-test("stateless-method: a class without a base list still reports a bare call it cannot resolve", () => {
-  const code = crate("", "    public void Empty() { AssertThat(1).IsEqual(1); }");
+test("stateless-method: no base list still reports an unresolved call", () => {
+  const code = crate("", "    public void Empty() { AssertThat(1); }");
   assert.deepEqual(stateless(code), ["Empty"]);
 });
 
-test("stateless-method: a class that only implements interfaces still reports a bare call", () => {
-  const code = crate(" : IWalker, IDisposable", "    public int Twice(int x) => Clamp(x * 2);");
+test("stateless-method: only interfaces in the base list still reports", () => {
+  const code = crate(
+    " : IWalker, IDisposable",
+    "    public int Twice(int x) => Clamp(x * 2);",
+  );
   assert.deepEqual(stateless(code), ["Twice"]);
 });
 
-test("stateless-method: a derived class still reports members that only build new values", () => {
+test("stateless-method: building new values in a derived class reports", () => {
   const code = crate(
     " : Control",
     "    public Options Make(int n) => new Options",
@@ -55,7 +66,7 @@ test("stateless-method: a derived class still reports members that only build ne
   assert.deepEqual(stateless(code), ["Make", "Next", "Up"]);
 });
 
-test("stateless-method: a derived class still reports calls to its own static, local and recursive members", () => {
+test("stateless-method: own static, local and recursive calls report", () => {
   const code = crate(
     " : Node",
     "    private static int Clamp(int x) => x;",
