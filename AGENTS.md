@@ -41,7 +41,7 @@ Declared generated paths and their generators. Never hand-merge these files;
 regenerate them:
 
 - `packages/*/dist/bundle.js`: `npm run bundle`
-- `.codex/agents/*.toml`: `node plugins/dod-guard/skills/codex-migrate/scripts/convert-claude-agents.mjs --source=plugins/dod-guard/agents --output=.codex/agents`
+- `.codex/agents/*.toml`: `node plugins/dod-guard/lib/convert-claude-agents.mjs --source=plugins/dod-guard/agents --output=.codex/agents`
   (add `--check` to report drift)
 
 `npm run preflight:static-analysis` reproduces the static-analysis generation,

@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review a GitHub pull request's changed files with the quality-guard scanner and four independent reviewer agents, then post one comment-only review with GH-<id> findings and a recommendation. Loads the linked PBI first. GitHub only.
+description: Review a GitHub pull request and post one comment-only review with GH-<id> findings and a merge recommendation. Use when the user asks to review, critique, or check a pull request by number or URL, or asks whether one is ready to merge. Prefer it over a generic code review for any GitHub pull request. Loads the linked PBI first, then runs the quality-guard scanner and four reviewer agents.
 argument-hint: "[PR URL or number; default: the open PR for the current branch]"
 ---
 

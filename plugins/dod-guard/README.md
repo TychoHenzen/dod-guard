@@ -186,21 +186,16 @@ GitHub-backed skills share the request policy in
 | `/goal-sdlc` | Work through the linked Project queue one parent PBI at a time, running the lifecycle skills on each until no eligible work remains. |
 | `/refine-backlog-item` | Deliberatively refine a Backlog issue, moving it to Todo only when its PBI is coherent and independently deliverable. |
 | `/next-ticket` | Execute a Todo PBI through verified, pushed commits. |
-| `/learn-repository` | Learn one repository concept at a time from current source evidence. |
-| `/teach-back` | Explain a repository concept while a curious student tests the explanation. |
 | `/step-by-step` | Run one explicit ordered plan through fresh bounded subagents. |
 | `/submit-draft-pr` | Create or update the PBI's verified draft pull request. |
-| `/review-pr` | Scan a GitHub pull request's changed files and review them with four agents into one comment-only review. |
+| `/review-pr` | Review a GitHub pull request with the scanner and four agents, and post one comment-only review. Use it for any review of a GitHub pull request. |
 | `/fix-pr-review` | Revalidate selected GitHub review findings, fix the actionable ones, and decline the rest with evidence, resolving each thread. |
 | `/complete-pr` | Complete an explicitly accepted draft through guarded REST merge and branch deletion, stopping while any review thread is unresolved. |
 | `/publish` | Release a changed marketplace plugin through merge, CI, and cache refresh. |
 | `/clean-house` | Find and remove obsolete or duplicate implementations. |
 | `/codex-advisor` | Get a bounded advice-only second opinion: Claude's built-in `advisor` tool in Claude Code, a separate Codex process in Codex sessions. |
-| `/codex-migrate` | Adapt Claude-oriented repository instructions for Codex. |
 | `/doc-reconcile` | Resolve contradictory documentation using Git history. |
 | `/skill-debug` | Compare skill instructions with recorded executions. |
 | `/skill-migrate` | Migrate agent instruction artifacts for current models. |
-| `/wiring-audit` | Check whether a feature reaches its intended user through the repository's real surfaces. |
-| `/usability-review` | Review user-facing workflows for usability, accessibility, and AI trust cues. |
 
 The plugin has no MCP server or runtime bundle.
