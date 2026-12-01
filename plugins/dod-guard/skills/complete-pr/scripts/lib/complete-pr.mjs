@@ -1,6 +1,6 @@
 // The /complete-pr merge loop: ready, guarded base updates, merge, and cleanup.
 import { createCiRecovery, ensureCiWorkflowRun } from "./ci-workflow-gate.mjs";
-import { confirmClosedIssues, requireClosingIssue } from "./closing-issue-gate.mjs";
+import { requireClosingIssue } from "./closing-issue-gate.mjs";
 import { stop } from "./completion-error.mjs";
 import { syncBehindBranch } from "./guarded-base-update.mjs";
 import { waitForHeadConvergence } from "./head-convergence.mjs";
@@ -11,7 +11,7 @@ import {
   validateInitialState,
 } from "./merge-gates.mjs";
 import { prepareMerge } from "./merge-preparation.mjs";
-import { cleanupTrustedBranch } from "./trusted-cleanup.mjs";
+import { finishMergedPullRequest, requireCompletionRoute } from "./merged-completion.mjs";
 
 const DEFAULT_OPTIONS = {
   ciRunPollLimit: 12,
@@ -22,30 +22,6 @@ const DEFAULT_OPTIONS = {
   pollMs: 10_000,
   updatePollLimit: 12,
 };
-
-async function finishMergedPullRequest(client, merged) {
-  const { acceptedHead, checksPassed, defaultBranch, options, pullNumber, pullRequest, trustedHead } = merged;
-  if (!(checksPassed && pullRequest.mergeCommitSha)) {
-    stop("unverified_merge", "The pull request merged without complete required-check evidence.");
-  }
-  const linkedIssues = await confirmClosedIssues(client, pullNumber, options);
-  const cleanup = await cleanupTrustedBranch(client, {
-    branchName: pullRequest.headBranch,
-    defaultBranch,
-    localGit: options.localGit,
-    trustedHead,
-  });
-  return {
-    acceptedHead,
-    branch: cleanup.branch,
-    headBranch: pullRequest.headBranch,
-    linkedIssues,
-    local: cleanup.local,
-    mergeCommitSha: pullRequest.mergeCommitSha,
-    pullNumber,
-    trustedHead,
-  };
-}
 
 function requireOpenMergeable(pullRequest, pullNumber) {
   if (pullRequest.state !== "OPEN") {
@@ -95,6 +71,7 @@ async function waitForMerge(client, completion) {
 
 async function completePullRequest(client, overrides = {}) {
   const options = { ...DEFAULT_OPTIONS, ...overrides };
+  requireCompletionRoute(options);
   const repository = await client.getRepository();
   const { defaultBranch } = repository;
   const initialPullRequest = await client.getPullRequest();

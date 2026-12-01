@@ -26,8 +26,8 @@ only where fresh evidence exists at its head, closes the issue with
 `skills/complete-pr/scripts/ordinary-proof.mjs` verifies that evidence and sorts
 any issue that carries a structured record or comment onto the structured path,
 whose stops then apply unchanged. The merge helper waits for every required
-check at the exact pushed head. After the merge, `closure.mjs record-ordinary`
-writes the completion record.
+check at the exact pushed head. After the merge, the merge helper run with
+`--ordinary` writes the completion record.
 
 ## Principles and source of truth
 
@@ -280,11 +280,13 @@ their place.
   under its `## Implementation notes`, a JSON block holding a non-empty array of
   issue numbers in the same repository that the root replaces. The record lives
   only on the root; the original carries no reverse link.
-- `## Completion evidence`: after a verified merge, `complete-pr` posts one
-  comment with this heading on each linked closing issue and each finalized
-  child. It carries the marker `<!-- dod-guard-completion-evidence -->` and a
-  JSON block with `pullRequest`, `mergeCommit`, `trustedHeadSha` (the head the
-  merge helper trusted, which moves after a base update), `requiredChecks`, and
+- `## Completion evidence`: after a verified merge, the `complete-pr` merge
+  helper posts one comment with this heading on each linked closing issue and
+  each child given in `--children`, before it deletes the branch;
+  `--recover-merged` posts it the same way. It carries the marker
+  `<!-- dod-guard-completion-evidence -->` and a JSON block with
+  `pullRequest`, `mergeCommit`, `trustedHeadSha` (the head the merge helper
+  trusted, which moves after a base update), `requiredChecks`, and
   `pendingRows`: every acceptance-matrix row whose status is neither `pass` nor
   `inapplicable`. A record with pending rows is `merged-pending`, not verified.
   Recording again updates the same comment in place. `closure.mjs record-legacy`
@@ -295,9 +297,9 @@ their place.
   any of the seven records or that carries an `## Implementation handoff` or
   `## Step plan:` comment, so a structured ticket always keeps the matrix.
   `closure.mjs record-ordinary` posts the same record for a closed ordinary-path
-  ticket, with `ordinary` set to `true` in place of `legacy`. It makes the same
-  refusals and also requires the ordinary pull-request evidence that "Choose the
-  path" describes.
+  ticket merged without one, with `ordinary` set to `true` in place of
+  `legacy`. It makes the same refusals and also requires the ordinary
+  pull-request evidence that "Choose the path" describes.
 
 Each caller builds one closure snapshot with
 `node <plugin-root>/skills/complete-pr/scripts/closure.mjs snapshot --repository=<owner/name> --output=<file>`.

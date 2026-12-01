@@ -1,0 +1,55 @@
+// Builds the step that records completion evidence once complete-pr has merged, chosen by the
+// delivery route the command line names:
+// - structured (--handoff-file): one completion record on every linked closing issue and every
+//   --children issue, whose pendingRows list the handoff matrix rows that have not passed. The
+//   handoff is read when the recorder is built, so an unreadable handoff stops before the merge.
+// - ordinary (--ordinary): one ordinary completion record on every linked closing issue, with no
+//   pending rows, after the ordinary-path refusals pass.
+// - no linked issue (--no-linked-issue): no record, so no recorder.
+import { readHandoffMatrix } from "../../../../lib/handoff-matrix.mjs";
+import { readTextFile } from "../../../../lib/read-text.mjs";
+import { recordCompletion } from "./closure-completion.mjs";
+import { recordOrdinaryDelivery } from "./closure-legacy.mjs";
+import { stop } from "./completion-error.mjs";
+import { runGh } from "./gh-runner.mjs";
+
+function readHandoffText(path) {
+  try {
+    return readTextFile(path);
+  } catch (error) {
+    stop("handoff_unreadable", `Handoff file ${path} could not be read: ${error.message}`);
+  }
+}
+
+function readMatrixRows(path) {
+  const read = readHandoffMatrix(readHandoffText(path));
+  if (read.error) {
+    stop("handoff_unreadable", `Handoff file ${path}: ${read.error}`);
+  }
+  return read.rows;
+}
+
+function structuredRecorder(request, runner) {
+  const { children, handoffFile, repository } = request;
+  const matrix = readMatrixRows(handoffFile);
+  return { record: (merge) => recordCompletion({ repository, result: merge, matrix, children, runner }) };
+}
+
+function ordinaryRecord(repository, merge, runner) {
+  const records = merge.linkedIssues.flatMap(
+    ({ number }) => recordOrdinaryDelivery({ repository, pull: merge.pullNumber, issue: number, runner }).records,
+  );
+  return { records, ordinary: true };
+}
+
+function createCompletionRecorder(request, runner = runGh) {
+  if (request.handoffFile !== null) {
+    return structuredRecorder(request, runner);
+  }
+  if (request.ordinary) {
+    return { record: (merge) => ordinaryRecord(request.repository, merge, runner) };
+  }
+  return null;
+}
+
+export { createCompletionRecorder };
