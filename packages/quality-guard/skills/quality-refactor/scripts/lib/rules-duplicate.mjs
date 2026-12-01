@@ -1,5 +1,6 @@
 import { DUPLICATE_WINDOW } from "./config.mjs";
 import { suggestionFor } from "./rule-suggestions.mjs";
+import { blankWrappedImports } from "./rules-duplicate-imports.mjs";
 
 const TRIVIAL_LINE = /^[\s{}()[\];,]*$/;
 const COMMENT_LINE = /^\s*(\/\/|#|\*|\/\*)/;
@@ -13,7 +14,7 @@ const CS_USING = new RegExp(
 const MIN_DISTINCT_LINES = 4;
 
 function normalizeLines(file) {
-  return file.lines.map((line) => {
+  return blankWrappedImports(file.lines).map((line) => {
     if (
       COMMENT_LINE.test(line) ||
       IMPORT_LINE.test(line) ||
