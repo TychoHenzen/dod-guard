@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { body904, replaceOnce } from "./harness/issue-body-fixtures.mjs";
 import { parseIssueBodyRecords } from "./issue-body-records.mjs";
-import { requirementEntries } from "./record-id-remainders.mjs";
 
 test("reports a requirement that no acceptance criterion cites", () => {
   const body = replaceOnce(
@@ -47,20 +46,6 @@ test("reports a requirements record that holds no R-n requirement", () => {
     "### requirements\n\n- A bullet with no id.\n\n",
   );
   assert.deepEqual(parseIssueBodyRecords(body).requirementRemainder, ["requirements record has no R-n requirement"]);
-});
-
-test("folds a wrapped line into its requirement and starts a new one at each R-n bullet", () => {
-  const record = [
-    "- R-1 First: The proof",
-    "  SHALL read this line.",
-    "  - R-2 Nested: The proof SHALL keep this one.",
-    "Not a requirement.",
-    "  a stray indented line",
-  ].join("\n");
-  assert.deepEqual(requirementEntries(record), [
-    { id: "R-1", text: "- R-1 First: The proof\nSHALL read this line." },
-    { id: "R-2", text: "- R-2 Nested: The proof SHALL keep this one." },
-  ]);
 });
 
 const PLACEHOLDER_HEAD = "0000000000000000000000000000000000000000";

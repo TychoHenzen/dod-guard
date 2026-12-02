@@ -29,34 +29,13 @@ function acceptanceIdRemainder(body, acceptance) {
   ];
 }
 
-// A requirement bullet opens with its id, as in "- R-1 ..." or "* R-1 ...", at any indent.
-const REQUIREMENT_BULLET = /^\s*[-*] +[*_`]*(R-\d+)(?!\d)/;
-const CONTINUATION = /^[ \t]+\S/;
-
-// The requirements of the record, in order, as { id, text }. An indented line
-// that opens no requirement of its own (a wrapped line) joins the open
-// requirement's text with a newline, up to the next requirement bullet or the
-// next unindented non-blank line. Fenced lines are never part of a requirement.
-// A repeated id stays in the list so that requirementIdRemainder can report it.
-function requirementEntries(requirements) {
-  const entries = [];
-  let open = null;
-  for (const line of markedLines(requirements ?? "").filter((marked) => !marked.fenced)) {
-    const id = REQUIREMENT_BULLET.exec(line.text)?.[1];
-    if (id !== undefined) {
-      open = { id, lines: [line.text.trim()] };
-      entries.push(open);
-    } else if (open !== null && CONTINUATION.test(line.text)) {
-      open.lines.push(line.text.trim());
-    } else if (line.text.trim() !== "") {
-      open = null;
-    }
-  }
-  return entries.map(({ id, lines }) => ({ id, text: lines.join("\n") }));
-}
-
+// The requirement ids of the requirements record, in order. A repeated id
+// stays in the list so that requirementIdRemainder can report it.
 function requirementIds(requirements) {
-  return requirementEntries(requirements).map((entry) => entry.id);
+  return markedLines(requirements ?? "")
+    .filter((line) => !line.fenced)
+    .map((line) => /^\s*[-*] +[*_`]*(R-\d+)(?!\d)/.exec(line.text)?.[1])
+    .filter(Boolean);
 }
 
 // Whole-token match: "R-1" never matches inside "R-10" or "XR-1".
@@ -84,4 +63,4 @@ function requirementIdRemainder(body, requirements) {
   ];
 }
 
-export { acceptanceIdRemainder, criterionLabel, requirementEntries, requirementIdRemainder };
+export { acceptanceIdRemainder, requirementIdRemainder };
