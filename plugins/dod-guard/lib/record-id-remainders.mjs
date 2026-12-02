@@ -29,13 +29,32 @@ function acceptanceIdRemainder(body, acceptance) {
   ];
 }
 
+const REQUIREMENT_BULLET = /^\s*[-*] +[*_`]*(R-\d+)(?!\d)/;
+const CONTINUATION = /^[ \t]+\S/;
+
+// A requirement may wrap, so its indented continuation lines belong to it.
+function requirementEntries(requirements) {
+  const entries = [];
+  let open = null;
+  const unfenced = markedLines(requirements ?? "").filter((line) => !line.fenced);
+  for (const line of unfenced) {
+    const bullet = REQUIREMENT_BULLET.exec(line.text);
+    if (bullet !== null) {
+      open = { id: bullet[1], parts: [line.text.trim()] };
+      entries.push(open);
+    } else if (open !== null && CONTINUATION.test(line.text)) {
+      open.parts.push(line.text.trim());
+    } else if (line.text.trim() !== "") {
+      open = null;
+    }
+  }
+  return entries.map(({ id, parts }) => ({ id, text: parts.join("\n") }));
+}
+
 // The requirement ids of the requirements record, in order. A repeated id
 // stays in the list so that requirementIdRemainder can report it.
 function requirementIds(requirements) {
-  return markedLines(requirements ?? "")
-    .filter((line) => !line.fenced)
-    .map((line) => /^\s*[-*] +[*_`]*(R-\d+)(?!\d)/.exec(line.text)?.[1])
-    .filter(Boolean);
+  return requirementEntries(requirements).map((entry) => entry.id);
 }
 
 // Whole-token match: "R-1" never matches inside "R-10" or "XR-1".
@@ -63,4 +82,4 @@ function requirementIdRemainder(body, requirements) {
   ];
 }
 
-export { acceptanceIdRemainder, requirementIdRemainder };
+export { acceptanceIdRemainder, criterionLabel, requirementEntries, requirementIdRemainder };
