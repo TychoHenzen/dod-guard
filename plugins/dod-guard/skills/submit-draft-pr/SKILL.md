@@ -89,7 +89,7 @@ Leave the Project item `In Progress`. Report the PR URL, head commit, and verifi
 
 Run this skill again on an existing draft whose head moved, for example after conflict triage. Create nothing: find the open PR for the head branch, then:
 
-1. Run head convergence at the new pushed SHA, then the post-push proof from "Structured-work convergence" at that head. An exit-1 remainder stops and names the stale row ids.
+1. Run head convergence at the new pushed SHA, then the post-push proof from "Structured-work convergence" at that head. An exit-1 remainder stops and names the stale row ids. The proof does not read the `## Preflight checkpoint`, so rows still bound to the old head never stop this step; step 2 rewrites them.
 2. Rewrite the `## Preflight checkpoint` for the new head by following "Early preflight checkpoint", replacing the record in the same comment.
 3. Update the PR title and body as "Create or update the draft" says, with the Convergence block naming the new head. Report the PR URL, the new head, and the checkpoint head, then stop.
 

@@ -6,6 +6,7 @@ import {
   gate,
   HEAD_904,
   ROWS_904,
+  withCheckpoint,
   withStaleRow,
 } from "./testing/handoff-proof-harness.mjs";
 import { bodyWithLensRecords, firstLensStores, UNPUSHED_HEAD } from "./testing/handoff-proof-lens-bodies.mjs";
@@ -40,11 +41,21 @@ test("post-push accepts a handoff with no checkpoint", async () => {
   assert.equal((await gate("post-push")).status, 0);
 });
 
-test("post-push names a pending context when a checkpoint exists", async () => {
-  const result = await gate("post-push", { checkpoint: checkpointRows(HEAD_904, "pending") });
-
-  assert.equal(result.status, 1);
-  assert.ok(result.json.remainder.includes("required context build-test is pending"), JSON.stringify(result.json));
+test("post-push passes Update mode's post-push handoff; finalization still stops on old-head rows", async () => {
+  const handoff = withCheckpoint(buildHandoff(ROWS_904), checkpointRows(UNPUSHED_HEAD, "failed"));
+  assert.deepEqual(await gate("post-push", { handoff, checkpoint: null }), {
+    status: 0,
+    json: { outcome: "verified", remainder: [] },
+  });
+  const finalization = await gate("finalization", { handoff, checkpoint: null });
+  assert.equal(finalization.status, 1);
+  assert.deepEqual(
+    finalization.json.remainder,
+    ["build-test", "quality-guard"].flatMap((context) => [
+      `required context ${context} is failed`,
+      `required context ${context} is bound to ${UNPUSHED_HEAD}, expected ${HEAD_904}`,
+    ]),
+  );
 });
 
 test("post-push exits 1 and names every row except the one re-observed at the new head", async () => {
