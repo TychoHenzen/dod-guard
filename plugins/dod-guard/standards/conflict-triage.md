@@ -74,13 +74,22 @@ but matches no declared generator stops the run.
 
 ## Stages
 
-`start` merges the recorded base with `git merge --no-ff --no-commit` and
-classifies each conflicted path as `source`, `test`, or `generated`. A
+`start` merges the recorded base with `git merge --no-ff --no-commit`, then
+runs `git submodule update --recursive -q`, because the merge moves each
+submodule pointer in the index but leaves the submodule's own checkout at the
+trusted head's commit. The update moves every initialized submodule to the
+commit the merge records, so a later `git add -A` over the whole tree cannot
+stage the trusted head's pointer by mistake. The update never initializes a
+submodule that the checkout left uninitialized. When git cannot move a
+submodule, `start` aborts its merge and stops with `submodule_update_failed`
+and git's reason. `start` then classifies each conflicted path as `source`,
+`test`, or `generated`, and when `start` finishes without stopping, it saves
+the submodule pointers that the merge recorded in the state file. A
 `binary`, `modify-delete`, `unclassified`, or `undeclared-generated` path stops
 the run before any stage below. A path is `unclassified` when its conflict is
-neither a content conflict nor a modify-delete conflict, for example when both
-sides deleted or renamed it, or when it is a symlink or submodule entry, which
-holds no text to merge.
+neither a content conflict nor a modify-delete conflict. Examples are a path
+that both sides deleted or renamed, and a symlink or submodule entry, since
+neither holds text to merge.
 
 1. **Plan** (standard tier, `dod-guard:read-standard`). For each conflicted path,
    return questions as text; the owning thread writes them to a scratch file
@@ -113,7 +122,10 @@ holds no text to merge.
    --expect-clean`: the second run must change nothing.
 5. **Verify** (the owning thread). Run `verify` with the decisions file. It
    checks that no path is unmerged, no conflict marker remains, `git diff
-   --check` is clean, and every decision is visible in the staged result.
+   --check` is clean, every decision is visible in the staged result, and
+   every submodule pointer is the one the merge produced. No decision covers
+   a submodule, so a pointer that differs, such as the trusted head's commit
+   staged by a whole-tree add, is a problem to repair, never a resolution.
    Then run `commit`, which records the two-parent merge commit locally, and
    run the target repository's full validation set from its instructions on
    that commit.
@@ -139,11 +151,18 @@ Stop without a push when:
 - a judged decision has no basis, or is `stop`;
 - verification fails a second time;
 - the pull request base SHA differs from the default branch tip (`base_stale`), or the clone has no tracking ref for it (`default_tip_unknown`);
+- git cannot move a submodule to the commit the merge records
+  (`submodule_update_failed`, which `start` reports after it aborts its own
+  merge);
 - the pull request head or base changes during the run.
 
 On a stop, run `abort`. It runs `git merge --abort` only when `MERGE_HEAD` is
-this run's recorded base. Never run `git reset`, `git stash`, `git checkout --`,
-or a push to undo work. Report the paths, the reason, and the decision needed.
+this run's recorded base, then moves each initialized submodule back to the
+commit the trusted head records. When git refuses that move, for example
+because a submodule holds its own edits, `abort` reports
+`aborted-submodules-stale` and leaves those edits in place, and the owner
+decides what to keep before running `git submodule update --recursive`. Never
+run `git reset`, `git stash`, `git checkout --`, or a push to undo work. Report the paths, the reason, and the decision needed.
 The remote pull request head stays unchanged.
 
 A stop after `commit` leaves the merge commit on the local branch, and `abort`

@@ -59,7 +59,8 @@ export class LocalGit {
     if (moved.branch) {
       return moved;
     }
-    return { branch: this.#deleteBranch(branchName), currentCheckout: moved.currentCheckout };
+    // The spread keeps staleSubmodules, which the move adds when a submodule could not follow HEAD.
+    return { ...moved, branch: this.#deleteBranch(branchName) };
   }
 
   cleanupBranch(branchName, defaultBranch, { dryRun = false } = {}) {

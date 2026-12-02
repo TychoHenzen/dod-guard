@@ -1,5 +1,6 @@
 import { headParents, parentsMatch, readHead, readMergeHead } from "./conflict-triage-checkout.mjs";
 import { SHA, TriageStop } from "./conflict-triage-git.mjs";
+import { SUBMODULE_UPDATE } from "./submodule-sync.mjs";
 
 // Recognizing and undoing this run's own merge: the in-progress merge a stop
 // aborts, and the unpushed merge commit a rerun finds on the trusted head.
@@ -37,6 +38,10 @@ export function detectPendingMerge(git, trustedHead) {
   });
 }
 
+// start moved each submodule to the commit the merge recorded, and the abort
+// moves only the outer repository back, so the submodules follow it here. A
+// submodule git refuses to move, for example one holding its own edits, is
+// reported and never forced, because the abort itself has already happened.
 export function abortOwnMerge(git, recordedBase) {
   const mergeHead = readMergeHead(git);
   if (mergeHead === null) {
@@ -46,6 +51,11 @@ export function abortOwnMerge(git, recordedBase) {
     return "not-owned";
   }
   git(["merge", "--abort"]);
+  try {
+    git([...SUBMODULE_UPDATE]);
+  } catch {
+    return "aborted-submodules-stale";
+  }
   return "aborted";
 }
 

@@ -13,14 +13,19 @@ function readState(path) {
 }
 
 // A rerun for the same pull request and trusted head keeps the earlier run's
-// recorded base and classification, so a stop before this run merges never
-// erases what abort and record need from the earlier run.
+// recorded base, classification and merged submodule pointers, so a stop
+// before this run merges never erases what abort, verify and record need from
+// the earlier run.
 function carriedState(statePath, pullNumber, trustedHead) {
   const previous = readState(statePath);
   if (previous?.pullNumber !== pullNumber || previous?.trustedHead !== trustedHead) {
-    return { conflicts: [], recordedBase: null };
+    return { conflicts: [], gitlinks: {}, recordedBase: null };
   }
-  return { conflicts: previous.conflicts ?? [], recordedBase: previous.recordedBase ?? null };
+  return {
+    conflicts: previous.conflicts ?? [],
+    gitlinks: previous.gitlinks ?? {},
+    recordedBase: previous.recordedBase ?? null,
+  };
 }
 
 function initialState(run, pullRequest, statePath) {
@@ -58,12 +63,14 @@ export function startRun(git, flags, { createClient, statePath }) {
   const state = initialState(run, pullRequest, statePath);
   const beforeMerge = ({ recordedBase }) => {
     state.conflicts = [];
+    state.gitlinks = {};
     state.recordedBase = recordedBase;
     saveState(statePath, state);
   };
   try {
     const result = startTriage(git, input, { beforeMerge });
     state.conflicts = result.conflicts;
+    state.gitlinks = result.gitlinks;
     saveState(statePath, state);
     return result;
   } catch (error) {

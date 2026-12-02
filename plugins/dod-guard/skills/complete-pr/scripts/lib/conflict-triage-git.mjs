@@ -1,9 +1,11 @@
 // biome-ignore lint/correctness/noNodejsModules: This adapter invokes the local Git CLI from Node.
 import { spawnSync } from "node:child_process";
+import { SUBMODULE_UPDATE } from "./submodule-sync.mjs";
 
 // The triage may run only these git subcommands. Reset, stash, path checkout,
 // rebase, and a forced push are outside its authority, so the runner refuses
-// them before git starts.
+// them before git starts. Its one submodule command moves submodules to the
+// commits the index records after the merge and after its abort.
 export const TRIAGE_GIT_SUBCOMMANDS = Object.freeze([
   "cat-file",
   "commit",
@@ -15,6 +17,7 @@ export const TRIAGE_GIT_SUBCOMMANDS = Object.freeze([
   "rev-list",
   "rev-parse",
   "status",
+  "submodule",
 ]);
 
 export const SHA = /^[0-9a-f]{40}$/;
@@ -37,6 +40,8 @@ const ALLOWED_FORMS = {
     (rest.length === 3 && rest[0] === "--no-ff" && rest[1] === "--no-commit" && SHA.test(rest[2])) ||
     (rest.length === 1 && rest[0] === "--abort"),
   push: (rest) => rest.length === 2 && !rest[0].startsWith("-") && PUSH_REFSPEC.test(rest[1]),
+  submodule: (rest) =>
+    rest.length === SUBMODULE_UPDATE.length - 1 && rest.every((argument, at) => argument === SUBMODULE_UPDATE[at + 1]),
 };
 
 export class TriageStop extends Error {
