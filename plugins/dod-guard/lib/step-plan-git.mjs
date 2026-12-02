@@ -1,4 +1,4 @@
-// A tree for the step plan search that reads one ref from git objects only; the working tree never changes the answer.
+// What the step plan checks read about one ref comes from git objects only; the working tree never changes the answer.
 // biome-ignore lint/correctness/noNodejsModules: the step plan search reads a ref through git
 import { spawnSync } from "node:child_process";
 // biome-ignore lint/correctness/noNodejsModules: scopes are normalized with the same path rules as the checkout walk
@@ -11,7 +11,12 @@ const SKIPPED = new Set([".git", "node_modules", "dist", ".quality", "coverage"]
 const MAX_BUFFER = 268_435_456; // 256 MB, the largest listing or blob batch read
 const ENTRY = /^(\d+) (\w+) \w+\t([\s\S]+)$/u;
 const TRAILING_SLASHES = /(.)\/+$/u;
+const MILLISECONDS = /\.\d+Z$/u;
+const NAME_SEPARATORS = /[\0\n]/u;
 const SYMLINK_MODE = "120000";
+// First-parent, so a merged branch counts on the day it reached the default branch, and no renames, so a move
+// reports its old path as removed.
+const REMOVALS = ["log", "--first-parent", "-m", "--no-renames", "--diff-filter=D", "--name-only", "-z", "--format="];
 
 function runGit(root, args, input) {
   const result = spawnSync("git", ["-C", root, ...args], { input, maxBuffer: MAX_BUFFER });
@@ -102,13 +107,16 @@ function parseBatch(output, files) {
   return texts;
 }
 
+// ASSUMPTION: root is the repository's top level, because git resolves <commit>:<file> from there.
+function objectNames(commit, files) {
+  return files.map((file) => `${commit}:${file}\n`).join("");
+}
+
 function batchTexts(root, commit, files) {
   if (files.length === 0) {
     return new Map();
   }
-  // ASSUMPTION: root is the repository's top level, because git resolves <commit>:<file> from there.
-  const input = files.map((file) => `${commit}:${file}\n`).join("");
-  return parseBatch(runGit(root, ["cat-file", "--batch"], input), files);
+  return parseBatch(runGit(root, ["cat-file", "--batch"], objectNames(commit, files)), files);
 }
 
 function listScope(entries, rawScope) {
@@ -144,4 +152,40 @@ function gitTree(root, ref) {
   return { filesUnder, read: (file) => cachedText(texts, file) };
 }
 
-export { GitError, gitTree };
+function removedSince(root, commit, since) {
+  const output = runGit(root, [...REMOVALS, `--since=${since}`, commit]).toString("utf8");
+  return new Set(output.split(NAME_SEPARATORS).filter(Boolean));
+}
+
+function presentAt(root, commit, files) {
+  const output = runGit(root, ["cat-file", "--batch-check"], objectNames(commit, files));
+  const lines = output.toString("utf8").split("\n");
+  return new Set(files.filter((_file, index) => !lines[index].endsWith(" missing")));
+}
+
+// git reads whole-second ISO dates.
+function wholeSeconds(since) {
+  const date = new Date(since);
+  if (Number.isNaN(date.getTime())) {
+    throw new RangeError(`not a date: ${since}`);
+  }
+  return date.toISOString().replace(MILLISECONDS, "Z");
+}
+
+// A file that no commit removed is left out, because the plan is the one that creates it.
+function lostSince({ root, ref, since, files }) {
+  if (files.length === 0) {
+    return [];
+  }
+  const from = wholeSeconds(since);
+  const commit = resolveCommit(root, ref);
+  const present = presentAt(root, commit, files);
+  const absent = files.filter((file) => !present.has(file));
+  if (absent.length === 0) {
+    return [];
+  }
+  const removed = removedSince(root, commit, from);
+  return absent.filter((file) => removed.has(file));
+}
+
+export { GitError, gitTree, lostSince };
