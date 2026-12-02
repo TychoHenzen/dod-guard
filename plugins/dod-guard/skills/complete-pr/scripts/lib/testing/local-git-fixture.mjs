@@ -1,4 +1,6 @@
 // A scripted git runner for the LocalGit and default-switch tests.
+import { SUBMODULE_UPDATE } from "../submodule-sync.mjs";
+
 const TARGET_BRANCH = "codex/24-complete-pr";
 const CURRENT_ROOT = "C:/repo";
 
@@ -47,8 +49,13 @@ function currentBranchEntries(status = result(), branchExists = [result()]) {
   ];
 }
 
+// The submodule update every move of the checkout ends with.
+function submoduleUpdateEntry(response = result()) {
+  return [[...SUBMODULE_UPDATE], [response]];
+}
+
 function hasWorktreeCommand(calls) {
   return calls.some((args) => args.includes("worktree"));
 }
 
-export { createGitFixture, currentBranchEntries, hasWorktreeCommand, result, TARGET_BRANCH };
+export { createGitFixture, currentBranchEntries, hasWorktreeCommand, result, submoduleUpdateEntry, TARGET_BRANCH };
