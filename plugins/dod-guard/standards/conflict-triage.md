@@ -77,18 +77,19 @@ but matches no declared generator stops the run.
 `start` merges the recorded base with `git merge --no-ff --no-commit`, then
 runs `git submodule update --recursive -q`, because the merge moves each
 submodule pointer in the index but leaves the submodule's own checkout at the
-trusted head's commit. That update puts every initialized submodule at the
-commit the merge records, so a later whole-tree `git add -A` cannot stage the
-old pointer. It never initializes a submodule the checkout left
-uninitialized. When git cannot move a submodule, `start` aborts its merge and
-stops with `submodule_update_failed` and git's reason. `start` saves the
-merged pointers in the state file, then classifies each conflicted path as
-`source`, `test`, or `generated`. A
+trusted head's commit. The update moves every initialized submodule to the
+commit the merge records, so a later `git add -A` over the whole tree cannot
+stage the trusted head's pointer by mistake. The update never initializes a
+submodule that the checkout left uninitialized. When git cannot move a
+submodule, `start` aborts its merge and stops with `submodule_update_failed`
+and git's reason. `start` then classifies each conflicted path as `source`,
+`test`, or `generated`, and when `start` finishes without stopping, it saves
+the submodule pointers that the merge recorded in the state file. A
 `binary`, `modify-delete`, `unclassified`, or `undeclared-generated` path stops
 the run before any stage below. A path is `unclassified` when its conflict is
-neither a content conflict nor a modify-delete conflict, for example when both
-sides deleted or renamed it, or when it is a symlink or submodule entry, which
-holds no text to merge.
+neither a content conflict nor a modify-delete conflict. Examples are a path
+that both sides deleted or renamed, and a symlink or submodule entry, since
+neither holds text to merge.
 
 1. **Plan** (standard tier, `dod-guard:read-standard`). For each conflicted path,
    return questions as text; the owning thread writes them to a scratch file

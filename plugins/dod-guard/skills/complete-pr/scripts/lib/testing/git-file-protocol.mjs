@@ -6,6 +6,15 @@ import process from "node:process";
 // biome-ignore lint/correctness/noNodejsModules: The helper registers test hooks.
 import { after, before } from "node:test";
 
+// Puts one variable back as it was, deleting it when it was unset.
+function restoreVariable(name, value) {
+  if (value === undefined) {
+    delete process.env[name];
+    return;
+  }
+  process.env[name] = value;
+}
+
 // Adds protocol.file.allow=always after any GIT_CONFIG_* entries the
 // environment already holds, and returns a function that restores them.
 export function allowFileSubmodules() {
@@ -17,11 +26,7 @@ export function allowFileSubmodules() {
   process.env.GIT_CONFIG_COUNT = String(count + 1);
   return () => {
     for (const [name, value] of saved) {
-      if (value === undefined) {
-        delete process.env[name];
-      } else {
-        process.env[name] = value;
-      }
+      restoreVariable(name, value);
     }
   };
 }

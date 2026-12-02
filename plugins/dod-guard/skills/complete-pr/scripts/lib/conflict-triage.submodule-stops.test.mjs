@@ -1,6 +1,8 @@
 // biome-ignore-all lint/suspicious/noMisplacedAssertion: the shared restore check runs inside tests
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
+// biome-ignore lint/correctness/noNodejsModules: The restore check looks for a pending merge.
+import { existsSync } from "node:fs";
 // biome-ignore lint/correctness/noNodejsModules: The tests address fixture files.
 import { join } from "node:path";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
@@ -19,6 +21,7 @@ const EDITED_ASSET = /asset\.txt/;
 
 // The checkout is back at the trusted head with no merge and nothing pending.
 function assertRestored(scenario) {
+  assert.equal(existsSync(join(scenario.work, ".git", "MERGE_HEAD")), false);
   assert.equal(sh(scenario.work, ["rev-parse", "HEAD"]), scenario.trustedHead);
   assert.equal(assetsHead(scenario.work), scenario.first);
   assert.equal(sh(scenario.work, ["status", "--porcelain"]), "");

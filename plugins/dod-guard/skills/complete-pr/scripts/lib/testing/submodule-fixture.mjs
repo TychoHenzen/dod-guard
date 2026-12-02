@@ -17,38 +17,13 @@ const IDENTITY = [
 
 const SHA_HEX_DIGITS = 40;
 
-// A commit no repository holds, for a pointer git cannot check out.
-export const MISSING_COMMIT = "1".repeat(SHA_HEX_DIGITS);
-
-export function configure(repo) {
+function configure(repo) {
   for (const [key, value] of IDENTITY) {
     sh(repo, ["config", key, value]);
   }
 }
 
-// The commit a checkout's Assets submodule has checked out.
-export function assetsHead(work) {
-  return sh(join(work, "Assets"), ["rev-parse", "HEAD"]);
-}
-
-// Commits the given files and sets the Assets pointer in the same commit,
-// without touching the submodule's working tree, so the pointer may name a
-// commit the clone lacks.
-export function commitWithAssets(work, files, assets, message) {
-  writeFiles(work, files);
-  const paths = Object.keys(files);
-  if (paths.length > 0) {
-    sh(work, ["add", "-A", "--", ...paths]);
-  }
-  sh(work, ["update-index", "--cacheinfo", `160000,${assets},Assets`]);
-  sh(work, ["commit", "-q", "-m", message]);
-  return sh(work, ["rev-parse", "HEAD"]);
-}
-
-// A submodule repository with two commits, a bare origin, and a clone of it
-// on master whose Assets submodule is initialized at the first commit.
-export function createSubmoduleOrigin(base = {}) {
-  const root = mkdtempSync(join(tmpdir(), "submodule-sync-"));
+function buildSubmoduleOrigin(root, base) {
   const sub = join(root, "sub");
   const origin = join(root, "origin.git");
   const work = join(root, "work");
@@ -64,8 +39,43 @@ export function createSubmoduleOrigin(base = {}) {
   sh(join(work, "Assets"), ["checkout", "-q", first]);
   commit(work, { "README.md": "base\n", ...base }, "base");
   sh(work, ["push", "-q", "origin", "master"]);
+  return { first, origin, second, sub, work };
+}
+
+// A commit no repository holds, for a pointer git cannot check out.
+export const MISSING_COMMIT = "1".repeat(SHA_HEX_DIGITS);
+
+// The commit a checkout's Assets submodule has checked out.
+export function assetsHead(work) {
+  return sh(join(work, "Assets"), ["rev-parse", "HEAD"]);
+}
+
+// Commits the given files and sets the Assets pointer in the same commit,
+// without touching the submodule's working tree, so the pointer may name a
+// commit the clone lacks.
+export function commitWithAssets(work, { assets, files, message }) {
+  writeFiles(work, files);
+  const paths = Object.keys(files);
+  if (paths.length > 0) {
+    sh(work, ["add", "-A", "--", ...paths]);
+  }
+  sh(work, ["update-index", "--cacheinfo", `160000,${assets},Assets`]);
+  sh(work, ["commit", "-q", "-m", message]);
+  return sh(work, ["rev-parse", "HEAD"]);
+}
+
+// A submodule repository with two commits, a bare origin, and a clone of it
+// on master whose Assets submodule is initialized at the first commit. A setup
+// failure removes the temporary root before it rethrows.
+export function createSubmoduleOrigin(base = {}) {
+  const root = mkdtempSync(join(tmpdir(), "submodule-sync-"));
   const cleanup = () => rmSync(root, { force: true, recursive: true });
-  return { cleanup, first, origin, root, second, sub, work };
+  try {
+    return { ...buildSubmoduleOrigin(root, base), cleanup, root };
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
 }
 
 // Clones origin without initializing its submodules. The clone sets autocrlf
@@ -82,7 +92,7 @@ export function cloneOrigin(repos, name) {
 // change there has moved Assets, as the remote merge does.
 export function mergeOnOrigin(repos, branch, assets) {
   const other = cloneOrigin(repos, "other");
-  commitWithAssets(other, { "OTHER.md": "other\n" }, assets, "move Assets");
+  commitWithAssets(other, { assets, files: { "OTHER.md": "other\n" }, message: "move Assets" });
   sh(other, ["merge", "-q", "--no-ff", "--no-edit", `origin/${branch}`]);
   sh(other, ["push", "-q", "origin", "master"]);
 }

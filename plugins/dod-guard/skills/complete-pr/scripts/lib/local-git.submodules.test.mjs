@@ -14,8 +14,8 @@ import { useFileSubmodules } from "./testing/git-file-protocol.mjs";
 import {
   createGitFixture,
   currentBranchEntries,
+  fastForwardEntries,
   result,
-  submoduleUpdateEntry,
   TARGET_BRANCH,
 } from "./testing/local-git-fixture.mjs";
 import { assetsHead, cloneOrigin, createSubmoduleOrigin, mergeOnOrigin } from "./testing/submodule-fixture.mjs";
@@ -81,11 +81,7 @@ test("leaves a submodule the checkout never initialized uninitialized", () => {
 test("still deletes the merged branch and names git's reason when a submodule cannot follow", () => {
   const fixture = createGitFixture([
     ...currentBranchEntries(result(), [result(), result("", 1)]),
-    [["fetch", "--no-tags", "origin", "master"], [result()]],
-    [["merge-base", "--is-ancestor", "master", "origin/master"], [result()]],
-    [["switch", "master"], [result()]],
-    [["merge", "--ff-only", "origin/master"], [result()]],
-    submoduleUpdateEntry(new Error("Unable to checkout in submodule path 'Assets'")),
+    ...fastForwardEntries(new Error("Unable to checkout in submodule path 'Assets'")),
     [["branch", "-d", "--", TARGET_BRANCH], [result()]],
   ]);
 

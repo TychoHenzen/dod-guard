@@ -54,8 +54,28 @@ function submoduleUpdateEntry(response = result()) {
   return [[...SUBMODULE_UPDATE], [response]];
 }
 
+// The commands that move a clean current checkout to the fast-forwarded master,
+// ending with the submodule update and its given response.
+function fastForwardEntries(submoduleResponse = result()) {
+  return [
+    [["fetch", "--no-tags", "origin", "master"], [result()]],
+    [["merge-base", "--is-ancestor", "master", "origin/master"], [result()]],
+    [["switch", "master"], [result()]],
+    [["merge", "--ff-only", "origin/master"], [result()]],
+    submoduleUpdateEntry(submoduleResponse),
+  ];
+}
+
 function hasWorktreeCommand(calls) {
   return calls.some((args) => args.includes("worktree"));
 }
 
-export { createGitFixture, currentBranchEntries, hasWorktreeCommand, result, submoduleUpdateEntry, TARGET_BRANCH };
+export {
+  createGitFixture,
+  currentBranchEntries,
+  fastForwardEntries,
+  hasWorktreeCommand,
+  result,
+  submoduleUpdateEntry,
+  TARGET_BRANCH,
+};
