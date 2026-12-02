@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { classifyChanges } from "../../../../../skills/quality-refactor/scripts/lib/pr-gate-compare.mjs";
-import { classify, finding, modified } from "./pr-gate-test-support.mjs";
+import {
+  classify,
+  finding,
+  hunk,
+  modified,
+  side,
+} from "./pr-gate-test-support.mjs";
+
+const pad = (n) => Array(n).fill("x();");
 
 const complexity = (name, value, line = 1) =>
   finding({
@@ -10,12 +18,14 @@ const complexity = (name, value, line = 1) =>
     message: `${name}() cyclomatic complexity ${value}`,
     line,
     metric: value,
+    symbol: name,
   });
 
 test("a finding present at the merge base is not new, even when its line or measure moved", () => {
   const result = classify(
     [complexity("Load", 14, 42)],
     [complexity("Load", 11, 10)],
+    [modified("a.cs", [hunk(side(5), side(6, ...pad(32)))])],
   );
   assert.equal(result.fresh.length, 0);
   assert.equal(result.existing.length, 1);
@@ -34,7 +44,7 @@ test("a different subject is a different finding: the new one is fresh and the o
   );
 });
 
-test("repeated findings are matched by count: one extra long line is new", () => {
+test("repeated findings pair by line: one extra long line is new", () => {
   const long = (line) => finding({ line });
   const result = classify([long(3), long(9), long(20)], [long(3), long(9)]);
   assert.equal(result.existing.length, 2);
@@ -116,8 +126,8 @@ test("code moved from one changed file to another is not new", () => {
     finding({ file: "small.cs", rule: "stateless-method", message }),
   ];
   const result = classify(head, base, [
-    modified("big.cs"),
-    modified("small.cs"),
+    modified("big.cs", [hunk(side(1, "Helper();"), side(0))]),
+    modified("small.cs", [hunk(side(0), side(1, "Helper();"))]),
   ]);
   assert.equal(result.fresh.length, 0);
   assert.equal(result.moved.length, 1);

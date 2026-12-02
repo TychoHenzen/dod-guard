@@ -11,7 +11,17 @@ export const finding = (overrides = {}) => ({
   ...overrides,
 });
 
-export const modified = (path) => ({ path, basePath: path });
+/** One side of a diff hunk: its start line and the texts of its lines. */
+export const side = (start, ...lines) => ({ start, lines });
+
+/** A diff hunk: the removed (base) side and the added (head) side. */
+export const hunk = (base, head) => ({ base, head });
+
+export const modified = (path, hunks = []) => ({
+  path,
+  basePath: path,
+  hunks,
+});
 
 /** Classify findings for one modified file (a.cs) unless `files` says otherwise. */
 export const classify = (head, base, files = [modified("a.cs")]) =>

@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findingKey } from "#quality-guard-pr-gate-key";
-import { classify, finding, modified } from "./pr-gate-test-support.mjs";
+import {
+  classify,
+  finding,
+  hunk,
+  modified,
+  side,
+} from "./pr-gate-test-support.mjs";
+
+const pad = (n) => Array(n).fill("x();");
 
 const long = (symbol, line, extra = {}) => finding({ symbol, line, ...extra });
 
@@ -29,15 +37,23 @@ test("the same message in a different function is a new finding", () => {
 });
 
 test("a finding that only changes line stays unchanged", () => {
-  const result = classify([long("alpha", 40)], [long("alpha", 10)]);
+  const result = classify(
+    [long("alpha", 40)],
+    [long("alpha", 10)],
+    [modified("a.cs", [hunk(side(5), side(6, ...pad(30)))])],
+  );
   assert.equal(result.existing.length, 1);
   assert.equal(result.fresh.length, 0);
   assert.equal(result.resolved.length, 0);
   assert.equal(result.worsened.length, 0);
 });
 
-test("findings without a symbol pair by rule and message", () => {
-  const result = classify([finding({ line: 5 })], [finding({ line: 50 })]);
+test("findings without a symbol pair through the diff", () => {
+  const result = classify(
+    [finding({ line: 5 })],
+    [finding({ line: 50 })],
+    [modified("a.cs", [hunk(side(1, ...pad(45)), side(0))])],
+  );
   assert.equal(result.existing.length, 1);
   assert.equal(result.fresh.length, 0);
 });
@@ -61,7 +77,10 @@ test("a function moved to another changed file stays moved", () => {
   const result = classify(
     [finding({ file: "b.cs", symbol: "alpha", line: 3 })],
     [finding({ file: "a.cs", symbol: "alpha", line: 9 })],
-    [modified("a.cs"), modified("b.cs")],
+    [
+      modified("a.cs", [hunk(side(9, "alpha();"), side(8))]),
+      modified("b.cs", [hunk(side(2), side(3, "alpha();"))]),
+    ],
   );
   assert.equal(result.fresh.length, 0);
   assert.equal(result.moved.length, 1);
