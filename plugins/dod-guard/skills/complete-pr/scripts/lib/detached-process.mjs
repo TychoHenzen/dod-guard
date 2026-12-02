@@ -3,6 +3,8 @@ import fs from "node:fs";
 // biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import process from "node:process";
 
+const PID_LINE = /^\d+$/;
+
 function readText(filePath) {
   try {
     return fs.readFileSync(filePath, "utf8");
@@ -15,9 +17,14 @@ function printJson(value) {
   process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
 }
 
+// One pid per newline-ended line: the launcher's claim, then the supervisor. The last whole line names
+// the owner; a tail with no newline yet is an append in progress and is skipped.
 function recordedPid(pidFile) {
-  const pid = Number.parseInt(readText(pidFile), 10);
-  if (Number.isInteger(pid) && pid > 0) {
+  const lines = readText(pidFile).split("\n");
+  lines.pop();
+  const last = lines.at(-1) ?? "";
+  const pid = Number.parseInt(last, 10);
+  if (PID_LINE.test(last) && pid > 0) {
     return pid;
   }
   return null;
