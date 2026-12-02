@@ -3,6 +3,7 @@ import { decisionProblem, unbasedConflicts } from "./conflict-triage-decisions.m
 import { findGenerator } from "./conflict-triage-generators.mjs";
 import { TriageStop } from "./conflict-triage-git.mjs";
 import { resolutionSource } from "./conflict-triage-own-merge.mjs";
+import { gitlinkProblems } from "./conflict-triage-submodules.mjs";
 
 const CONFLICT_MARKER = /^(?:<{7}|>{7}|\|{7})(?: |$)|^={7}$/m;
 
@@ -43,7 +44,7 @@ function pathProblems(context, path, decision) {
 
 export function verifyResolution(
   git,
-  { trustedHead, recordedBase, conflicts, bases = [], decisions = [], generators = [] },
+  { trustedHead, recordedBase, conflicts, bases = [], decisions = [], generators = [], gitlinks = {} },
 ) {
   const source = resolutionSource(git, trustedHead, recordedBase);
   const decisionByPath = new Map(decisions.map((decision) => [decision.path, decision]));
@@ -59,6 +60,9 @@ export function verifyResolution(
     ...listConflicts(git).map((conflict) => ({ path: conflict.path, problem: "still unmerged" })),
     ...unstagedPaths(git, source).map((path) => ({ path, problem: "change is not in the resolution" })),
     ...whitespaceProblems(git, context),
+    // After commit the index equals HEAD unless something is pending, which
+    // the check above reports, so the index stands for both sources.
+    ...gitlinkProblems(git, gitlinks),
     ...conflicts.flatMap(({ path }) => pathProblems(context, path, decisionByPath.get(path).decision)),
   ];
   return { ok: problems.length === 0, problems };

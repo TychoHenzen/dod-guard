@@ -6,18 +6,17 @@ import { LocalGit } from "./local-git.mjs";
 import {
   createGitFixture,
   currentBranchEntries,
+  fastForwardEntries,
   hasWorktreeCommand,
   result,
+  submoduleUpdateEntry,
   TARGET_BRANCH,
 } from "./testing/local-git-fixture.mjs";
 
 test("moves a clean current checkout before deleting the merged local branch", () => {
   const fixture = createGitFixture([
     ...currentBranchEntries(result(), [result(), result("", 1)]),
-    [["fetch", "--no-tags", "origin", "master"], [result()]],
-    [["merge-base", "--is-ancestor", "master", "origin/master"], [result()]],
-    [["switch", "master"], [result()]],
-    [["merge", "--ff-only", "origin/master"], [result()]],
+    ...fastForwardEntries(),
     [["branch", "-d", "--", TARGET_BRANCH], [result()]],
   ]);
   const git = new LocalGit(fixture.runner);
@@ -75,6 +74,7 @@ test("restores the feature checkout if fast-forward fails after the switch", () 
     [["switch", "master"], [result()]],
     [["merge", "--ff-only", "origin/master"], [new Error("not a fast-forward")]],
     [["switch", TARGET_BRANCH], [result()]],
+    submoduleUpdateEntry(),
   ]);
   const git = new LocalGit(fixture.runner);
 
