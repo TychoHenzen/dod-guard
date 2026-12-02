@@ -4,7 +4,11 @@
 import { lineAt } from "./offsets.mjs";
 
 // A file-level finding sits on line 1 whatever the file holds.
-const FILE_LEVEL = new Set(["file-length"]);
+export const FILE_LEVEL_RULES = new Set([
+  "file-length",
+  "build-entrypoint",
+  "test-entrypoint",
+]);
 
 function spanOf(starts) {
   return (fn) => ({ name: fn.name, from: fn.line, to: lineAt(starts, fn.end) });
@@ -21,7 +25,7 @@ function innermost(spans, line) {
 }
 
 function symbolFor(violation, spans) {
-  if (FILE_LEVEL.has(violation.rule)) return undefined;
+  if (FILE_LEVEL_RULES.has(violation.rule)) return;
   return innermost(spans, violation.line)?.name;
 }
 

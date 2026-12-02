@@ -2,7 +2,7 @@
 // request must also pay down a few findings that were already in the files it
 // changes.
 
-import { severityRank } from "./pr-gate-compare.mjs";
+import { severityRank } from "./pr-gate-severity.mjs";
 
 const isTopTier = (finding) =>
   severityRank(finding.severity) >= severityRank("medium");

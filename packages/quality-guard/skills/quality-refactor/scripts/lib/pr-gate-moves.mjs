@@ -1,22 +1,31 @@
-import { findingKey, groupBy } from "./pr-gate-key.mjs";
+import { sameIdentity } from "./pr-gate-key.mjs";
 
-// line-length and file-length messages carry only a measure. Without an
-// enclosing function, equal keys say nothing about identity.
-const SUBJECTLESS_RULES = new Set(["line-length", "file-length"]);
-
-const hasIdentity = (finding) =>
-  Boolean(finding.symbol) || !SUBJECTLESS_RULES.has(finding.rule);
-
-// A finding that left one changed file and appeared in another with the
-// same key is moved code, not new debt.
+// A finding that left one changed file and appeared in another with the same
+// identity is moved code, not new debt. Each fixed finding absorbs at most one
+// new one.
 export function absorbMoves(total) {
-  const pool = groupBy(total.resolved, findingKey);
-  // pop() both tests for a leftover fixed finding with this key and uses it.
-  const isMoved = (finding) =>
-    hasIdentity(finding) && pool.get(findingKey(finding))?.pop() !== undefined;
+  // Only a finding on a changed line can have moved; one on an unchanged line
+  // was removed or added in place.
+  const pool = total.resolved.filter((entry) => entry.hunk !== undefined);
+  const taken = new Set();
   const fresh = [];
   const moved = [];
-  for (const finding of total.fresh)
-    (isMoved(finding) ? moved : fresh).push(finding);
-  return { ...total, fresh, moved, resolved: [...pool.values()].flat() };
+  for (const entry of total.fresh) {
+    const source =
+      entry.hunk === undefined
+        ? undefined
+        : pool.find(
+            (pooled) => !taken.has(pooled) && sameIdentity(entry, pooled),
+          );
+    if (source === undefined) {
+      fresh.push(entry.finding);
+      continue;
+    }
+    taken.add(source);
+    moved.push(entry.finding);
+  }
+  const resolved = total.resolved
+    .filter((entry) => !taken.has(entry))
+    .map((entry) => entry.finding);
+  return { ...total, fresh, moved, resolved };
 }

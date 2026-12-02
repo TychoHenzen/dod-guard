@@ -24,6 +24,7 @@ export function push({
   metric,
   suggestion,
   widthSource,
+  span,
 }) {
   if (severity === null) return;
   const fix = suggestion ?? suggestionFor(rule);
@@ -35,6 +36,6 @@ export function push({
     message,
     metric,
     // widthSource stays out of `message`: the PR gate keys on the message.
-    ...definedFields({ suggestion: fix, widthSource }),
+    ...definedFields({ suggestion: fix, widthSource, span }),
   });
 }

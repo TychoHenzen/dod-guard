@@ -11,7 +11,25 @@ export const finding = (overrides = {}) => ({
   ...overrides,
 });
 
-export const modified = (path) => ({ path, basePath: path });
+/** A comment-bloat finding on a block of `n` lines starting at `line`. */
+export const bloat = (file, line, n) => {
+  const advice = "keep the why, cut the rest";
+  const message = `${n}-line comment over 3 line(s) of code - ${advice}`;
+  const rule = "comment-bloat";
+  return finding({ file, line, rule, message, metric: n, span: n });
+};
+
+/** One side of a diff hunk: its start line and the texts of its lines. */
+export const side = (start, ...lines) => ({ start, lines });
+
+/** A diff hunk: the removed (base) side and the added (head) side. */
+export const hunk = (base, head) => ({ base, head });
+
+export const modified = (path, hunks = []) => ({
+  path,
+  basePath: path,
+  hunks,
+});
 
 /** Classify findings for one modified file (a.cs) unless `files` says otherwise. */
 export const classify = (head, base, files = [modified("a.cs")]) =>

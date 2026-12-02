@@ -4,12 +4,29 @@ import { fileURLToPath } from "node:url";
 
 import { loadRepoConfig } from "./exclusion-config.mjs";
 import { exportTree } from "./merge-base-tree.mjs";
+import { parseHunks } from "./pr-gate-hunks.mjs";
 import { parseNameStatus } from "./pr-gate-paths.mjs";
 
 const SCAN = fileURLToPath(new URL("../quality-scan.mjs", import.meta.url));
 
+// A diff with every changed line can pass spawnSync's 1 MB default.
+const MAX_OUTPUT = 512 * 1024 * 1024;
+const RENAMES = ["-M", "--diff-filter=ACDMR"];
+const PATCH = [
+  "--unified=0",
+  "--no-color",
+  "--no-ext-diff",
+  "--no-textconv",
+  "--src-prefix=a/",
+  "--dst-prefix=b/",
+];
+
 function git(args, cwd) {
-  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
+  const result = spawnSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: MAX_OUTPUT,
+  });
   if (result.error || result.status !== 0) {
     throw new Error(
       `git ${args[0]} failed: ${result.error?.message ?? result.stderr.trim()}`,
@@ -21,11 +38,15 @@ function git(args, cwd) {
 export function changedFiles(base, cwd) {
   // Deleted files are included so removing a file that carried findings pays
   // down the cleanup quota.
-  const output = git(
-    ["diff", "--name-status", "-M", "--diff-filter=ACDMR", `${base}...HEAD`],
-    cwd,
-  );
-  return parseNameStatus(output);
+  const range = `${base}...HEAD`;
+  const listed = git(["diff", "--name-status", ...RENAMES, range], cwd);
+  // ASSUMPTION: a file git shows as binary has no hunks, so its lines read
+  // as unchanged.
+  const hunks = parseHunks(git(["diff", ...PATCH, ...RENAMES, range], cwd));
+  return parseNameStatus(listed).map((row) => ({
+    ...row,
+    hunks: hunks.get(row.path) ?? [],
+  }));
 }
 
 function spawnFailure(result) {
@@ -33,8 +54,9 @@ function spawnFailure(result) {
   return result.status === 0 ? undefined : result.stderr.trim();
 }
 
-// settings: the merge base's { excludes, registeredAttributes }, passed as flags
-// because --no-config keeps the scanned tree's own .quality-guard.json out.
+// settings: the merge base's { excludes, registeredAttributes }, passed as
+// flags because --no-config keeps the scanned tree's own
+// .quality-guard.json out.
 export function scanViolations(dir, { excludes, registeredAttributes = [] }) {
   const args = [
     SCAN,
@@ -48,7 +70,7 @@ export function scanViolations(dir, { excludes, registeredAttributes = [] }) {
   const result = spawnSync(process.execPath, args, {
     cwd: dir,
     encoding: "utf8",
-    maxBuffer: 512 * 1024 * 1024,
+    maxBuffer: MAX_OUTPUT,
   });
   const failure = spawnFailure(result);
   if (failure !== undefined) throw new Error(`quality-scan failed: ${failure}`);
