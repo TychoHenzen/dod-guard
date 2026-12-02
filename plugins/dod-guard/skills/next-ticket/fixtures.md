@@ -31,6 +31,20 @@ skill passes the local tip, its date and ahead count, plus the unpushed count
 | Dirty restart | The restore leaves a difference from the default branch. | not applicable | Stop `restart-not-clean` and report. Commit nothing. |
 | Usage error | `--ahead=-1`, or a comments file that is not a JSON array. | exit 2 with the usage line | Report the failure. Do not guess a state. |
 
+## Plan drift
+
+The `plan-drift.mjs` command reads each task's newest accepted plan at `origin/<default>` after the fetch.
+
+| Case | Input | Expected `plan-drift.mjs` output | Expected skill action |
+|---|---|---|---|
+| Moved file | a File line names a file a commit on the default branch moved after the plan was posted | exit 1, remainder `step plan <task> names <path>, which a commit after the plan removed or moved off the default branch` | Stop `step-plan-missing`, name the task, change nothing. |
+| File to be created | a File line names a path no commit removed | exit 0, `verified` | Continue to action 1. |
+| Replaced plan | a newer accepted plan for the stale task names the new path | exit 0 | Continue. |
+| Proxy check lost its files | a proxy scope no longer exists at the ref | exit 1, remainder ends "searched no file" | Stop `step-plan-missing`. |
+| Branch exists | a `codex/<issue>-*` branch exists (Resume or Adopt) | not run | Skip the command. |
+| Behind or dirty checkout | the main checkout is behind `origin/<default>` or has pending changes | the same output as a clean checkout | None. |
+| Usage error | a missing option, an unknown ref, or an author with no plan | exit 2 | Report the message. |
+
 ## Worker identity
 
 | Case | Input | Expected result |

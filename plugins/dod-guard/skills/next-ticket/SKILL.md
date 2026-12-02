@@ -36,7 +36,7 @@ A ready ticket has a change description, implementation notes, checkbox acceptan
 
 Stop before implementation when the issue is incomplete (name the missing section, never invent requirements), a child is duplicated, mis-mapped, or not actionable, or a lens has no owner.
 
-A missing step plan, a plan from an author the step plan rule does not accept, or a plan that leaves a design decision open is stop `step-plan-missing`. Name the task, change nothing, and report to the dispatcher, which runs `dod-guard:refine-backlog-item` on the parent. Never write or complete a step plan.
+A missing step plan, a plan from an author the step plan rule does not accept, or a plan that leaves a design decision open is stop `step-plan-missing`. Name the task, change nothing, and report to the dispatcher, which runs `dod-guard:refine-backlog-item` on the parent. Never write or complete a step plan. A plan that names a file a later commit removed or moved is the same stop; see "Plan drift" in "Prepare and start".
 
 Before the branch exists, save the issue body as read back from GitHub to a UTF-8 file and run:
 
@@ -47,6 +47,8 @@ Pass `--children` as a JSON array of linked functional-slice children (slice id 
 ## Prepare and start
 
 Fetch the remote default branch first. Name the branch `codex/<issue-number>-<slug>`, under 64 characters. The slug is lowercase ASCII from the title (letters, digits, single hyphens, none leading or trailing). Shorten only the slug. Except under "Resume" and "Adopt" below, the branch must not exist locally or on `origin`, and you never create or switch to an existing branch.
+
+Plan drift. On a fresh start, when no `codex/<issue-number>-*` branch exists (so not under "Resume" or "Adopt"), check the step plans against the fetched default before action 1. Save `gh api --paginate --slurp repos/{owner}/{repo}/issues/{issue}/comments` as a UTF-8 file and run `node <plugin-root>/skills/next-ticket/scripts/plan-drift.mjs --comments-file=<comments.json> --author=<login> --root=<checkout> --ref=origin/<default>`, with the login from `gh api user --jq .login`. It reads the git objects of the ref, never the working tree, takes the newest accepted plan of each task, and reports a File line whose file a commit on the default branch removed or moved after the plan was posted, and a proxy check that no longer holds there. A File line for a file the plan creates passes. It prints `{outcome, remainder}` as `handoff-proof.mjs` does. Exit 0 is `verified`. Exit 1 is stop `step-plan-missing`: change nothing, name each task in the remainder, and report the entries verbatim to the dispatcher, which runs `dod-guard:refine-backlog-item` to post a new plan for it. Exit 2 is a usage or git failure to report.
 
 Except under "Resume" below, the issue must currently be `Todo`. Resolve the project item id, numeric project number, live Status field id, and `In Progress` option id. Stop before any mutation if a value is missing or ambiguous. Never hardcode ids from an earlier run. Selecting the ticket authorizes the branch, assignment, and status changes, so ask no further confirmation. In order:
 
