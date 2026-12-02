@@ -44,7 +44,8 @@ test("reads UTF-8 with a byte-order mark", async () => {
 async function importsOf(name) {
   const source = await readFile(path.join(here, name), "utf8");
   assert.doesNotMatch(source, /\bimport\(|\bfetch\(|\brequire\(/, name);
-  return [...source.matchAll(/^import .* from "([^"]+)";$/gm)].map((match) => match[1]);
+  // [^;]* spans lines, so a wrapped import is still read.
+  return [...source.matchAll(/^import [^;]* from "([^"]+)";$/gm)].map((match) => match[1]);
 }
 
 test("reads only local files: no network, process, or GitHub module is imported", async () => {
@@ -66,6 +67,7 @@ test("reads only local files: no network, process, or GitHub module is imported"
     "../../../lib/handoff-limits.mjs",
     "../../../lib/independent-task-remainder.mjs",
     "../../../lib/issue-body-records.mjs",
+    "../../../lib/pbi-format-remainder.mjs",
     "../../../lib/post-push-input.mjs",
     "../../../lib/preflight-checkpoint.mjs",
     "../../../lib/step-plan-proxy.mjs",
