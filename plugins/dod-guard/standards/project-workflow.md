@@ -249,7 +249,7 @@ node <plugin-root>/skills/next-ticket/scripts/handoff-proof.mjs post-push --body
 
 The finalization variant takes the same options with the `finalization`
 subcommand; the complete-pr finalization gate runs it before it readies or
-merges. Both use the exit codes above. The proof binds every lens to
+merges. Both use the exit codes above. Exit 1 has two causes, and the remainder lines tell them apart. A line that says `planned row` (the handoff's rows and the issue body's planned rows disagree, as for a row whose criterion the body no longer has) or `is bound to <head>, expected <head>` (observed at another head) means a stale handoff, cured by rebuilding it. Any other line is a failing, missing or unproven row, lens or context, cured by fixing it. No cause has its own exit code. The proof binds every lens to
 `--head-sha`, so a push needs every row of the Acceptance matrix block re-observed at the new head, the Preflight checkpoint rows rewritten there, and a rerun,
 never an edit of the issue body.
 
