@@ -39,10 +39,9 @@ const movedHere = (head, base) =>
   sameIdentity(head, base);
 
 // Strictest first, so a loose pass never takes what a strict one would claim.
-// An unchanged line keeps its finding, and spotRule covers a changed message
-// there, such as the reordered sites of a duplicate-block. A replaced line
-// pairs inside its own hunk. No pass pairs by rank across the file, which
-// would turn one inserted finding into a shift of every later one.
+// spotRule pairs an unchanged line whose message changed (a duplicate-block's
+// reordered sites). Never pair by rank across the file: one inserted finding
+// would shift every later pair.
 const PASSES = [fileLevel, spotKey, spotRule, hunkKey, movedHere];
 
 // Walks the unpaired base entries and pairs each with the first unpaired head
