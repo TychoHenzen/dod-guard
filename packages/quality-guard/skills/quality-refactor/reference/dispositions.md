@@ -8,7 +8,7 @@ The rule matrix in `rules.md` indexes these dispositions. A retained finding
 must have a source-backed syntax boundary and actionable remediation; where
 that proof is absent, the generic scanner stays quiet.
 
-## Wildcard imports — retain only syntax-proven forms
+## Wildcard imports: retain only syntax-proven forms
 
 **Source:** `smells-and-heuristics/overview.md`, which requires explicit
 dependencies and warns against turning a heuristic into a mechanical rule.
@@ -23,7 +23,7 @@ semantic analysis. A Rust `use path::*` inside a `#[cfg(test)]` region, such as
 rules skip Rust test regions: test modules glob-import their parent by
 convention.
 
-## Else branches — review signal, not blanket ban
+## Else branches: review signal, not blanket ban
 
 **Source:** `functions/polymorphism-and-names.md` and
 `functions/small-and-focused.md`, which favor clear control flow while leaving
@@ -38,7 +38,7 @@ are C/C++/C# preprocessor `#else` and Kotlin `when` arms (`else ->`), because
 they are not if branches. The cross-language fixtures live with the scanner
 tests.
 
-## Stateless methods — syntax-only candidate
+## Stateless methods: syntax-only candidate
 
 **Source:** `classes/srp-and-class-size.md` and
 `emergence/pragmatic-size.md`, which favor cohesive responsibilities without a
@@ -53,7 +53,7 @@ actual type contract before moving it. Bodiless TypeScript signatures
 (interface, type-literal, abstract, overload, and declare members) are not
 methods with a body and are quiet.
 
-## Assumption markers — retired from generic scanning
+## Assumption markers: retired from generic scanning
 
 **Source:** `comments/good-comments.md` and `comments/intent-and-limits.md`,
 which reserve comments for useful intent and context rather than a generic
@@ -66,10 +66,10 @@ quiet rather than a policy finding. Repositories that need assumption
 tracking must define an explicit source, owner, and use contract outside this
 generic rule; no such contract is added here.
 
-## Null-like arguments — not planned for generic analysis
+## Null-like arguments: not planned for generic analysis
 
 **Source:** `clean-code/error-handling/special-cases-and-null.md`, Clean Code
-Chapter 7, printed pages 109–112 (PDF pages 140–143).
+Chapter 7, printed pages 109-112 (PDF pages 140-143).
 
 **Disposition:** Generic Quality Guard remains quiet when a call passes `null`,
 `None`, `nil`, or another null-like value. The syntax alone cannot prove that
