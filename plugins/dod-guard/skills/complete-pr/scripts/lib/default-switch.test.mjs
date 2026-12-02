@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { moveCurrentCheckoutToDefault } from "./default-switch.mjs";
-import { createGitFixture, result, TARGET_BRANCH } from "./testing/local-git-fixture.mjs";
+import { createGitFixture, result, submoduleUpdateEntry, TARGET_BRANCH } from "./testing/local-git-fixture.mjs";
 
 const FETCH = ["fetch", "--no-tags", "origin", "master"];
 const BASE = ["merge-base", "--is-ancestor", "master", "origin/master"];
@@ -39,6 +39,7 @@ test("reports the default checkout when the switch back fails", () => {
     [["switch", "master"], [result()]],
     [["merge", "--ff-only", "origin/master"], [new Error("not a fast-forward")]],
     [["switch", TARGET_BRANCH], [new Error("cannot switch back")]],
+    submoduleUpdateEntry(),
   ]);
 
   const moved = moveCurrentCheckoutToDefault(fixture.runner, TARGET_BRANCH, "master");
@@ -52,9 +53,29 @@ test("returns no branch verdict after a fast-forward", () => {
     [BASE, [result()]],
     [["switch", "master"], [result()]],
     [["merge", "--ff-only", "origin/master"], [result()]],
+    submoduleUpdateEntry(),
   ]);
 
   const moved = moveCurrentCheckoutToDefault(fixture.runner, TARGET_BRANCH, "master");
 
   assert.deepEqual(moved, { branch: null, currentCheckout: "switched_to_default" });
+  assert.deepEqual(fixture.calls.at(-1), ["submodule", "update", "--recursive", "-q"]);
+});
+
+test("names git's reason when a submodule cannot follow the fast-forward", () => {
+  const fixture = createGitFixture([
+    [FETCH, [result()]],
+    [BASE, [result()]],
+    [["switch", "master"], [result()]],
+    [["merge", "--ff-only", "origin/master"], [result()]],
+    submoduleUpdateEntry(new Error("Unable to checkout 'abc' in submodule path 'Assets'")),
+  ]);
+
+  const moved = moveCurrentCheckoutToDefault(fixture.runner, TARGET_BRANCH, "master");
+
+  assert.deepEqual(moved, {
+    branch: null,
+    currentCheckout: "switched_to_default",
+    staleSubmodules: "Unable to checkout 'abc' in submodule path 'Assets'",
+  });
 });

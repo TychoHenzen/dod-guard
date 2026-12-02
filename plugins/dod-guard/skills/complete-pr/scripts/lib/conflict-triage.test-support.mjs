@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noMisplacedAssertion: stopOf asserts inside the tests that call it.
 // Shared git fixtures for the conflict triage tests: a bare origin and a clone
 // whose PBI branch and master both changed the same paths.
 // biome-ignore lint/correctness/noNodejsModules: The shared stop helper asserts with Node's assert.
@@ -75,11 +76,20 @@ export function createScenario({ base, branch, master }) {
   sh(work, ["remote", "add", "origin", origin]);
   commit(work, base, "base");
   sh(work, ["push", "-q", "origin", "master"]);
+  const diverged = divergeScenario(work, branch, () => commit(work, master, "master change"));
+  const cleanup = () => rmSync(root, { force: true, recursive: true });
+  return { ...diverged, cleanup, origin, root, work };
+}
+
+// From master in a clone of origin, commits the PBI branch's change, then
+// master's change through commitMaster, pushes both and ends on the PBI branch.
+// Returns the pull request and triage input that every scenario shares.
+export function divergeScenario(work, branch, commitMaster) {
   sh(work, ["switch", "-q", "-c", BRANCH]);
   const trustedHead = commit(work, branch, "branch change");
   sh(work, ["push", "-q", "origin", BRANCH]);
   sh(work, ["switch", "-q", "master"]);
-  const baseSha = commit(work, master, "master change");
+  const baseSha = commitMaster();
   sh(work, ["push", "-q", "origin", "master"]);
   sh(work, ["switch", "-q", BRANCH]);
   const pullRequest = {
@@ -90,17 +100,8 @@ export function createScenario({ base, branch, master }) {
     headSha: trustedHead,
     state: "OPEN",
   };
-  return {
-    baseSha,
-    cleanup: () => rmSync(root, { force: true, recursive: true }),
-    git: createGitRunner(work),
-    input: { defaultBranch: "master", pullRequest, repository: REPOSITORY, trustedHead },
-    origin,
-    pullRequest,
-    root,
-    trustedHead,
-    work,
-  };
+  const input = { defaultBranch: "master", pullRequest, repository: REPOSITORY, trustedHead };
+  return { baseSha, git: createGitRunner(work), input, pullRequest, trustedHead };
 }
 
 export function textScenario() {

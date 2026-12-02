@@ -5,6 +5,7 @@ import { validateGenerators } from "./conflict-triage-generators.mjs";
 import { TriageStop } from "./conflict-triage-git.mjs";
 import { abortOwnMerge } from "./conflict-triage-own-merge.mjs";
 import { checkPreconditions } from "./conflict-triage-preconditions.mjs";
+import { moveMergedSubmodules, readGitlinks } from "./conflict-triage-submodules.mjs";
 
 // The rules these mechanics enforce live in standards/conflict-triage.md. This
 // module owns only the deterministic git steps, and it fails closed: every
@@ -60,7 +61,7 @@ function classifyStartedMerge(git, { generators, recordedBase, trustedHead }) {
       trustedHead,
     });
   }
-  return { conflicts, recordedBase, trustedHead };
+  return { conflicts, gitlinks: readGitlinks(git), recordedBase, trustedHead };
 }
 
 // beforeMerge runs once every precondition holds and before git merges, so the
@@ -73,6 +74,7 @@ export function startTriage(git, input, { beforeMerge = () => undefined } = {}) 
   beforeMerge({ recordedBase, trustedHead });
   try {
     git(["merge", "--no-ff", "--no-commit", recordedBase], [0, 1]);
+    moveMergedSubmodules(git, { recordedBase, trustedHead });
     return classifyStartedMerge(git, { generators, recordedBase, trustedHead });
   } catch (error) {
     if (!(error instanceof TriageStop)) {
