@@ -8,9 +8,8 @@ const RESTATE_WINDOW = 3;
 const CLOSER_ONLY = /^[\s)\]};,]*$/;
 const PREAMBLE =
   /^\s*(package|import|from|use|using|namespace|module|require|#include|#!)\b/;
-function countLines(text) {
-  return (text.match(/\n/g) ?? []).length + 1;
-}
+const countLines = (text) => (text.match(/\n/g) ?? []).length + 1;
+const blockSpan = (block) => block.end - block.start + 1;
 function extendBlock(last, comment, end) {
   if (last === undefined || comment.line !== last.end + 1) return false;
   last.end = end;
@@ -62,11 +61,12 @@ function checkBloat(ctx, block, unit) {
     severity,
     message,
     metric: lines,
+    span: blockSpan(block),
   });
 }
 
 function checkRestatement(ctx, block) {
-  if (block.end - block.start + 1 > RESTATE_MAX_LINES) return;
+  if (blockSpan(block) > RESTATE_MAX_LINES) return;
   const said = contentWords(block.text);
   if (said.length < 2) return;
   const window = ctx.codeLines
@@ -86,6 +86,7 @@ function checkRestatement(ctx, block) {
     severity,
     message,
     metric: 1,
+    span: blockSpan(block),
   });
 }
 

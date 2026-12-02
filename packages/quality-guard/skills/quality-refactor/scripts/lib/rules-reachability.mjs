@@ -1,22 +1,23 @@
 import { isEntryPath } from "./config.mjs";
 import { lineAt } from "./offsets.mjs";
 import { referenceCounts } from "./rules-reachability-evidence.mjs";
-import { EXPORT_BLOCK, EXPORT_PATTERNS } from "./rules-reachability-exports.mjs";
+import {
+  EXPORT_BLOCK,
+  EXPORT_PATTERNS,
+} from "./rules-reachability-exports.mjs";
 import { registeredMatcher } from "./rules-reachability-registered.mjs";
 import { suggestionFor } from "./rule-suggestions.mjs";
-function namesFromBlock(code) {
+function namesInList(match) {
   const names = [];
-  EXPORT_BLOCK.lastIndex = 0;
-  let match = EXPORT_BLOCK.exec(code);
-  while (match !== null) {
-    for (const part of match[1].split(",")) {
-      const alias = part
-        .trim()
-        .split(/\s+as\s+/)
-        .pop();
-      if (alias && /^[A-Za-z_$][\w$]*$/.test(alias)) names.push(alias);
-    }
-    match = EXPORT_BLOCK.exec(code);
+  let at = match.index + match[0].indexOf("{") + 1;
+  for (const part of match[1].split(",")) {
+    const alias = part
+      .trim()
+      .split(/\s+as\s+/)
+      .pop();
+    if (alias && /^[A-Za-z_$][\w$]*$/.test(alias))
+      names.push({ name: alias, at: at + part.lastIndexOf(alias) });
+    at += part.length + 1;
   }
   return names;
 }
@@ -43,9 +44,13 @@ function directExports(file, scan, isRegistered) {
   }
   return found;
 }
+// A finding sits on the line that writes the name, so the pull-request gate
+// sees a swapped name as a changed line.
 function addReexports(found, scan) {
-  for (const name of namesFromBlock(scan.code)) {
-    if (!found.has(name)) found.set(name, { line: 1, offset: -1 });
+  const listed = matchesFor(EXPORT_BLOCK, scan.code).flatMap(namesInList);
+  for (const { name, at } of listed) {
+    if (!found.has(name))
+      found.set(name, { line: lineAt(scan.starts, at), offset: -1 });
   }
   return found;
 }

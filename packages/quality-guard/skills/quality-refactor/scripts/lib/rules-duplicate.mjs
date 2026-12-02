@@ -77,6 +77,7 @@ function emitGroup({ hits, config, reported, out }) {
       message: `${DUPLICATE_WINDOW}-line block duplicated at ${where}`,
       metric: hits.length,
       suggestion: suggestionFor("duplicate-block"),
+      span: DUPLICATE_WINDOW,
     });
   }
 }
