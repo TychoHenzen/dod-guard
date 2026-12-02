@@ -1,54 +1,21 @@
 // Pairs one changed file's findings at HEAD with the same file's findings at
 // the merge base, through the diff between the two.
 
-import { FILE_LEVEL_RULES } from "./finding-symbol.mjs";
 import { placeBase, placeHead } from "./pr-gate-anchor.mjs";
-import { findingKey, sameIdentity } from "./pr-gate-key.mjs";
+import { largestFirst, PASSES } from "./pr-gate-passes.mjs";
 
 const byLine = (left, right) => left.finding.line - right.finding.line;
 
 const placedBy = (place, hunks) => (finding) => ({
   finding,
-  ...place(hunks, finding.line),
+  ...place(hunks, finding.line, finding.span),
 });
 
-const sameKey = (head, base) =>
-  findingKey(head.finding) === findingKey(base.finding);
-
-const sameSpot = (head, base) =>
-  base.line !== undefined && head.line === base.line;
-
-const sameHunk = (head, base) =>
-  head.hunk !== undefined && head.hunk === base.hunk;
-
-const fileLevel = (head, base) =>
-  FILE_LEVEL_RULES.has(base.finding.rule) && sameKey(head, base);
-
-const spotKey = (head, base) => sameSpot(head, base) && sameKey(head, base);
-
-const spotRule = (head, base) =>
-  sameSpot(head, base) &&
-  head.finding.rule === base.finding.rule &&
-  (head.finding.symbol ?? "") === (base.finding.symbol ?? "");
-
-const hunkKey = (head, base) => sameHunk(head, base) && sameKey(head, base);
-
-const movedHere = (head, base) =>
-  head.hunk !== undefined &&
-  base.hunk !== undefined &&
-  sameIdentity(head, base);
-
-// Strictest first, so a loose pass never takes what a strict one would claim.
-// spotRule pairs an unchanged line whose message changed (a duplicate-block's
-// reordered sites). Never pair by rank across the file: one inserted finding
-// would shift every later pair.
-const PASSES = [fileLevel, spotKey, spotRule, hunkKey, movedHere];
-
-// Walks the unpaired base entries and pairs each with the first unpaired head
-// entry that fits.
-function matchPass(state, fits) {
+// Walks the unpaired base entries in `order` and pairs each with the first
+// unpaired head entry, largest first, that fits.
+function matchPass(state, { fits, order = largestFirst }) {
   const open = (entry) => !state.paired.has(entry);
-  for (const base of state.base.filter(open)) {
+  for (const base of state.base.filter(open).sort(order)) {
     const head = state.head.find((entry) => open(entry) && fits(entry, base));
     if (head === undefined) continue;
     state.paired.add(head);
@@ -65,16 +32,17 @@ function matchPass(state, fits) {
  */
 export function pairFile({ head, base, hunks }) {
   const state = {
-    head: head.map(placedBy(placeHead, hunks)).sort(byLine),
-    base: base.map(placedBy(placeBase, hunks)).sort(byLine),
+    head: head.map(placedBy(placeHead, hunks)).sort(largestFirst),
+    base: base.map(placedBy(placeBase, hunks)),
     paired: new Set(),
     pairs: [],
   };
-  for (const fits of PASSES) matchPass(state, fits);
-  const open = (entry) => !state.paired.has(entry);
+  for (const pass of PASSES) matchPass(state, pass);
+  const unpaired = (entries) =>
+    entries.filter((entry) => !state.paired.has(entry)).sort(byLine);
   return {
     pairs: state.pairs,
-    fresh: state.head.filter(open),
-    resolved: state.base.filter(open),
+    fresh: unpaired(state.head),
+    resolved: unpaired(state.base),
   };
 }

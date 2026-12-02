@@ -167,9 +167,11 @@ test("a file-length finding in another file is not absorbed as a move of a delet
   };
   const base = [finding({ ...measure, file: "gone.cs" })];
   const head = [finding({ ...measure, file: "new.cs" })];
+  // Both files change line 1 with one text, so only the file-level guard keeps
+  // the finding new.
   const result = classify(head, base, [
-    modified("gone.cs"),
-    modified("new.cs"),
+    modified("gone.cs", [hunk(side(1, "using X;"), side(0))]),
+    modified("new.cs", [hunk(side(0), side(1, "using X;"))]),
   ]);
   assert.equal(result.fresh.length, 1);
   assert.equal(result.moved.length, 0);

@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { findingKey } from "#quality-guard-pr-gate-key";
-import { classify, finding, hunk, side } from "./pr-gate-test-support.mjs";
+import {
+  bloat,
+  classify,
+  finding,
+  hunk,
+  side,
+} from "./pr-gate-test-support.mjs";
 
 const at = (list) => list.map((f) => `${f.file}:${f.line}`);
 const nums = (list) => list.map((f) => f.line).sort((a, b) => a - b);
@@ -34,12 +40,6 @@ test("a block cut above long lines leaves the lines below paired", () => {
   assert.deepEqual(result.fresh, []);
   assert.deepEqual(result.worsened, []);
 });
-
-const bloat = (file, line, n) => {
-  const advice = "keep the why, cut the rest";
-  const message = `${n}-line comment over 3 line(s) of code - ${advice}`;
-  return finding({ file, line, rule: "comment-bloat", message, metric: n });
-};
 
 test("a comment cut in place is not a move into a new file", () => {
   const cut = hunk(side(11, ...lines("/// x", 8)), side(11, "/// y", "/// z"));

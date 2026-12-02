@@ -12,15 +12,25 @@ export function findingKey(violation) {
   return `${violation.rule}|${violation.symbol ?? ""}|${subject}`;
 }
 
+// A file-level finding stays with its file, and a block that runs past its
+// hunk (`below`) did not leave as a whole.
+const rooted = (placed) =>
+  FILE_LEVEL_RULES.has(placed.finding.rule) || placed.below !== undefined;
+
+function mayMatch(left, right) {
+  if (findingKey(left.finding) !== findingKey(right.finding)) return false;
+  return !(rooted(left) || rooted(right));
+}
+
 /**
  * Whether two placed findings (`{ finding, hunk, text }`) are one finding
- * that moved. A file-level finding never moves. Inside a function the symbol
- * vouches for it; outside one only the text of the changed line does.
+ * that moved. Inside a function the symbol vouches for it, except for a block
+ * (`span`), whose message does not say which block it is. Otherwise only the
+ * changed text does.
  */
 export function sameIdentity(left, right) {
-  if (findingKey(left.finding) !== findingKey(right.finding)) return false;
-  if (FILE_LEVEL_RULES.has(left.finding.rule)) return false;
-  if (left.finding.symbol) return true;
+  if (!mayMatch(left, right)) return false;
+  if (left.finding.symbol && !left.finding.span) return true;
   return left.text !== "" && left.text === right.text;
 }
 

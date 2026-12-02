@@ -1,5 +1,5 @@
 // Command-line flags of the pull-request gate.
-import { severityRank } from "./pr-gate-compare.mjs";
+import { severityRank } from "./pr-gate-severity.mjs";
 
 export function isSeverity(value) {
   try {

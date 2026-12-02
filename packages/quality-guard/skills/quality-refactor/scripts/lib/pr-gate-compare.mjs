@@ -10,24 +10,7 @@ import { groupBy } from "./pr-gate-key.mjs";
 import { absorbMoves } from "./pr-gate-moves.mjs";
 import { pairFile } from "./pr-gate-pair.mjs";
 import { renameInMessages } from "./pr-gate-rename.mjs";
-
-const SEVERITY_RANK = Object.freeze({ low: 1, medium: 2, high: 3 });
-
-export function severityRank(severity) {
-  const rank = SEVERITY_RANK[severity];
-  if (rank === undefined)
-    throw new Error(`unknown quality severity: ${severity}`);
-  return rank;
-}
-
-function isWorse(head, base) {
-  if (severityRank(head.severity) > severityRank(base.severity)) return true;
-  return (
-    Number.isFinite(head.metric) &&
-    Number.isFinite(base.metric) &&
-    head.metric > base.metric
-  );
-}
+import { isWorse } from "./pr-gate-severity.mjs";
 
 const groupAt = (groups, key) => groups.get(key) ?? [];
 

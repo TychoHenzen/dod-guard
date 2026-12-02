@@ -4,7 +4,11 @@
 import { lineAt } from "./offsets.mjs";
 
 // A file-level finding sits on line 1 whatever the file holds.
-export const FILE_LEVEL_RULES = new Set(["file-length"]);
+export const FILE_LEVEL_RULES = new Set([
+  "file-length",
+  "build-entrypoint",
+  "test-entrypoint",
+]);
 
 function spanOf(starts) {
   return (fn) => ({ name: fn.name, from: fn.line, to: lineAt(starts, fn.end) });

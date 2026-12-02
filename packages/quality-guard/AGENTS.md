@@ -113,12 +113,16 @@ already applies to rules the repository turned on as errors.
   would turn the check of such a repository red.
 - The pull-request gate pairs merge-base and HEAD findings through
   `git diff --unified=0` (`lib/pr-gate-hunks.mjs`, `lib/pr-gate-pair.mjs`). A
-  finding on a line git left unchanged pairs only with the finding at that
-  line's new position; findings on lines a hunk replaced pair inside that
-  hunk; the rest are new or removed. Only findings on changed lines can be
-  moved code, and one outside every function moves only when its line text is
-  unchanged. Never pair findings by their order in the file: one line cut
-  near the top shifts every later pair.
+  finding on a line git left unchanged pairs with the finding at that line's
+  new position; findings on lines a hunk replaced pair inside that hunk,
+  equal text first and then by measure; the rest are new or removed. A
+  comment or duplicate block carries its length (`span`), so cutting or
+  adding its first line still pairs it. Only findings on changed lines can be
+  moved code. A block moves only whole and with equal text, any other finding
+  outside every function only when its line text is unchanged, and a
+  file-level finding never. Never pair findings by their order in the file:
+  one line cut near the top shifts every later pair. A rule must report a
+  line the diff can place, or join `FILE_LEVEL_RULES`.
 - Per-file scans cannot decide `duplicate-block`, `dead-export` or
   `test-only-export`. Those need whole-project reachability, so a per-file run
   would call every export dead. `FILE_RULES` in
