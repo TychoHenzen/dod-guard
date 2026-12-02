@@ -171,7 +171,8 @@ ordinary path. Every refined PBI carries all seven, so it takes the structured
 path however small it is. Neither path bypasses stops for
 material ambiguity, credentials, destructive or authority-bound actions,
 unrelated work, provider or head mismatch, or missing high-risk evidence.
-OpenSpec references remain historical only.
+OpenSpec's tooling remains historical only. Refined PBIs use its requirement and
+scenario wording, kept in the issue, as `standards/pbi-format.md` sets out.
 
 GitHub-backed skills share the request policy in
 [`standards/github-request-discipline.md`](standards/github-request-discipline.md).
