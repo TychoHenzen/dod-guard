@@ -1,4 +1,6 @@
+// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
+// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { joinPlannedRows, readHandoffMatrix } from "./handoff-matrix.mjs";
 import { compact, compactRow, fullRow, HEAD, handoff, planned } from "./harness/handoff-matrix.test-support.mjs";
@@ -46,4 +48,35 @@ test("reports each row the join cannot pair, and passes the older shape through"
   ]);
   const older = readHandoffMatrix(handoff(JSON.stringify([fullRow])));
   assert.deepEqual(joinPlannedRows(older, []), { rows: [fullRow], problems: [] });
+});
+
+const observed = (id, contract) => ({ id, contract, status: "pass", observed: "seen", headSha: HEAD });
+const read = (...rows) => ({ rows, headSha: HEAD, compact: true });
+const ids = (rows) => rows.map((row) => row.id);
+
+test("names the criterion of a row whose planned row the body dropped, and leaves the row out", () => {
+  const joined = joinPlannedRows(read(observed("R1", "AC-1"), observed("R6", "AC-6")), [planned]);
+  assert.deepEqual(joined.problems, [
+    "acceptance matrix row R6 is for criterion AC-6, which is absent from the issue body, so it matches no planned row",
+  ]);
+  assert.deepEqual(ids(joined.rows), ["R1"]);
+});
+
+test("keeps the id wording for a row whose criterion the body plans under another id", () => {
+  const joined = joinPlannedRows(read(observed("R1", "AC-1"), observed("R7", "AC-1")), [planned]);
+  assert.deepEqual(joined.problems, ["acceptance matrix row R7 matches no planned row in the issue body"]);
+  assert.deepEqual(ids(joined.rows), ["R1"]);
+});
+
+// One line for each of the three handoff rows, and one for the planned row R2 that has none.
+const DISAGREEING_LINES = 4;
+
+test("every line about a handoff that disagrees with the issue body says planned row", () => {
+  const rows = [observed("R6", "AC-6"), observed("R7", "AC-1"), observed("R1", "AC-9")];
+  const { problems } = joinPlannedRows(read(...rows), [planned, { ...planned, id: "R2", contract: "AC-2" }]);
+  assert.equal(problems.length, DISAGREEING_LINES);
+  assert.ok(
+    problems.every((line) => line.includes("planned row")),
+    problems.join("\n"),
+  );
 });
