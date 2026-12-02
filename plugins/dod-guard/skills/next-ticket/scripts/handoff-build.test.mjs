@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { test } from "node:test";
-import { ACCEPTANCE_MATRIX_FIELDS } from "../../../lib/acceptance-matrix.mjs";
 import { joinPlannedRows, readHandoffMatrix } from "../../../lib/handoff-matrix.mjs";
 import { parseIssueBodyRecords } from "../../../lib/issue-body-records.mjs";
+import { ACCEPTANCE_MATRIX_FIELDS } from "../../../lib/matrix-row-normalize.mjs";
 import { checkpointSection, readPreflightCheckpoint } from "../../../lib/preflight-checkpoint.mjs";
 import { runCli } from "./handoff-build.mjs";
 import { build, evidenceFor, TASK_IDS } from "./testing/handoff-build-harness.mjs";

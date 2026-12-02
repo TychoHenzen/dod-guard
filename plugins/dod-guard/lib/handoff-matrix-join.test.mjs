@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { joinPlannedRows, readHandoffMatrix } from "./handoff-matrix.mjs";
+import { compact, compactRow, fullRow, HEAD, handoff, planned } from "./harness/handoff-matrix.test-support.mjs";
+
+test("joins each compact row to its planned row by id, in the older key order", () => {
+  const joined = joinPlannedRows(readHandoffMatrix(compact([compactRow])), [planned]);
+  assert.deepEqual(joined.problems, []);
+  assert.deepEqual(Object.keys(joined.rows[0]), [
+    "id",
+    "contract",
+    "path",
+    "proof",
+    "expected",
+    "observed",
+    "status",
+    "evidence",
+    "headSha",
+  ]);
+  assert.deepEqual(joined.rows[0], {
+    id: "R1",
+    contract: "AC-1",
+    path: "success-line",
+    proof: "proof-ac1",
+    expected: "an OK line",
+    observed: "the OK line printed",
+    status: "pass",
+    evidence: "ev-ac1",
+    headSha: HEAD,
+  });
+});
+
+test("reports each row the join cannot pair, and passes the older shape through", () => {
+  const rows = [
+    compactRow,
+    { ...compactRow },
+    { ...compactRow, id: "R9" },
+    { ...compactRow, id: "R2", contract: "AC-9" },
+  ];
+  const plannedRows = [planned, { ...planned, id: "R2", contract: "AC-2" }, { ...planned, id: "R3" }];
+  assert.deepEqual(joinPlannedRows(readHandoffMatrix(compact(rows)), plannedRows).problems, [
+    "acceptance matrix row R1 appears more than once",
+    "acceptance matrix row R9 matches no planned row in the issue body",
+    'acceptance matrix row R2 names contract "AC-9", but its planned row names AC-2',
+    "planned row R3 has no acceptance matrix row",
+  ]);
+  const older = readHandoffMatrix(handoff(JSON.stringify([fullRow])));
+  assert.deepEqual(joinPlannedRows(older, []), { rows: [fullRow], problems: [] });
+});

@@ -14,7 +14,10 @@
     "#quality-guard-strip": "./skills/quality-refactor/scripts/lib/strip.mjs",
     "#quality-guard-formatter-width": "./skills/quality-refactor/scripts/lib/formatter-width.mjs",
     "#quality-guard-rules-project": "./skills/quality-refactor/scripts/lib/rules-project.mjs",
-    "#quality-guard-scan-run": "./skills/quality-refactor/scripts/quality-scan-run.mjs"
+    "#quality-guard-scan-run": "./skills/quality-refactor/scripts/quality-scan-run.mjs",
+    "#quality-guard-finding-symbol": "./skills/quality-refactor/scripts/lib/finding-symbol.mjs",
+    "#quality-guard-pr-gate-args": "./skills/quality-refactor/scripts/lib/pr-gate-args.mjs",
+    "#quality-guard-pr-gate-key": "./skills/quality-refactor/scripts/lib/pr-gate-key.mjs"
   },
   "main": "dist/bundle.js",
   "bin": {

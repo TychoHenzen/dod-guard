@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ACCEPTANCE_MATRIX_PATHS, validateAcceptanceMatrix } from "./acceptance-matrix.mjs";
+import { validateAcceptanceMatrix } from "./acceptance-matrix.mjs";
 import { joinPlannedRows, readHandoffMatrix } from "./handoff-matrix.mjs";
+import { ACCEPTANCE_MATRIX_PATHS } from "./matrix-path-coverage.mjs";
 
 const HEAD_SHA = "abc1234";
 const ISSUE = 1055;

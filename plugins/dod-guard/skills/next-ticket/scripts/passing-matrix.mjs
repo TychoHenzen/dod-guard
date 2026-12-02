@@ -1,4 +1,4 @@
-import { ACCEPTANCE_MATRIX_PATHS } from "../../../lib/acceptance-matrix.mjs";
+import { ACCEPTANCE_MATRIX_PATHS } from "../../../lib/matrix-path-coverage.mjs";
 
 // One passing observed row per required path plus quality, bound to headSha.
 // The proof scenarios and the convergence tests build the same rows from here.
