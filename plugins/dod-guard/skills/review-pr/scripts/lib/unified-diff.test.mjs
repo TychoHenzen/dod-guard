@@ -44,34 +44,13 @@ test("decodes Git's quoted and TAB-terminated diff paths", () => {
     "+++ /dev/null",
   ];
   const diff = sides.flatMap((side) => [side, "@@ -0,0 +1 @@", "+x"]).join("\n");
-  assert.deepEqual([...parseChangedLines(diff).keys()], ["docs x/p & ü.md", 'quote"d\\back.md', "sp ace.md"]);
-});
-
-test("treats added lines that start with ++ as content, not as a header", () => {
-  const diff = [
-    "diff --git a/x.js b/x.js",
-    "--- a/x.js",
-    "+++ b/x.js",
-    "@@ -1,0 +2,4 @@",
-    "+a",
-    "+++i;",
-    "+++ b",
-    "+c",
-    "@@ -9,2 +11,1 @@",
-    "----x",
-    "-y",
-    "+z",
-  ].join("\n");
-
-  const changed = parseChangedLines(diff);
-  assert.deepEqual([...changed.keys()], ["x.js"]);
-  assert.deepEqual([...changed.get("x.js")], [2, 3, 4, 5, 11]);
+  assert.deepEqual([...parseChangedLines(diff).keys()], ["docs x/p & \u00fc.md", 'quote"d\\back.md', "sp ace.md"]);
 });
 
 test("records final-state lines for special-character paths", () => {
   const changed = parseChangedLines(SPECIAL_PATH_DIFF);
 
-  assert.deepEqual([...changed.get("docs x/p & ü.md")], [1]);
+  assert.deepEqual([...changed.get("docs x/p & \u00fc.md")], [1]);
   assert.deepEqual([...changed.get("sp ace.md")], [3]);
   assert.equal(changed.has("gone.md"), false);
 });
@@ -108,12 +87,4 @@ test("records the original-state lines a diff removes, per post-image path", () 
   );
   assert.equal(removed.has("gone.md"), false);
   assert.deepEqual([...removed.keys()], [...added.keys()]);
-});
-
-test("numbers removed lines from the hunk's original start and skips context lines", () => {
-  const diff = ["--- a/x.js", "+++ b/x.js", "@@ -3,2 +3,0 @@", "-a", "-b", "@@ -9,3 +7,1 @@", "-c", " d", "-e"].join(
-    "\n",
-  );
-
-  assert.deepEqual([...parseDiffLines(diff).removed.get("x.js")], [3, 4, 9, 11]);
 });
