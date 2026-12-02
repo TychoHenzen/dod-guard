@@ -6,7 +6,8 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
-// Fixed identity, no signing and no line-ending conversion, so the machine's git config cannot change a result.
+// Fixed identity, no signing and no line-ending conversion, and commitAt forces its add past ignore rules, so the
+// machine's git config cannot change a result.
 const SETTINGS = ["user.name=t", "user.email=t@example.com", "commit.gpgsign=false", "core.autocrlf=false"];
 const CONFIG = SETTINGS.flatMap((setting) => ["-c", setting]);
 
@@ -32,14 +33,19 @@ function applyFile(root, file, text) {
   fs.writeFileSync(target, text);
 }
 
+// Commits what the index holds, without staging the folder first.
+function commitIndex(root, date) {
+  // biome-ignore lint/style/useNamingConvention: git defines these environment variable names.
+  git(root, ["commit", "-q", "--allow-empty", "-m", "c"], { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
+  return git(root, ["rev-parse", "HEAD"]);
+}
+
 function commitAt(root, date, files) {
   for (const [file, text] of Object.entries(files)) {
     applyFile(root, file, text);
   }
-  git(root, ["add", "-A"]);
-  // biome-ignore lint/style/useNamingConvention: git defines these environment variable names.
-  git(root, ["commit", "-q", "--allow-empty", "-m", "c"], { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
-  return git(root, ["rev-parse", "HEAD"]);
+  git(root, ["add", "-A", "-f"]);
+  return commitIndex(root, date);
 }
 
 async function withDatedRepo(use) {
@@ -52,4 +58,4 @@ async function withDatedRepo(use) {
   }
 }
 
-export { commitAt, git, withDatedRepo };
+export { commitAt, commitIndex, git, withDatedRepo };

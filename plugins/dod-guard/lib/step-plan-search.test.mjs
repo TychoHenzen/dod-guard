@@ -4,18 +4,11 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { PROXY_FILES } from "./harness/proxy-results.mjs";
 import { searchPlans, searchPlansIn } from "./step-plan-search.mjs";
 
-const FILES = {
-  "lib/a.mjs": "alpha\n",
-  "lib/b.mjs": "beta alpha\n",
-  "other/d.mjs": "alpha\n",
-  "node_modules/x/c.mjs": "alpha\n",
-  "dist/bundle.js": "alpha\n",
-  ".git/HEAD": "alpha\n",
-  ".quality/report.json": "alpha\n",
-  "coverage/lcov.info": "alpha\n",
-};
+// A checkout also holds git's own folder, which no commit does.
+const FILES = { ...PROXY_FILES, ".git/HEAD": "alpha\n" };
 
 async function withCheckout(use) {
   const root = await mkdtemp(path.join(tmpdir(), "step-plan-search-"));

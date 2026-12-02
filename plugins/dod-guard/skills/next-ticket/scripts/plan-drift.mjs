@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// Checks each task's newest accepted step plan against a ref, before next-ticket creates the branch.
+// Checks the newest accepted step plan of each task the issue lists against a ref, before next-ticket creates the
+// branch.
 //
-// Usage: node plan-drift.mjs --comments-file=<comments.json> --author=<login> --root=<dir> --ref=<ref>
+// Usage: node plan-drift.mjs --body-file=<issue-body.md> --comments-file=<comments.json> --author=<login>
+//          --root=<dir> --ref=<ref>
 //
 // stdout is one JSON line {outcome, remainder}, as handoff-proof.mjs prints. Exit status: 0 verified,
 // 1 actionable remainder, 2 usage error or failed git call.
@@ -11,16 +13,26 @@ import path from "node:path";
 import process from "node:process";
 // biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import { fileURLToPath } from "node:url";
+import { markdownSection } from "../../../lib/acceptance-criteria.mjs";
 import { parseArgs } from "../../../lib/args.mjs";
-import { acceptedPlans, latest, taskOf } from "../../../lib/step-plan-comments.mjs";
+import { jsonRecord, subsections } from "../../../lib/record-readers.mjs";
+import { acceptedPlans, headedBody, latest, taskOf } from "../../../lib/step-plan-comments.mjs";
 import { GitError, gitTree, lostSince } from "../../../lib/step-plan-git.mjs";
 import { parseStepPlans } from "../../../lib/step-plan-parse.mjs";
 import { driftRemainder } from "../../../lib/step-plan-proxy.mjs";
 import { searchPlansIn } from "../../../lib/step-plan-search.mjs";
-import { readCommentsFile, UsageError } from "./handoff-proof-cli.mjs";
+import { readCommentsFile, readText, UsageError } from "./handoff-proof-cli.mjs";
 
-const OPTIONS = Object.freeze({ "comments-file": "comments.json", author: "login", root: "dir", ref: "ref" });
+const OPTIONS = Object.freeze({
+  "body-file": "issue-body.md",
+  "comments-file": "comments.json",
+  author: "login",
+  root: "dir",
+  ref: "ref",
+});
 const EXIT_CODES = Object.freeze({ verified: 0, "actionable remainder": 1 });
+// A PBI with no task list has one task (standards/project-workflow.md).
+const SINGLE_TASK = Object.freeze(["task-1"]);
 
 // An option given without a value parses as "true" or "". A ref that starts with "-" would reach git as a flag.
 function requireValues(options) {
@@ -47,35 +59,57 @@ function optionsOf(argv) {
   return options;
 }
 
-function newestPlans(comments, login) {
-  const tasks = Map.groupBy(acceptedPlans(comments, login), taskOf);
-  if (tasks.size === 0) {
-    throw new UsageError(`no accepted step plan comment by ${login} in --comments-file`);
+function taskIds(entries) {
+  const ids = entries.map((entry) => entry?.id);
+  if (!ids.every((id) => typeof id === "string" && id !== "")) {
+    throw new UsageError("--body-file: task-list record has an entry with no id");
   }
-  return [...tasks.values()].map(latest);
+  if (ids.length === 0) {
+    return SINGLE_TASK;
+  }
+  return ids;
 }
 
-// The parsed plan with the files the ref lost since the comment was posted, or null for a comment with no heading.
+// The task ids of the body's task-list record.
+function listedTasks(body) {
+  const notes = markdownSection(body, "Implementation notes");
+  if (subsections(notes, "task-list").length === 0) {
+    return SINGLE_TASK;
+  }
+  const errors = [];
+  const entries = jsonRecord(notes, "task-list", errors);
+  if (entries === null) {
+    throw new UsageError(`--body-file: ${errors.join("; ")}`);
+  }
+  return taskIds(entries);
+}
+
+// Each listed task with its newest accepted plan comment, undefined when it has none. A plan for a task the issue
+// no longer lists is not read.
+function newestPlans(comments, login, tasks) {
+  const posted = Map.groupBy(acceptedPlans(comments, login), taskOf);
+  return tasks.map((task) => ({ task, comment: latest(posted.get(task) ?? []) }));
+}
+
+// The parsed plan with the files the ref lost since the comment was posted.
 function planOf(comment, { root, ref }) {
   if (Number.isNaN(Date.parse(comment.created_at))) {
     throw new UsageError(`step plan comment ${comment.id} has no valid created_at`);
   }
-  const [plan] = parseStepPlans(comment.body);
-  if (plan === undefined) {
-    return null;
-  }
+  const [plan] = parseStepPlans(headedBody(comment));
   return { ...plan, lost: lostSince({ root, ref, since: comment.created_at, files: plan.files }) };
 }
 
-const noHeading = (comment) => `step plan comment ${comment.id} has no '## Step plan: <task-id>' heading`;
+const noPlan = (task) => `step plan ${task} has no accepted comment headed '## Step plan: ${task}'`;
 
 function evaluate(argv) {
   const options = optionsOf(argv);
-  const comments = newestPlans(readCommentsFile(options["comments-file"]), options.author);
-  const plans = comments.map((comment) => planOf(comment, options));
-  const unreadable = comments.filter((_comment, index) => plans[index] === null).map(noHeading);
-  const searched = searchPlansIn(plans.filter(Boolean), gitTree(options.root, options.ref));
-  const remainder = [...unreadable, ...driftRemainder(searched)];
+  const tasks = listedTasks(readText(options["body-file"], "body-file"));
+  const newest = newestPlans(readCommentsFile(options["comments-file"]), options.author, tasks);
+  const unplanned = newest.filter(({ comment }) => comment === undefined).map(({ task }) => noPlan(task));
+  const plans = newest.flatMap(({ comment }) => comment ?? []).map((comment) => planOf(comment, options));
+  const searched = searchPlansIn(plans, gitTree(options.root, options.ref));
+  const remainder = [...unplanned, ...driftRemainder(searched)];
   let outcome = "verified";
   if (remainder.length > 0) {
     outcome = "actionable remainder";

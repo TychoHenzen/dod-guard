@@ -33,7 +33,7 @@ skill passes the local tip, its date and ahead count, plus the unpushed count
 
 ## Plan drift
 
-The `plan-drift.mjs` command reads each task's newest accepted plan at `origin/<default>` after the fetch.
+The `plan-drift.mjs` command checks the newest accepted plan of each task in the issue body's `task-list` record at `origin/<default>` after the fetch.
 
 | Case | Input | Expected `plan-drift.mjs` output | Expected skill action |
 |---|---|---|---|
@@ -43,7 +43,11 @@ The `plan-drift.mjs` command reads each task's newest accepted plan at `origin/<
 | Proxy check lost its files | a proxy scope no longer exists at the ref | exit 1, remainder ends "searched no file" | Stop `step-plan-missing`. |
 | Branch exists | a `codex/<issue>-*` branch exists (Resume or Adopt) | not run | Skip the command. |
 | Behind or dirty checkout | the main checkout is behind `origin/<default>` or has pending changes | the same output as a clean checkout | None. |
-| Usage error | a missing option, an unknown ref, or an author with no plan | exit 2 | Report the message. |
+| Dropped task | a stale accepted plan for a task the `task-list` record no longer holds | exit 0 | Continue. |
+| Listed task without a plan | a listed task with no accepted comment, or only one headed with extra words such as `## Step plan: task-1 (v2)` | exit 1, remainder `step plan <task> has no accepted comment headed '## Step plan: <task>'` | Stop `step-plan-missing`. |
+| Submodule | a proxy scope covers a submodule | the submodule's files at the recorded commit are searched | None. |
+| Submodule commit absent | the checkout does not hold a submodule's recorded commit | exit 1, remainder holds "was not searched: commit" | Initialize or fetch the submodule and rerun once. |
+| Usage error | a missing option, an unknown ref, or an unreadable `task-list` record | exit 2 | Report the message. |
 
 ## Worker identity
 

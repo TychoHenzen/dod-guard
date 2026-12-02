@@ -1,21 +1,12 @@
 // biome-ignore-all lint/correctness/noNodejsModules: node:test is the harness and the fixture repository lives on disk
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import it from "node:test";
-import { commitAt, git, withDatedRepo } from "./harness/dated-repo.mjs";
+import { commitAt, commitIndex, git, withDatedRepo } from "./harness/dated-repo.mjs";
+import { PROXY_FILES as FILES, overCheckout, overRef } from "./harness/proxy-results.mjs";
 import { gitTree, lostSince } from "./step-plan-git.mjs";
-import { searchPlans, searchPlansIn } from "./step-plan-search.mjs";
 
-const FILES = {
-  "lib/a.mjs": "alpha\n",
-  "lib/b.mjs": "beta alpha\n",
-  "other/d.mjs": "alpha\n",
-  "node_modules/x/c.mjs": "alpha\n",
-  "dist/bundle.js": "alpha\n",
-  ".quality/report.json": "alpha\n",
-  "coverage/lcov.info": "alpha\n",
-};
 const D1 = "2026-01-01T00:00:00Z";
 const D2 = "2026-01-02T00:00:00Z";
 const D3 = "2026-01-03T00:00:00Z";
@@ -36,13 +27,6 @@ const commitMoves = (root) => {
   commitAt(root, D5, { "doomed/C.mjs": null });
 };
 const lostFromMain = (root, since, files) => lostSince({ root, ref: "main", since, files });
-
-const resultOf = (search, scope) => {
-  const plan = { task: "T1", files: [], errors: [], proxies: [{ pattern: "alpha", scope }] };
-  return search([plan])[0].proxies[0].result;
-};
-const overRef = (root, scope) => resultOf((plans) => searchPlansIn(plans, gitTree(root, "main")), scope);
-const overCheckout = (root, scope) => resultOf((plans) => searchPlans(plans, root), scope);
 
 it("reads the same files as the checkout for every scope kind", () =>
   withDatedRepo((root) => {
@@ -81,11 +65,20 @@ it("reports a scope outside the repository and a symlink entry", () =>
     // Written straight into the index, because Windows may refuse to create a real symlink.
     const sha = git(root, ["hash-object", "-w", "lib/a.mjs"]);
     git(root, ["update-index", "--add", "--cacheinfo", `120000,${sha},lib/link`]);
-    git(root, ["commit", "-q", "-m", "link"], datedAt(D2));
+    commitIndex(root, D2);
     const linked = overRef(root, "lib");
 
     assert.equal(linked.searched, 2);
     assert.deepEqual(linked.problems, ["lib/link is a symlink and was not searched"]);
+  }));
+
+it("commits every fixture file, whatever an ignore rule names", () =>
+  withDatedRepo((root) => {
+    mkdirSync(path.join(root, ".git/info"), { recursive: true });
+    writeFileSync(path.join(root, ".git/info/exclude"), "node_modules/\ndist/\n.quality/\ncoverage/\n");
+    commitAt(root, D1, FILES);
+
+    assert.equal(git(root, ["ls-files"]).split("\n").length, Object.keys(FILES).length);
   }));
 
 it("names the ref in the error for an unknown ref", () =>

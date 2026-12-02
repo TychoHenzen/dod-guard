@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { acceptedPlans, latest, taskOf } from "./step-plan-comments.mjs";
+import { acceptedPlans, headedBody, latest, taskOf } from "./step-plan-comments.mjs";
+import { parseStepPlans } from "./step-plan-parse.mjs";
 
 const plan = (id, task, when, extra = {}) => ({
   id,
@@ -37,4 +38,22 @@ test("reads the task id and picks the newest plan by creation time", () => {
   ];
   assert.equal(latest(plans).id, 2);
   assert.equal(latest([]), undefined);
+});
+
+test("accepts only a heading the plan parser reads, so a comment's task id is the parsed one", () => {
+  const headed = (id, heading) => ({ id, body: `${heading}\n\nFile: a.mjs\n`, user: { login: "me" } });
+  const comments = [
+    headed(1, "## Step plan: task-1"),
+    headed(2, "## Step plan: task-1 (revised)"),
+    headed(3, "## Step plan:task-1"),
+    headed(4, "\n  ## Step plan: task-2  "),
+    headed(5, "## Step plan:"),
+  ];
+  const accepted = acceptedPlans(comments, "me");
+
+  assert.deepEqual(accepted.map(taskOf), ["task-1", "task-2"]);
+  assert.deepEqual(
+    accepted.map((comment) => parseStepPlans(headedBody(comment))[0].task),
+    ["task-1", "task-2"],
+  );
 });
