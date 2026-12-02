@@ -111,6 +111,14 @@ already applies to rules the repository turned on as errors.
   and `git checkout-index --prefix`, so the gate also runs in a repository
   that forbids worktrees and never touches the caller's index. A worktree call
   would turn the check of such a repository red.
+- The pull-request gate pairs merge-base and HEAD findings through
+  `git diff --unified=0` (`lib/pr-gate-hunks.mjs`, `lib/pr-gate-pair.mjs`). A
+  finding on a line git left unchanged pairs only with the finding at that
+  line's new position; findings on lines a hunk replaced pair inside that
+  hunk; the rest are new or removed. Only findings on changed lines can be
+  moved code, and one outside every function moves only when its line text is
+  unchanged. Never pair findings by their order in the file: one line cut
+  near the top shifts every later pair.
 - Per-file scans cannot decide `duplicate-block`, `dead-export` or
   `test-only-export`. Those need whole-project reachability, so a per-file run
   would call every export dead. `FILE_RULES` in
