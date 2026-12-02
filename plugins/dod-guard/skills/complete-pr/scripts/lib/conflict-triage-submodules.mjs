@@ -9,6 +9,16 @@ import { SUBMODULE_UPDATE } from "./submodule-sync.mjs";
 
 const GITLINK_MODE = "160000";
 
+// Returns git's reason when a submodule could not move, or null when all did.
+function submoduleUpdateFailure(git) {
+  try {
+    git([...SUBMODULE_UPDATE]);
+    return null;
+  } catch (error) {
+    return error.message;
+  }
+}
+
 // The commit the index records for each submodule path, as {path: sha}. A
 // conflicted submodule has no stage-0 entry, and start stops on it anyway.
 export function readGitlinks(git) {
@@ -27,18 +37,19 @@ export function readGitlinks(git) {
 // a whole-tree add records it over the base's pointer, so the run stops and
 // aborts its merge instead of carrying on.
 export function moveMergedSubmodules(git, { recordedBase, trustedHead }) {
-  try {
-    git([...SUBMODULE_UPDATE]);
-  } catch (error) {
-    throw new TriageStop("submodule_update_failed", "Git could not move a submodule to the commit the merge records.", {
-      decisionNeeded:
-        "Make each submodule's recorded commit reachable and clear any edits inside the submodule, then run /complete-pr again.",
-      error: error.message,
-      merge: abortOwnMerge(git, recordedBase),
-      recordedBase,
-      trustedHead,
-    });
+  const failure = submoduleUpdateFailure(git);
+  if (failure === null) {
+    return;
   }
+  throw new TriageStop("submodule_update_failed", "Git could not move a submodule to the commit the merge records.", {
+    decisionNeeded:
+      "Make each submodule's recorded commit reachable and clear any edits inside the submodule, " +
+      "then run /complete-pr again.",
+    error: failure,
+    merge: abortOwnMerge(git, recordedBase),
+    recordedBase,
+    trustedHead,
+  });
 }
 
 // No triage decision covers a submodule: a conflicted one stops the run as

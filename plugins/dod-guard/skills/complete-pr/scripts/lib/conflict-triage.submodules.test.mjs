@@ -31,7 +31,7 @@ test("start moves the submodule with the merge, so a whole-tree add keeps the ba
   try {
     const started = startTriage(scenario.git, scenario.input);
     assert.deepEqual(started.conflicts, [{ class: "source", code: "UU", path: "src/value.txt" }]);
-    assert.deepEqual(started.gitlinks, { Assets: scenario.second });
+    assert.deepEqual(Object.entries(started.gitlinks), [["Assets", scenario.second]]);
     assert.equal(assetsHead(scenario.work), scenario.second);
     assert.equal(sh(scenario.work, ["diff", "--name-only", "--", "Assets"]), "");
 

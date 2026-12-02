@@ -1,6 +1,6 @@
 // Git refuses to clone a submodule from a local path unless protocol.file is
 // allowed, so the real-submodule tests allow it for their own process only.
-// biome-ignore-all lint/style/noProcessEnv: git reads protocol.file.allow from the test process environment, which the helper restores.
+// biome-ignore-all lint/style/noProcessEnv: git reads this setting from the environment, which the helper restores.
 // biome-ignore lint/correctness/noNodejsModules: The helper sets git's environment for the test process.
 import process from "node:process";
 // biome-ignore lint/correctness/noNodejsModules: The helper registers test hooks.
