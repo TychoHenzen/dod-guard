@@ -33,7 +33,8 @@ test("start moves the submodule with the merge, so a whole-tree add keeps the ba
     assert.deepEqual(started.conflicts, [{ class: "source", code: "UU", path: "src/value.txt" }]);
     assert.deepEqual(Object.entries(started.gitlinks), [["Assets", scenario.second]]);
     assert.equal(assetsHead(scenario.work), scenario.second);
-    assert.equal(sh(scenario.work, ["diff", "--name-only", "--", "Assets"]), "");
+    // Only the merge shows: the staged pointer and the conflict, with no unstaged submodule change.
+    assert.equal(sh(scenario.work, ["status", "--porcelain"]), "M  Assets\nUU src/value.txt");
 
     const state = resolveWithAddAll(scenario, started);
     assert.deepEqual(verifyResolution(scenario.git, state), { ok: true, problems: [] });
