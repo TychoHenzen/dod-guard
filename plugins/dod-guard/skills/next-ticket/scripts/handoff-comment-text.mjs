@@ -1,4 +1,4 @@
-// Text of the implementation handoff comment for handoff-comment.mjs: one line per task and the
+// Text of the implementation handoff comment for handoff-comment-render.mjs: one line per task and the
 // acceptance matrix block with its remainder line. Each task line names its task by id and each row
 // names its planned row and criterion by id; the issue body above the comment holds the rest (the
 // task's slice and evidence ids, the row's path, proof, expected and evidence ids), and the commit
