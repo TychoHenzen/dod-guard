@@ -2,9 +2,9 @@
 // { body, handoff, headSha, children, plans } and returns { outcome, remainder }.
 // Only refinement reads plans, the step plans' proxy checks run over the checkout.
 // finalization requires the handoff's ## Preflight checkpoint and fails on any
-// required context that is not present or skipped at the head; post-push checks
-// the rows only when the record exists. For both, lib/post-push-input.mjs joins
-// the handoff's matrix rows to the body's planned rows by id.
+// required context that is not present or skipped at the head, and
+// post-push never reads the record. For both, lib/post-push-input.mjs joins the
+// handoff's matrix rows to the body's planned rows by id.
 import { godotWindowRemainder } from "../../../lib/godot-window-rows.mjs";
 import { bodyLimitProblems, HANDOFF_LIMITS, lineProblem } from "../../../lib/handoff-limits.mjs";
 import { independentTaskRemainder } from "../../../lib/independent-task-remainder.mjs";
@@ -40,11 +40,11 @@ function refinementProof({ body, children, plans = [], godot = false }) {
   ]);
 }
 
-// The record is written after the draft PR, so post-push passes a handoff with no
-// record and checks only the rows of a record that exists. Finalization requires it.
-function checkpointProblems({ handoff, headSha, required }) {
+// finalization alone checks the record. The record is written after the draft PR
+// exists, or carried over by a rebuild, so post-push could read rows of an old head.
+function checkpointProblems({ handoff, headSha }) {
   const read = readPreflightCheckpoint(handoff);
-  if (read.absent) return required ? ["handoff has no ## Preflight checkpoint section"] : [];
+  if (read.absent) return ["handoff has no ## Preflight checkpoint section"];
   if (read.error) return [read.error];
   const { section } = checkpointSection(handoff);
   const size = lineProblem("the ## Preflight checkpoint section", section, HANDOFF_LIMITS.checkpoint);
@@ -57,17 +57,12 @@ function postPushProof(request) {
     return assembled.failure;
   }
   const convergence = evaluateConvergence(assembled.input);
-  return outcomeOf([
-    ...assembled.parsed.remainder,
-    ...assembled.joinRemainder,
-    ...convergence.remainder,
-    ...checkpointProblems({ handoff: request.handoff, headSha: request.headSha, required: false }),
-  ]);
+  return outcomeOf([...assembled.parsed.remainder, ...assembled.joinRemainder, ...convergence.remainder]);
 }
 
 // finalization is the same proof as post-push minus the planned matrix, plus the
-// gate's own head check; it is the dry run complete-pr runs before the helper
-// readies or merges.
+// gate's own head check and the ## Preflight checkpoint; it is the dry run
+// complete-pr runs before the helper readies or merges.
 function finalizationProof(request) {
   const assembled = postPushInput(request);
   if (assembled.failure) {
@@ -75,7 +70,7 @@ function finalizationProof(request) {
   }
   const result = evaluateStructuredFinalization(assembled.input);
   const remainder = [...assembled.parsed.remainder, ...assembled.joinRemainder, ...result.remainder];
-  remainder.push(...checkpointProblems({ handoff: request.handoff, headSha: request.headSha, required: true }));
+  remainder.push(...checkpointProblems({ handoff: request.handoff, headSha: request.headSha }));
   if (result.outcome !== "verified" && remainder.length === 0) {
     remainder.push(`finalization gate reported ${result.outcome}`);
   }
