@@ -41,7 +41,7 @@ test("post-push accepts a handoff with no checkpoint", async () => {
   assert.equal((await gate("post-push")).status, 0);
 });
 
-test("post-push passes the handoff Update mode sees after a push, and finalization still stops on its old-head rows", async () => {
+test("post-push passes Update mode's post-push handoff; finalization still stops on old-head rows", async () => {
   const handoff = withCheckpoint(buildHandoff(ROWS_904), checkpointRows(UNPUSHED_HEAD, "failed"));
   assert.deepEqual(await gate("post-push", { handoff, checkpoint: null }), {
     status: 0,
