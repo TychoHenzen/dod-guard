@@ -15,10 +15,13 @@ const RIGHT_ARROW = 0x21_92;
 const BOM = 0xfe_ff;
 const GRINNING_FACE = 0x1_f6_00;
 const E_ACUTE = 0xe9;
+const MIDDLE_DOT = 0xb7;
 const DASH = String.fromCodePoint(EM_DASH);
 const TWO_OFFENDERS_ON_LINES_2_AND_3 = /in\.js:2:\d+ U\+2014[\s\S]*in\.js:3:\d+ U\+2014/;
 const CANNOT_PARSE_MESSAGE = /^in\.js: cannot parse/;
 const RAW_OUTPUT_MESSAGE = /bundle\.js:\d+:\d+ U\+2014/;
+// git ls-files lists nothing for "packages/*/skills"; the trailing /* matches every file below it.
+const SKILL_TREES = ["packages/*/skills/*", "plugins/*/skills/*"];
 
 // -z keeps git from C-quoting a path with non-ASCII, a quote, or a backslash;
 // a quoted path makes readFileSync throw ENOENT before any row is reported.
@@ -202,4 +205,29 @@ test("a tracked package bundle with an em-dash is reported with its path, line, 
 test("every tracked package bundle is ASCII", () => {
   const rows = scanTracked(ROOT, "packages/*/dist/bundle.js");
   assert.deepEqual(rows, [], `non-ASCII in package bundles:\n${rows.join("\n")}`);
+});
+
+test("a tracked file deep in a package or plugin skill tree is reported", () => {
+  const repo = mkdtempSync(join(tmpdir(), "ascii-skills-tracked-"));
+  try {
+    const files = ["packages/demo/skills/s/reference/r.md", "plugins/demo/skills/s/scripts/lib/t.test.mjs"];
+    for (const file of files) {
+      mkdirSync(join(repo, dirname(file)), { recursive: true });
+      writeFileSync(join(repo, file), `ok\na ${String.fromCodePoint(MIDDLE_DOT)} b\n`);
+    }
+    execFileSync("git", ["init", "-q"], { cwd: repo, stdio: "pipe" });
+    execFileSync("git", ["add", "."], { cwd: repo, stdio: "pipe" });
+    const rows = SKILL_TREES.flatMap((tree) => scanTracked(repo, tree));
+    assert.deepEqual(
+      rows,
+      files.map((file) => `${file}:2 U+00B7`),
+    );
+  } finally {
+    rmSync(repo, { recursive: true, force: true, maxRetries: 3 });
+  }
+});
+
+test("every tracked package and plugin skill file is ASCII", () => {
+  const rows = SKILL_TREES.flatMap((tree) => scanTracked(ROOT, tree));
+  assert.deepEqual(rows, [], `non-ASCII in skill files:\n${rows.join("\n")}`);
 });
