@@ -15,7 +15,7 @@ const REQUIRED_LENS_PATHS = Object.freeze({
 
 // A lens row must name its required path exactly, ignoring case, as the
 // finalization gate did on master. The matrix coverage check in
-// acceptance-matrix.mjs also accepts substrings and aliases, so a row such as
+// matrix-path-coverage.mjs also accepts substrings and aliases, so a row such as
 // "Recovery after restart" covers the matrix's recovery path but not the
 // reliability lens's. Planned and observed mode apply the same two rules, so
 // refinement and finalization still agree.

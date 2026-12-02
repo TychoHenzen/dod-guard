@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ACCEPTANCE_MATRIX_PATHS } from "../../../lib/acceptance-matrix.mjs";
+import { ACCEPTANCE_MATRIX_PATHS } from "../../../lib/matrix-path-coverage.mjs";
 import { reviewLenses as buildReviewLenses, recordsWithRequiredKeys } from "./convergence-builders.mjs";
 import { acceptanceMatrix } from "./passing-matrix.mjs";
 import { PASSING_SECTION_LINE } from "./structured-workflow-fixtures.mjs";

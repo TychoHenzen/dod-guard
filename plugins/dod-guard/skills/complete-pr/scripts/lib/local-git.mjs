@@ -1,17 +1,5 @@
-// biome-ignore lint/correctness/noNodejsModules: This adapter invokes the local Git CLI from Node.
-import { spawnSync } from "node:child_process";
-
-function runGit(args, acceptedExitCodes = [0]) {
-  const result = spawnSync("git", args, { encoding: "utf8", windowsHide: true });
-  if (result.error) {
-    throw result.error;
-  }
-  if (!acceptedExitCodes.includes(result.status)) {
-    const detail = result.stderr.trim() || result.stdout.trim() || `git exited with ${result.status}`;
-    throw new Error(detail);
-  }
-  return result;
-}
+import { moveCurrentCheckoutToDefault } from "./default-switch.mjs";
+import { runGit, tryGit } from "./git-runner.mjs";
 
 export class LocalGit {
   #commandRunner;
@@ -24,44 +12,13 @@ export class LocalGit {
     return this.#commandRunner(args, acceptedExitCodes);
   }
 
-  #tryRun(args) {
-    try {
-      this.#run(args);
-      return null;
-    } catch (error) {
-      return error.message;
-    }
-  }
-
   #currentCheckoutIsDirty() {
     const root = this.#run(["rev-parse", "--show-toplevel"]).stdout.trim();
     return this.#run(["-C", root, "status", "--porcelain"]).stdout.trim().length > 0;
   }
 
-  #moveCurrentCheckoutToDefault(branchName, defaultBranch) {
-    if (this.#tryRun(["fetch", "--no-tags", "origin", defaultBranch])) {
-      return { branch: "switch_refused", currentCheckout: "unchanged" };
-    }
-    const fastForward = this.#run(["merge-base", "--is-ancestor", defaultBranch, `origin/${defaultBranch}`], [0, 1]);
-    if (fastForward.status !== 0) {
-      return { branch: "switch_refused", currentCheckout: "unchanged" };
-    }
-    if (this.#tryRun(["switch", defaultBranch])) {
-      return { branch: "switch_refused", currentCheckout: "unchanged" };
-    }
-    if (!this.#tryRun(["merge", "--ff-only", `origin/${defaultBranch}`])) {
-      return { branch: null, currentCheckout: "switched_to_default" };
-    }
-    const restoreFailure = this.#tryRun(["switch", branchName]);
-    let currentCheckout = "unchanged";
-    if (restoreFailure) {
-      currentCheckout = "switched_to_default";
-    }
-    return { branch: "switch_refused", currentCheckout };
-  }
-
   #deleteBranch(branchName) {
-    const failure = this.#tryRun(["branch", "-d", "--", branchName]);
+    const failure = tryGit(this.#commandRunner, ["branch", "-d", "--", branchName]);
     if (this.hasLocalBranch(branchName)) {
       return "delete_refused";
     }
@@ -98,7 +55,7 @@ export class LocalGit {
     if (dryRun) {
       return { branch: "would_delete", currentCheckout: "would_switch_to_default" };
     }
-    const moved = this.#moveCurrentCheckoutToDefault(branchName, defaultBranch);
+    const moved = moveCurrentCheckoutToDefault(this.#commandRunner, branchName, defaultBranch);
     if (moved.branch) {
       return moved;
     }
