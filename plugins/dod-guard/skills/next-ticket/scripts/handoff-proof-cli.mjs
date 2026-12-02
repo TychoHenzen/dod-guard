@@ -14,7 +14,7 @@ const POST_PUSH = {
   required: [BODY, ["handoff-file", "path"], ["head-sha", "sha"]],
 };
 const SUBCOMMANDS = Object.freeze({
-  refinement: { allowed: new Set(["body-file", "children", "pbi-format", "plans", "root"]), required: [BODY] },
+  refinement: { allowed: new Set(["body-file", "children", "plans", "root"]), required: [BODY] },
   "post-push": POST_PUSH,
   finalization: POST_PUSH,
 });
@@ -34,13 +34,6 @@ function requireOptions(options, required) {
       throw new UsageError(`--${name}=<${placeholder}> is required`);
     }
   }
-}
-
-// A bare switch parses as "true"; a written value is refused.
-function switchOption(options, name) {
-  if (options[name] === undefined) return false;
-  if (options[name] === "true") return true;
-  throw new UsageError(`--${name} takes no value`);
 }
 
 function optionsFrom(argv) {
@@ -100,4 +93,4 @@ function isGodotCheckout(root) {
   return root !== undefined && existsSync(`${root}/project.godot`);
 }
 
-export { isGodotCheckout, optionsFrom, readChildren, readText, switchOption, UsageError };
+export { isGodotCheckout, optionsFrom, readChildren, readText, UsageError };
