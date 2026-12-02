@@ -1,9 +1,10 @@
+// biome-ignore-all lint/correctness/noNodejsModules: node:test is the harness and the fixture checkout lives on disk
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { searchPlans } from "./step-plan-search.mjs";
+import { searchPlans, searchPlansIn } from "./step-plan-search.mjs";
 
 const FILES = {
   "lib/a.mjs": "alpha\n",
@@ -19,10 +20,12 @@ const FILES = {
 async function withCheckout(use) {
   const root = await mkdtemp(path.join(tmpdir(), "step-plan-search-"));
   try {
-    for (const [name, text] of Object.entries(FILES)) {
-      await mkdir(path.dirname(path.join(root, name)), { recursive: true });
-      await writeFile(path.join(root, name), text);
-    }
+    await Promise.all(
+      Object.entries(FILES).map(async ([name, text]) => {
+        await mkdir(path.dirname(path.join(root, name)), { recursive: true });
+        await writeFile(path.join(root, name), text);
+      }),
+    );
     return await use(root);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -58,3 +61,27 @@ test("searches a single file scope and reports zero files for a missing scope", 
     assert.deepEqual(resultOf(root, "beta", "lib/b.mjs"), { searched: 1, hits: ["lib/b.mjs"], problems: [] });
     assert.deepEqual(resultOf(root, "alpha", "missing"), { searched: 0, hits: [], problems: [] });
   }));
+
+test("searchPlansIn reads through the tree it is given and reports a file the tree cannot read", () => {
+  const files = { "x/a.txt": "alpha\n", "x/b.txt": "alpha\n", "x/c.txt": "beta\n" };
+  const tree = {
+    filesUnder: (scope) => ({
+      scope,
+      files: Object.keys(files),
+      problems: ["x/d.txt is a symlink and was not searched"],
+    }),
+    read: (file) => {
+      if (file === "x/b.txt") {
+        throw Object.assign(new Error("denied"), { code: "EACCES" });
+      }
+      return files[file];
+    },
+  };
+  const plan = { task: "T1", files: [], errors: [], proxies: [{ pattern: "alpha", scope: "x" }] };
+
+  assert.deepEqual(searchPlansIn([plan], tree)[0].proxies[0].result, {
+    searched: 3,
+    hits: ["x/a.txt"],
+    problems: ["x/d.txt is a symlink and was not searched", "cannot read x/b.txt: EACCES"],
+  });
+});
