@@ -37,8 +37,10 @@ check at the exact pushed head. After the merge, the merge helper run with
 - The GitHub issue holds the outcome, requirements, decisions, plan, tasks,
   acceptance criteria, and verification. Project Status records lifecycle.
   Branch history and the pull request hold implementation and review evidence.
-- OpenSpec material is historical reference only. It is not an active runtime,
-  dependency, or source of truth.
+- OpenSpec's tooling and its archived material are historical reference only.
+  They are not an active runtime, dependency, or source of truth. Refined PBIs
+  use OpenSpec's requirement and scenario wording, kept in the issue, as
+  `standards/pbi-format.md` sets out.
 - PBI #59 owns forgiving defaults, dirty-worktree handling, stale-test policy,
   and functional-style guidance. This map composes with those rules instead of
   replacing or duplicating them.
@@ -174,7 +176,7 @@ The rows are one fenced `json` array under that heading, with fields `context`, 
 For a structured PBI, keep these records in the issue's `## Implementation
 notes`. The exact prose can vary, but the names and meaning stay stable:
 
-- `requirements`: observable user stories, constraints, and non-goals. Each requirement is a bullet that opens with an id token (`R-1`, `R-2`, and so on). Each `## Acceptance criteria` checkbox cites, after its `AC-n` id, the ids it proves, as in `- [ ] AC-1 (R-1, R-2) ...`. The refinement proof reports a requirement that no criterion cites, a cited id that is not a requirement, and a repeated id. Ids match as whole tokens, so `R-1` never matches `R-10`. The post-push and finalization proofs do not apply this check.
+- `requirements`: observable user stories, constraints, and non-goals. Each requirement is a bullet that opens with an id token (`R-1`, `R-2`, and so on) and states what the system SHALL or MUST do, as `standards/pbi-format.md` sets out. Each `## Acceptance criteria` checkbox cites, after its `AC-n` id, the ids it proves, as in `- [ ] AC-1 (R-1, R-2) Name: WHEN <condition> THEN <outcome>`. The refinement proof reports a requirement that no criterion cites, a cited id that is not a requirement, and a repeated id. Ids match as whole tokens, so `R-1` never matches `R-10`. The post-push and finalization proofs do not apply this check.
 - `clarifications`: resolved decisions and their evidence. Keep
   `unresolved-decision` entries when a decision is not safe to invent.
 - `implementation-plan`: affected owners, approach, and verification approach.
@@ -214,7 +216,7 @@ planned matrix, including the lens-row rules that complete-pr's finalization
 gate applies after the merge:
 
 ```text
-node <plugin-root>/skills/next-ticket/scripts/handoff-proof.mjs refinement --body-file=<path> [--children=<path>] [--plans=<path> --root=<dir>]
+node <plugin-root>/skills/next-ticket/scripts/handoff-proof.mjs refinement --body-file=<path> [--children=<path>] [--plans=<path> --root=<dir>] [--pbi-format]
 ```
 
 It exits 0 on `verified`, 1 on an actionable remainder, and 2 on a usage or
@@ -234,6 +236,8 @@ never blocks a pushed branch, and no body edit is needed after the push. A new
 rule of this kind has to run in the refinement proof only.
 
 With `--plans` the same command also reads the step plan comments saved to that file and runs each plan's proxy checks over the checkout at `--root`. `--plans` and `--root` go together, and only `refinement` accepts them. A proxy hit that no `File:` line of its plan names, a proxy check that searched no file, a plan with no `File:` line, and a task id that appears twice are reported as an actionable remainder. `refine-backlog-item` passes both; `next-ticket` plans nothing and passes neither. When `--root` holds a `project.godot`, the same command also reports a planned-matrix row that is not `inapplicable` and whose `proof` or `expected` text asks for a window, screenshot, movie capture, or manual run, because a Godot project's rows must be checkable headless.
+
+With `--pbi-format` the same command also checks the body against `standards/pbi-format.md`. It reports each requirement that states no SHALL or MUST, and each acceptance checkbox that is not one named `WHEN <condition> THEN <outcome>` scenario, as an actionable remainder. The switch takes no value, and only `refinement` accepts it. `refine-backlog-item` passes it; `next-ticket` does not, so a PBI refined before that standard still verifies there.
 
 Post-push proof: after the implementation handoff is pushed, run the post-push
 variant against the saved issue body and the saved handoff comment, at the

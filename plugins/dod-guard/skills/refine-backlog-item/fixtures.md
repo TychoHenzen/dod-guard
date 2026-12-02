@@ -120,6 +120,8 @@ The emergency case deliberately has tiny effort: urgency must not inflate size.
 | Convention and blockers | A step adds a protected resolver member, and a closed blocker replaced an interface the plan names. | The plan states field or property and the naming rule, and every target is checked against the blocker's merged code, not its issue text. |
 | Godot headless rows | The checkout holds a project.godot, and a draft row says the owner confirms in a window that the shelf looks right. | The row is rewritten as a headless state assertion, or the judgement becomes an owner note in Implementation notes. |
 | Godot window lint | The same checkout, and a planned-matrix row reads "windowed screenshot of the shelf". | `handoff-proof.mjs refinement --plans --root` exits 1 and names the row. A headless row passes, and the same row in a checkout without project.godot is not judged. |
+| PBI format wording | A requirement reads "R-1 Hand limit: The game rejects an eighth card", and a checkbox reads "AC-1 (R-1) The eighth card is refused". | `handoff-proof.mjs refinement --pbi-format` exits 1 and lists `R-1 requirement states no SHALL or MUST` and `AC-1 acceptance criterion is not written as Name: WHEN <condition> THEN <outcome>`. The requirement is rewritten with SHALL, the checkbox as one named WHEN/THEN scenario, and the rerun verifies. |
+| Legacy PBI | A PBI refined before `standards/pbi-format.md` existed is in Todo, and next-ticket picks it. | next-ticket's proof, run without `--pbi-format`, verifies it unchanged. Refining it again runs the proof with `--pbi-format` and rewrites its requirements and checkboxes in the standard's form. |
 
 ## Live GitHub exercise
 

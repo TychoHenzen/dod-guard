@@ -223,8 +223,9 @@ before it merges.
 The structured path does not create a parallel local plan. It preserves stops
 for material ambiguity, credentials, destructive or authority-bound actions,
 unrelated work, provider or head mismatch, and missing high-risk evidence.
-OpenSpec is historical reference material only. It is not an active runtime or
-dependency.
+OpenSpec's tooling is historical reference material only. It is not an active
+runtime or dependency. Refined PBIs use its requirement and scenario wording,
+kept in the issue, as `standards/pbi-format.md` sets out.
 
 All GitHub-backed commands follow the shared request policy in
 [`standards/github-request-discipline.md`](standards/github-request-discipline.md).

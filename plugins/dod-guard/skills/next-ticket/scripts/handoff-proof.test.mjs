@@ -60,6 +60,45 @@ test("rejects a refinement body with a requirement no criterion cites", async ()
   });
 });
 
+test("checks the PBI format only when refinement is given --pbi-format", () => {
+  assert.deepEqual(run("refinement", `--body-file=${BODY_904}`), {
+    status: 0,
+    json: { outcome: "verified", remainder: [] },
+  });
+  assert.deepEqual(run("refinement", `--body-file=${BODY_904}`, "--pbi-format"), {
+    status: 1,
+    json: {
+      outcome: "actionable remainder",
+      remainder: [
+        "R-1 requirement states no SHALL or MUST",
+        "R-2 requirement states no SHALL or MUST",
+        "R-3 requirement states no SHALL or MUST",
+        "R-4 requirement states no SHALL or MUST",
+        "R-5 requirement states no SHALL or MUST",
+        "AC-1 acceptance criterion is not written as Name: WHEN <condition> THEN <outcome>",
+        "AC-2 acceptance criterion is not written as Name: WHEN <condition> THEN <outcome>",
+        "AC-3 acceptance criterion is not written as Name: WHEN <condition> THEN <outcome>",
+        "AC-4 acceptance criterion is not written as Name: WHEN <condition> THEN <outcome>",
+        "AC-5 acceptance criterion is not written as Name: WHEN <condition> THEN <outcome>",
+      ],
+    },
+  });
+});
+
+test("refuses a value on --pbi-format and the option outside refinement", () => {
+  assert.deepEqual(run("refinement", `--body-file=${BODY_904}`, "--pbi-format=false"), {
+    status: 2,
+    json: { outcome: "usage error", remainder: ["--pbi-format takes no value"] },
+  });
+  for (const subcommand of ["post-push", "finalization"]) {
+    const result = run(subcommand, `--body-file=${BODY_904}`, "--handoff-file=x", "--head-sha=abc", "--pbi-format");
+    assert.deepEqual(result, {
+      status: 2,
+      json: { outcome: "usage error", remainder: ["unknown option --pbi-format"] },
+    });
+  }
+});
+
 test("applies the requirement check to refinement only", async () => {
   const body = await readFile(BODY_904, "utf8");
   const withOrphan = body.replace(

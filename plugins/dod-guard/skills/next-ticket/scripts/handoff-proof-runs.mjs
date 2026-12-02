@@ -1,5 +1,5 @@
 // The three proofs behind handoff-proof.mjs, with no file access. Each takes
-// { body, handoff, headSha, children, plans } and returns { outcome, remainder }.
+// { body, handoff, headSha, children, plans, godot, pbiFormat } and returns { outcome, remainder }.
 // Only refinement reads plans, the step plans' proxy checks run over the checkout.
 // finalization requires the handoff's ## Preflight checkpoint and fails on any
 // required context that is not present or skipped at the head, and
@@ -9,6 +9,7 @@ import { godotWindowRemainder } from "../../../lib/godot-window-rows.mjs";
 import { bodyLimitProblems, HANDOFF_LIMITS, lineProblem } from "../../../lib/handoff-limits.mjs";
 import { independentTaskRemainder } from "../../../lib/independent-task-remainder.mjs";
 import { parseIssueBodyRecords } from "../../../lib/issue-body-records.mjs";
+import { pbiFormatRemainder } from "../../../lib/pbi-format-remainder.mjs";
 import { postPushInput } from "../../../lib/post-push-input.mjs";
 import { checkpointRemainder, checkpointSection, readPreflightCheckpoint } from "../../../lib/preflight-checkpoint.mjs";
 import { proxyRemainder } from "../../../lib/step-plan-proxy.mjs";
@@ -22,9 +23,10 @@ function outcomeOf(remainder) {
 // Parse errors stop before evaluation, and acceptance-id disagreements join the
 // convergence remainder. Requirement-id disagreements, a head stored in a
 // lens-ownership entry, an `independent` flag on a task with no linked child and a
-// body over the handoff's limits join the remainder in this proof only, and so does
-// a Godot row that asks for a window, so post-push and finalization never see them.
-function refinementProof({ body, children, plans = [], godot = false }) {
+// body over the handoff's limits join the remainder in this proof only, and so do
+// a Godot row that asks for a window and, under --pbi-format, the standards/pbi-format.md
+// check, so post-push and finalization never see them.
+function refinementProof({ body, children, plans = [], godot = false, pbiFormat = false }) {
   const parsed = parseIssueBodyRecords(body);
   if (parsed.errors.length > 0) return { outcome: "parse error", remainder: parsed.errors };
   const convergence = evaluateConvergence({ ...parsed.input, children });
@@ -37,6 +39,7 @@ function refinementProof({ body, children, plans = [], godot = false }) {
     ...convergence.remainder,
     ...proxyRemainder(plans),
     ...(godot ? godotWindowRemainder(parsed.input.plannedAcceptanceMatrix) : []),
+    ...(pbiFormat ? pbiFormatRemainder(body, parsed.input.records.requirements) : []),
   ]);
 }
 

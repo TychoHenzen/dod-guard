@@ -2,7 +2,7 @@
 // Runs the structured-handoff convergence proof over an issue body.
 //
 // Usage: node handoff-proof.mjs refinement --body-file=<path> [--children=<path>]
-//          [--plans=<path> --root=<dir>]
+//          [--plans=<path> --root=<dir>] [--pbi-format]
 //        node handoff-proof.mjs post-push --body-file=<path> --handoff-file=<path>
 //          --head-sha=<sha> [--children=<path>]
 //        node handoff-proof.mjs finalization --body-file=<path> --handoff-file=<path>
@@ -13,7 +13,8 @@
 // the pre-push proof, including the lens-row rules on the planned acceptance
 // matrix. --plans runs the proxy checks of the saved step plan comments over the
 // checkout at --root. When --root holds a project.godot, refinement also reports a planned row that
-// asks for a window, screenshot, or manual run. post-push reads the same body and the acceptance matrix of the
+// asks for a window, screenshot, or manual run. --pbi-format also checks the body
+// against standards/pbi-format.md. post-push reads the same body and the acceptance matrix of the
 // implementation handoff saved to a local file, and checks every row and every
 // review lens against the pushed head SHA, so a row or lens bound to another
 // head is reported. finalization is the same proof plus the complete-pr gate's
@@ -30,7 +31,14 @@
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { isGodotCheckout, optionsFrom, readChildren, readText, UsageError } from "./handoff-proof-cli.mjs";
+import {
+  isGodotCheckout,
+  optionsFrom,
+  readChildren,
+  readText,
+  switchOption,
+  UsageError,
+} from "./handoff-proof-cli.mjs";
 import { PROOFS } from "./handoff-proof-runs.mjs";
 import { readPlans } from "./step-plan-input.mjs";
 
@@ -38,6 +46,7 @@ const EXIT_CODES = Object.freeze({ verified: 0, "actionable remainder": 1 });
 
 function evaluate(argv) {
   const { subcommand, options } = optionsFrom(argv);
+  const pbiFormat = switchOption(options, "pbi-format");
   const body = readText(options["body-file"], "body-file");
   const children = readChildren(options.children);
   let handoff = "";
@@ -46,7 +55,7 @@ function evaluate(argv) {
   }
   const plans = readPlans(options);
   const godot = isGodotCheckout(options.root);
-  return PROOFS[subcommand]({ body, handoff, headSha: options["head-sha"], children, plans, godot });
+  return PROOFS[subcommand]({ body, handoff, headSha: options["head-sha"], children, plans, godot, pbiFormat });
 }
 
 function main(argv) {
