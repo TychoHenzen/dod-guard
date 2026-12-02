@@ -10,15 +10,23 @@ import { livePid, printJson, readText, recordedPid } from "./detached-process.mj
 
 const EXIT_ALREADY_RUNNING = 3;
 
+// The claim appears whole: the pid line is written to a private temp file, then hard-linked to the
+// pid file name, which fails when that name exists. No reader sees the pid file empty.
 function createPidFile(pidFile) {
+  const claim = `${pidFile}.${process.pid}.tmp`;
+  fs.writeFileSync(claim, `${process.pid}\n`);
   try {
-    fs.writeFileSync(pidFile, String(process.pid), { flag: "wx" });
+    // ASSUMPTION: Medium risk. The state directory's filesystem supports hard links, because
+    // the exclusive claim is one. Where it does not, the link error propagates and no command starts.
+    fs.linkSync(claim, pidFile);
     return true;
   } catch (error) {
     if (error.code !== "EEXIST") {
       throw error;
     }
     return false;
+  } finally {
+    fs.rmSync(claim, { force: true });
   }
 }
 
@@ -30,10 +38,10 @@ function dropStalePidFile(pidFile, seen) {
   }
 }
 
-// The pid file is created with the exclusive flag, holding the launcher's own pid
-// until the supervisor pid is known. Two concurrent starts cannot both create it,
-// and the loser sees a live pid instead of an empty file. Returns the live pid of
-// another run, or null once this launcher owns the file.
+// The pid file appears holding the launcher's pid line, and the supervisor pid is
+// appended later. Two concurrent starts cannot both create it, and the loser sees a
+// live pid instead of an empty file. Returns the live pid of another run, or null
+// once this launcher owns the file.
 function claimPidFile(pidFile) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     if (createPidFile(pidFile)) {
@@ -67,7 +75,8 @@ function startCommand(entryPath, stateDir, command) {
     stdio: "ignore",
     windowsHide: true,
   });
-  fs.writeFileSync(pidFile, String(child.pid));
+  // An append keeps the claim line, so the file never reads empty.
+  fs.appendFileSync(pidFile, `${child.pid}\n`);
   child.unref();
   printJson({ status: "started", stateDir });
   process.exitCode = 0;

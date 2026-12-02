@@ -8,11 +8,19 @@ import path from "node:path";
 import process from "node:process";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
-import { launch, SLEEP_SCRIPT, tempStateDir } from "./run-detached.test-support.mjs";
+import { launch, launchAsync, SLEEP_SCRIPT, tempStateDir } from "./run-detached.test-support.mjs";
 
 const RUNS = 30;
 const GUARD_MS = 10_000;
-const WHOLE_NUMBER = /^\d+$/;
+const MISSING = "unreadable ENOENT";
+// After start returns: the launcher's claim line, then the supervisor's line.
+const CLAIM_AND_SUPERVISOR = /^\d+\n\d+\n$/;
+// While start runs: at least the launcher's whole claim line.
+const WHOLE_CLAIM = /^\d+\n/;
+// A read is bad when the file exists and its text does not match `shape`.
+function isBadRead(text, shape) {
+  return text !== MISSING && !shape.test(text);
+}
 
 function readPid(pidFile) {
   try {
@@ -22,17 +30,16 @@ function readPid(pidFile) {
   }
 }
 
-// Reads the pid file in a tight loop from the end of `start` until the supervisor writes exit-code, so the
-// supervisor's own boot is covered. Returns every read that is not a whole pid number, and a marker when
-// the supervisor never wrote exit-code, so a supervisor that crashed fails the test instead of passing it.
-function badPidReads(stateDir) {
+// Reads the pid file in a tight loop until exit-code exists. Skips reads before the file
+// exists; returns every other read `shape` rejects, plus a marker when exit-code never appears.
+function badPidReads(stateDir, shape) {
   const pidFile = path.join(stateDir, "pid");
   const exitFile = path.join(stateDir, "exit-code");
   const deadline = Date.now() + GUARD_MS;
   const bad = [];
   while (!fs.existsSync(exitFile) && Date.now() < deadline) {
     const text = readPid(pidFile);
-    if (!WHOLE_NUMBER.test(text)) {
+    if (isBadRead(text, shape)) {
       bad.push(text);
     }
   }
@@ -48,17 +55,30 @@ test("never exposes an empty or partial pid file while the supervisor boots", ()
     const stateDir = tempStateDir();
     const started = launch(["start", stateDir, "--", "node", "-e", "0"]);
     assert.equal(started.status, 0, started.stdout);
-    bad.push(...badPidReads(stateDir));
+    bad.push(...badPidReads(stateDir, CLAIM_AND_SUPERVISOR));
   }
   assert.equal(bad.length, 0, `${bad.length} bad pid reads, first: ${JSON.stringify(bad[0])}`);
 });
 
-test("records a live supervisor pid before start returns", () => {
+test("never exposes a pid file without a whole claim line while start runs", async () => {
+  const bad = [];
+  for (let run = 0; run < RUNS; run += 1) {
+    const stateDir = tempStateDir();
+    const exited = launchAsync(["start", stateDir, "--", "node", "-e", "0"]);
+    bad.push(...badPidReads(stateDir, WHOLE_CLAIM));
+    // biome-ignore lint/performance/noAwaitInLoops: Each start must finish before the next one runs.
+    assert.equal(await exited, 0);
+  }
+  assert.equal(bad.length, 0, `${bad.length} bad pid reads, first: ${JSON.stringify(bad[0])}`);
+});
+
+test("records the launcher pid, then a live supervisor pid, before start returns", () => {
   const stateDir = tempStateDir();
   const started = launch(["start", stateDir, "--", "node", "-e", SLEEP_SCRIPT]);
   assert.equal(started.status, 0, started.stdout);
 
-  const pid = Number.parseInt(fs.readFileSync(path.join(stateDir, "pid"), "utf8"), 10);
-  assert.doesNotThrow(() => process.kill(pid, 0));
+  const [claim, supervisor] = fs.readFileSync(path.join(stateDir, "pid"), "utf8").split("\n");
+  assert.equal(claim, String(started.pid));
+  assert.doesNotThrow(() => process.kill(Number.parseInt(supervisor, 10), 0));
   assert.equal(launch(["wait", stateDir, "--seconds", "20"]).status, 0);
 });
