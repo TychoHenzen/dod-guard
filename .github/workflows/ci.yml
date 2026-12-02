@@ -48,7 +48,18 @@ jobs:
       - run: npm run build
       # code-explorer's packaged-browser test launches the real Chromium binary.
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
+      # The runner image already holds the libraries Chromium loads; apt adds only
+      # fonts. A failed or slow Ubuntu mirror must not stop the tests: a library
+      # that is truly missing still fails npm test when Chromium starts.
+      - name: Install Chromium system packages
+        id: chromium-deps
+        continue-on-error: true
+        timeout-minutes: 5
+        run: npx playwright install-deps chromium
+      - name: Report skipped Chromium system packages
+        if: steps.chromium-deps.outcome != 'success'
+        run: echo "::warning title=Chromium system packages skipped::apt failed or timed out, so the tests use the runner image's own libraries and fonts."
       - run: npm test
 
   windows-shell-helpers:
