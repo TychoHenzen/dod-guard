@@ -93,12 +93,17 @@ function readLine(plan, line, fence) {
   }
 }
 
+// The task id of a step plan heading line, or "" for any other line. This is the one grammar of that heading.
+function headingTask(line) {
+  return PLAN_HEADING.exec(line)?.[1] ?? "";
+}
+
 // `size` counts the plan's characters from its heading on, one per line break,
 // so the refinement proof can hold a posted plan to its cap.
 function readInto(parse, line) {
-  const heading = PLAN_HEADING.exec(line);
-  if (heading) {
-    parse.plans.push({ task: heading[1], files: [], proxies: [], commit: "", errors: [], size: line.length });
+  const task = headingTask(line);
+  if (task !== "") {
+    parse.plans.push({ task, files: [], proxies: [], commit: "", errors: [], size: line.length });
     parse.fence = null;
     return;
   }
@@ -124,4 +129,4 @@ function parseStepPlans(text) {
   return parse.plans;
 }
 
-export { parseStepPlans };
+export { headingTask, parseStepPlans };

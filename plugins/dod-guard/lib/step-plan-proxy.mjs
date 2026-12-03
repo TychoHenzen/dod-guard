@@ -14,6 +14,20 @@ function proxyProblems(plan, proxy) {
   return [...unsearched, ...outside.map((hit) => `${where} hits ${hit}, which no File line names`)];
 }
 
+// What a plan's start-time check reports. The format rules (size, Commit line) stay
+// with the refinement proof. plan.lost holds File lines a commit removed or moved
+// off the default branch after the plan was posted.
+const LOST = "which a commit after the plan removed or moved off the default branch";
+
+function driftProblems(plan) {
+  const lost = (plan.lost ?? []).map((file) => `step plan ${plan.task} names ${file}, ${LOST}`);
+  return [...lost, ...plan.proxies.flatMap((proxy) => proxyProblems(plan, proxy))];
+}
+
+function driftRemainder(plans) {
+  return plans.flatMap(driftProblems);
+}
+
 // The plan is already posted when the proof runs, so the fix is a new, shorter
 // comment; the reader in next-ticket never checks size, so an older long plan
 // still runs.
@@ -54,4 +68,4 @@ function proxyRemainder(plans) {
   return [...duplicateProblems(plans), ...plans.flatMap(planProblems)];
 }
 
-export { proxyRemainder };
+export { driftRemainder, proxyRemainder };
