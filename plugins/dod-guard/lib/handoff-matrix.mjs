@@ -141,11 +141,22 @@ function joinedRow(row, planned) {
   return joined;
 }
 
-function rowProblems(row, planned, seen) {
+// Refinement plans a row for every criterion, so a contract that no planned row
+// names is a criterion the body no longer has, even where the body reuses the row's id.
+function lacksCriterion(row, contracts) {
+  return typeof row.contract === "string" && !contracts.has(row.contract);
+}
+
+function rowProblems(row, plan, seen) {
+  if (lacksCriterion(row, plan.contracts)) {
+    const absent = "which is absent from the issue body, so it matches no planned row";
+    return [`acceptance matrix row ${row.id} is for criterion ${row.contract}, ${absent}`];
+  }
   if (seen.has(row.id)) {
     return [`acceptance matrix row ${row.id} appears more than once`];
   }
   seen.add(row.id);
+  const planned = plan.byId.get(row.id);
   if (planned === undefined) {
     return [`acceptance matrix row ${row.id} matches no planned row in the issue body`];
   }
@@ -156,11 +167,15 @@ function rowProblems(row, planned, seen) {
   return [];
 }
 
-// Returns { rows, problems }. A compact matrix's rows are joined by id to the
-// planned rows; each row with no planned row, each planned row with no row, a
-// repeated row and a contract that disagrees is one problem, and such a row is
-// passed on as read. The older shape already holds its planned fields, so its
-// rows are returned unchanged with no problems.
+function isJoinable(row, plan) {
+  return plan.byId.has(row.id) && !lacksCriterion(row, plan.contracts);
+}
+
+// Returns { rows, problems }, one problem per disagreement with the planned rows.
+// A row for a removed criterion or with no planned row is left out: unjoined it
+// buries the cause in "is missing" lines, and joined by a reused id it would be
+// judged under another criterion's proof. The older shape already holds its
+// planned fields, so its rows are returned unchanged with no problems.
 function joinPlannedRows(read, plannedRows) {
   if (!read.compact) {
     return { rows: read.rows, problems: [] };
@@ -169,21 +184,15 @@ function joinPlannedRows(read, plannedRows) {
   if (Array.isArray(plannedRows)) {
     planned.push(...plannedRows);
   }
-  const byId = new Map(planned.map((row) => [row.id, row]));
+  const plan = {
+    byId: new Map(planned.map((row) => [row.id, row])),
+    contracts: new Set(planned.map((row) => row.contract)),
+  };
   const seen = new Set();
-  const problems = read.rows.flatMap((row) => rowProblems(row, byId.get(row.id), seen));
-  for (const row of planned) {
-    if (!seen.has(row.id)) {
-      problems.push(`planned row ${row.id} has no acceptance matrix row`);
-    }
-  }
-  const rows = read.rows.map((row) => {
-    const plannedRow = byId.get(row.id);
-    if (plannedRow === undefined) {
-      return row;
-    }
-    return joinedRow(row, plannedRow);
-  });
+  const problems = read.rows.flatMap((row) => rowProblems(row, plan, seen));
+  const unobserved = planned.filter((row) => !seen.has(row.id));
+  problems.push(...unobserved.map((row) => `planned row ${row.id} has no acceptance matrix row`));
+  const rows = read.rows.filter((row) => isJoinable(row, plan)).map((row) => joinedRow(row, plan.byId.get(row.id)));
   return { rows, problems };
 }
 

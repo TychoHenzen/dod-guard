@@ -20,7 +20,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { selectHandoff } from "../../../lib/handoff-comments.mjs";
-import { readText, UsageError } from "./handoff-proof-cli.mjs";
+import { readCommentsFile, UsageError } from "./handoff-proof-cli.mjs";
 
 const USAGE = "usage: node handoff-select.mjs --comments-file=<comments.json> --author=<login> --output-dir=<dir>\n";
 const OPTIONS = Object.freeze({ "comments-file": "comments.json", author: "login", "output-dir": "dir" });
@@ -45,19 +45,6 @@ function optionsFrom(argv) {
   return options;
 }
 
-function readComments(file) {
-  let comments;
-  try {
-    comments = JSON.parse(readText(file, "comments-file"));
-  } catch (error) {
-    throw error instanceof UsageError ? error : new UsageError("--comments-file is not valid JSON", { cause: error });
-  }
-  if (!Array.isArray(comments)) {
-    throw new UsageError("--comments-file must hold a JSON array");
-  }
-  return comments.flat(1);
-}
-
 function writeSuperseded(plan, dir) {
   mkdirSync(dir, { recursive: true });
   return plan.superseded.map(({ id, body }) => {
@@ -72,7 +59,7 @@ function runCli(argv, { stdout = process.stdout, stderr = process.stderr } = {})
   let options;
   try {
     options = optionsFrom(argv);
-    plan = selectHandoff(readComments(options["comments-file"]), options.author);
+    plan = selectHandoff(readCommentsFile(options["comments-file"]), options.author);
   } catch (error) {
     if (!(error instanceof UsageError)) {
       throw error;

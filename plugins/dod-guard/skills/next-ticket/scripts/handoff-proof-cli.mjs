@@ -99,9 +99,22 @@ function readChildren(file) {
   return children;
 }
 
+function readCommentsFile(file) {
+  let comments;
+  try {
+    comments = JSON.parse(readText(file, "comments-file"));
+  } catch (error) {
+    throw error instanceof UsageError ? error : new UsageError("--comments-file is not valid JSON", { cause: error });
+  }
+  if (!Array.isArray(comments)) {
+    throw new UsageError("--comments-file must hold a JSON array");
+  }
+  return comments.flat(1);
+}
+
 // A Godot checkout holds a project.godot at its root. Only --root names a checkout, so no --root is no Godot.
 function isGodotCheckout(root) {
   return root !== undefined && existsSync(`${root}/project.godot`);
 }
 
-export { isGodotCheckout, optionsFrom, readChildren, readText, switchOption, UsageError };
+export { isGodotCheckout, optionsFrom, readChildren, readCommentsFile, readText, switchOption, UsageError };

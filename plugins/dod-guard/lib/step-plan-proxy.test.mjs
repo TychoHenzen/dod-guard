@@ -1,7 +1,8 @@
+// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseStepPlans } from "./step-plan-parse.mjs";
-import { proxyRemainder } from "./step-plan-proxy.mjs";
+import { driftRemainder, proxyRemainder } from "./step-plan-proxy.mjs";
 
 const withResult = (plan, result) => ({ ...plan, proxies: plan.proxies.map((proxy) => ({ ...proxy, result })) });
 
@@ -86,10 +87,11 @@ Commit: fix: a (#1)
 `;
     return head + "x".repeat(size - head.length);
   };
-  const plans = parseStepPlans(`${plan("T1", 6000)}\n${plan("T2", 6001)}`);
+  const cap = 6000;
+  const plans = parseStepPlans(`${plan("T1", cap)}\n${plan("T2", cap + 1)}`);
   assert.deepEqual(
     plans.map(({ size }) => size),
-    [6000, 6001],
+    [cap, cap + 1],
   );
   assert.deepEqual(proxyRemainder(plans), [
     "step plan T2 is 6001 characters, over the 6000-character cap for stepPlan; " +
@@ -157,4 +159,21 @@ test("reports a proxy check that searched no file and a plan with no File line",
     "step plan T1 has no File line",
     'step plan T1 proxy check "alpha" in lib searched no file',
   ]);
+});
+
+test("driftRemainder reports lost files and proxy problems and none of the format rules", () => {
+  const [plan] = parseStepPlans("## Step plan: T1\nFile: lib/a.mjs\nProxy check: alpha in lib\n");
+  const searched = withResult(
+    { ...plan, size: 9000, lost: ["old/A.mjs"] },
+    { searched: 2, hits: ["lib/a.mjs", "lib/b.mjs"] },
+  );
+
+  assert.deepEqual(driftRemainder([searched]), [
+    "step plan T1 names old/A.mjs, which a commit after the plan removed or moved off the default branch",
+    'step plan T1 proxy check "alpha" in lib hits lib/b.mjs, which no File line names',
+  ]);
+  // The proof counts size, the Commit line, and the hit; a lost file is not its concern.
+  const proofProblems = 3;
+  assert.equal(proxyRemainder([searched]).length, proofProblems);
+  assert.deepEqual(driftRemainder([withResult(plan, { searched: 1, hits: ["lib/a.mjs"] })]), []);
 });

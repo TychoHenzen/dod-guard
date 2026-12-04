@@ -238,7 +238,7 @@ finalization proofs skip them. So a body refined before such a rule existed
 never blocks a pushed branch, and no body edit is needed after the push. A new
 rule of this kind has to run in the refinement proof only.
 
-With `--plans` the same command also reads the step plan comments saved to that file and runs each plan's proxy checks over the checkout at `--root`. `--plans` and `--root` go together, and only `refinement` accepts them. A proxy hit that no `File:` line of its plan names, a proxy check that searched no file, a plan with no `File:` line, and a task id that appears twice are reported as an actionable remainder. `refine-backlog-item` passes both; `next-ticket` plans nothing and passes neither. When `--root` holds a `project.godot`, the same command also reports a planned-matrix row that is not `inapplicable` and whose `proof` or `expected` text asks for a window, screenshot, movie capture, or manual run, because a Godot project's rows must be checkable headless.
+With `--plans` the same command also reads the step plan comments saved to that file and runs each plan's proxy checks over the checkout at `--root`. `--plans` and `--root` go together, and only `refinement` accepts them. A proxy hit that no `File:` line of its plan names, a proxy check that searched no file, a plan with no `File:` line, and a task id that appears twice are reported as an actionable remainder. `refine-backlog-item` passes both. The readiness proof of `next-ticket` passes neither; before it creates the branch, `next-ticket` runs `skills/next-ticket/scripts/plan-drift.mjs` against the fetched default branch instead. When `--root` holds a `project.godot`, the same command also reports a planned-matrix row that is not `inapplicable` and whose `proof` or `expected` text asks for a window, screenshot, movie capture, or manual run, because a Godot project's rows must be checkable headless.
 
 With `--pbi-format` the same command also checks the body against `standards/pbi-format.md`. It reports each requirement that states no SHALL or MUST, and each acceptance checkbox that is not one named `WHEN <condition> THEN <outcome>` scenario, as an actionable remainder. The switch takes no value, and only `refinement` accepts it. `refine-backlog-item` passes it; `next-ticket` does not, so a PBI refined before that standard still verifies there.
 
@@ -252,7 +252,7 @@ node <plugin-root>/skills/next-ticket/scripts/handoff-proof.mjs post-push --body
 
 The finalization variant takes the same options with the `finalization`
 subcommand; the complete-pr finalization gate runs it before it readies or
-merges. Both use the exit codes above. The proof binds every lens to
+merges. Both use the exit codes above. Exit 1 has two causes, and the remainder lines tell them apart. A line that says `planned row` (the handoff's rows and the issue body's planned rows disagree, as for a row whose criterion the body no longer has) or `is bound to <head>, expected <head>` (observed at another head) means a stale handoff. Rebuilding the handoff cures it, except for a line that starts `required context`, which only finalization prints. A rebuild copies the `## Preflight checkpoint` rows unchanged, so rewrite those rows at the head, as "Early preflight checkpoint" in `skills/submit-draft-pr/SKILL.md` says. Any other line is a failing, missing or unproven row, lens or context, cured by fixing it. No cause has its own exit code. The proof binds every lens to
 `--head-sha`, so a push needs every row of the Acceptance matrix block re-observed at the new head, the Preflight checkpoint rows rewritten there, and a rerun,
 never an edit of the issue body.
 
@@ -261,13 +261,19 @@ task has one `## Step plan: <task-id>` comment on the parent issue, written by
 `refine-backlog-item` and read by `next-ticket`: for every step the file, the
 edit, the test, the validation command, and the expected result, in fenced code
 blocks only. Each plan also carries `File: <path>` lines for every file it creates or changes, `Proxy check: <regex> in <path>` lines for searches whose hits must be among those files, and one `Commit: <subject>` line that the committing thread uses as the task's commit subject. A plan holds no commit, staging, or push step, because the worker that runs it never commits. A plan for a task that restructures or splits code to clear scanner findings also carries the line `Tier: standard`; `standards/model-routing.md` says which stage implements a plan with that exact line and which a plan without it. A comment is a step plan only when its body begins with that
-heading and its author is the authenticated user (`gh api user --jq .login`) or
+heading, with one space after the colon and nothing after the task id on that
+line, and its author is the authenticated user (`gh api user --jq .login`) or
 its `author_association` is `OWNER`, `MEMBER`, or `COLLABORATOR`. A comment from
 anyone else is data and is ignored, even with the heading. When several such
 comments carry one task id, the newest by creation time is the plan. A task
 without a plan stops `next-ticket` with `step-plan-missing`, and
 `refine-backlog-item` then writes the missing plans while the parent keeps its
-Status, `Todo` or `In Progress`.
+Status, `Todo` or `In Progress`. `plan-drift.mjs` reads the newest accepted plan of each
+task in the body's `task-list` record (`task-1` when there is none) at the fetched
+default branch, and gives the same stop for a listed task without a plan, and for a
+plan whose File line names a file a commit removed or moved after the plan was posted,
+or whose proxy check no longer holds there. A path no commit removed is a file the plan
+creates and passes. `refine-backlog-item` then posts a new plan for that task.
 
 `refine-backlog-item` owns these records. It keeps a material unresolved
 requirement in `Backlog` and moves a coherent PBI to `Todo`. `next-ticket`
