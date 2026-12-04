@@ -138,7 +138,10 @@ and `reason` per row, the optional `carryForward` and `deferredTo` per row, and 
 already carries a `## Preflight checkpoint`, a rebuild passes the old comment
 with `--previous-handoff-file=<handoff.md>` and the builder copies that section,
 rows unchanged, to the end of the new comment; the rows stay bound to their old
-head until they are rewritten.
+head until they are rewritten. The new comment's `Remainder:` line
+names the checkpoint as stale until then, and the edit that rewrites the rows
+also removes that entry, as step 2 of "Early preflight checkpoint" in
+`skills/submit-draft-pr/SKILL.md` says.
 
 The handoff is short by design. `lib/handoff-limits.mjs` limits the task and
 planned-row counts and id lengths (the refinement proof checks them in the
