@@ -5,13 +5,15 @@ import test from "node:test";
 import { CAPS } from "../../../lib/github-text.mjs";
 import { HANDOFF_LIMITS, TRIAGE_LIMITS } from "../../../lib/handoff-limits.mjs";
 import { buildTriageRecord } from "../../complete-pr/scripts/lib/triage-record.mjs";
-import { commentText } from "./handoff-comment-text.mjs";
+import { commentText, staleCheckpointNote } from "./handoff-comment-text.mjs";
 
 // Builds the largest `## Implementation handoff` comment that the limits in
 // lib/handoff-limits.mjs let through, from the real renderers: every count at
 // its limit, every id at its longest, every line one character short of being
 // refused, every row still open so the remainder names them all, a carried
-// checkpoint at its limit, and the largest conflict triage record.
+// checkpoint at its limit, the remainder's stale checkpoint note with the
+// checkpoint's character limit as its row count (no checkpoint can hold more
+// rows than characters), and the largest conflict triage record.
 
 const SHA_LENGTH = 40;
 const HEAD = "f".repeat(SHA_LENGTH);
@@ -94,7 +96,12 @@ test("builds the largest triage record the limits allow, with every varying line
 });
 
 test("the largest handoff comment the limits allow fits the handoff cap", () => {
-  const builder = commentText(largestTaskLines(), largestRows(), HEAD);
+  const builder = commentText({
+    lines: largestTaskLines(),
+    rows: largestRows(),
+    headSha: HEAD,
+    notes: [staleCheckpointNote(HANDOFF_LIMITS.checkpoint)],
+  });
   const checkpoint = largestCheckpoint();
   assert.equal(checkpoint.length, HANDOFF_LIMITS.checkpoint);
   // handoff-comment.mjs appends the carried checkpoint after a blank line, and
