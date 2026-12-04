@@ -74,17 +74,28 @@ function isWellFormedRow(row) {
   return isPlainObject(row) && hasContextName(row) && KNOWN_STATES.has(row.state);
 }
 
+// The remainder lines and the stale-row list share this test so they cannot disagree.
+function isBoundElsewhere(row, headSha) {
+  return row.headSha !== headSha;
+}
+
 // A well-formed row can produce both a state line and a head line, so each check
 // runs on its own.
-function contextRemainder({ context, state, headSha: boundSha }, headSha) {
+function contextRemainder(row, headSha) {
+  const { context, state, headSha: boundSha } = row;
   const remainder = [];
   if (!PASSING_STATES.has(state)) {
     remainder.push(`required context ${context} is ${state}`);
   }
-  if (boundSha !== headSha) {
+  if (isBoundElsewhere(row, headSha)) {
     remainder.push(`required context ${context} is bound to ${boundSha ?? "no head"}, expected ${headSha}`);
   }
   return remainder;
+}
+
+// Malformed rows are left out because checkpointRemainder already names them as malformed.
+function staleCheckpointRows(rows, headSha) {
+  return rows.filter((row) => isWellFormedRow(row) && isBoundElsewhere(row, headSha));
 }
 
 // Returns the remainder lines for the rows, in row order.
@@ -105,4 +116,4 @@ function checkpointRemainder(rows, headSha) {
   });
 }
 
-export { checkpointRemainder, checkpointSection, readPreflightCheckpoint };
+export { checkpointRemainder, checkpointSection, readPreflightCheckpoint, staleCheckpointRows };

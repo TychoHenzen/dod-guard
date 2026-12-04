@@ -1,8 +1,9 @@
-// Text of the implementation handoff comment for handoff-comment.mjs: one line per task and the
+// Text of the implementation handoff comment for handoff-comment-render.mjs: one line per task and the
 // acceptance matrix block with its remainder line. Each task line names its task by id and each row
 // names its planned row and criterion by id; the issue body above the comment holds the rest (the
 // task's slice and evidence ids, the row's path, proof, expected and evidence ids), and the commit
-// names the files. Nothing the body or git already holds is copied here.
+// names the files. Nothing the body or git already holds is copied here. The remainder line also
+// takes the caller's notes, because work can stay open while every row is settled.
 
 // A row whose status is one of these needs no remainder entry.
 const SETTLED = new Set(["pass", "inapplicable"]);
@@ -22,23 +23,28 @@ function matrixBlock(rows, headSha) {
   return `{"headSha":${JSON.stringify(headSha)},"rows":[\n${body}\n]}`;
 }
 
-function remainderText(rows) {
-  const open = rows.filter((row) => !SETTLED.has(row.status)).map((row) => row.id);
-  if (open.length === 0) {
-    return "none";
-  }
-  return open.join(", ");
+function staleCheckpointNote(count) {
+  return `preflight checkpoint is stale (rows bound to another head: ${count})`;
 }
 
-function commentText(lines, rows, headSha) {
+function remainderText(rows, notes) {
+  const open = rows.filter((row) => !SETTLED.has(row.status)).map((row) => row.id);
+  const entries = [...open, ...notes];
+  if (entries.length === 0) {
+    return "none";
+  }
+  return entries.join(", ");
+}
+
+function commentText({ lines, rows, headSha, notes = [] }) {
   return (
     "## Implementation handoff\n\n" +
     `${lines.join("\n")}\n` +
     "\n## Acceptance matrix\n\n```json\n" +
     `${matrixBlock(rows, headSha)}\n` +
     "```\n\n" +
-    `Remainder: ${remainderText(rows)}\n`
+    `Remainder: ${remainderText(rows, notes)}\n`
   );
 }
 
-export { commentText, taskLine };
+export { commentText, staleCheckpointNote, taskLine };
