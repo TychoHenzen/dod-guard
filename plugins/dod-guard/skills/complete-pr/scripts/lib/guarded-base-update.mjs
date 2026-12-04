@@ -32,7 +32,9 @@ async function waitForGuardedUpdate(client, update) {
     const pullRequest = await client.getPullRequest(pullNumber);
     requireDefaultBase(pullRequest, defaultBranch);
     if (pullRequest.headSha !== previousHead) {
+      // The head is new, so GitHub may still show the merge ref of the previous head.
       const convergedPullRequest = await waitForHeadConvergence(client, {
+        awaitMergeRef: true,
         expectedHead: pullRequest.headSha,
         initialPullRequest: pullRequest,
         options,

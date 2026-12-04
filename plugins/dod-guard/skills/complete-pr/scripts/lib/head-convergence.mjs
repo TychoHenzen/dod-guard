@@ -99,11 +99,17 @@ async function readTemporaryRefs(client, expectedHead, observed) {
   }
 }
 
-function judgeConvergence(client, { expectedHead, isFinalAttempt, observed, pullRequest, refs }) {
+// GitHub recomputes refs/pull/<n>/merge after it moves the head, so right after a
+// branch update a converged head may still show the old merge ref.
+function isMergeRefMismatchFinal({ awaitMergeRef, identitiesConverged, isFinalAttempt }) {
+  return isFinalAttempt || (identitiesConverged && !awaitMergeRef);
+}
+
+function judgeConvergence(client, { awaitMergeRef, expectedHead, isFinalAttempt, observed, pullRequest, refs }) {
   const mergeRef = refs.find((ref) => ref.kind === "merge");
   const identitiesConverged = pullRequest.headSha === expectedHead && observed.pullHeadSha === expectedHead;
   const mergeParentConverged = requireMergeRefParent(client, mergeRef, expectedHead, observed);
-  if (!mergeParentConverged && (identitiesConverged || isFinalAttempt)) {
+  if (!mergeParentConverged && isMergeRefMismatchFinal({ awaitMergeRef, identitiesConverged, isFinalAttempt })) {
     stop(
       "head_merge_ref_mismatch",
       `refs/pull/${observed.pullNumber}/merge at ${mergeRef.sha} does not identify ${expectedHead} as a source parent.`,
@@ -113,7 +119,7 @@ function judgeConvergence(client, { expectedHead, isFinalAttempt, observed, pull
 }
 
 async function readHeadConvergenceAttempt(client, input) {
-  const { allowMerged, attempt, initialPullRequest, isFinalAttempt, repository, trustedHead } = input;
+  const { allowMerged, attempt, awaitMergeRef, initialPullRequest, isFinalAttempt, repository, trustedHead } = input;
   const branchRef = await readSourceBranch(client, { allowMerged, initialPullRequest, trustedHead });
   const pullRequest = await readAttemptPullRequest(client, initialPullRequest, attempt);
   requireConvergencePullRequest(repository, initialPullRequest, pullRequest, allowMerged);
@@ -128,7 +134,14 @@ async function readHeadConvergenceAttempt(client, input) {
   };
   const refs = await readTemporaryRefs(client, expectedHead, observed);
   observed.pullHeadSha = refSha(refs, "head");
-  const converged = judgeConvergence(client, { expectedHead, isFinalAttempt, observed, pullRequest, refs });
+  const converged = judgeConvergence(client, {
+    awaitMergeRef,
+    expectedHead,
+    isFinalAttempt,
+    observed,
+    pullRequest,
+    refs,
+  });
   return { converged, observed, pullRequest, sourceHead };
 }
 
@@ -144,7 +157,7 @@ function stopOnConvergenceTimeout(initialPullRequest, trustedHead, lastObserved)
 
 async function waitForHeadConvergence(
   client,
-  { repository, initialPullRequest, options, expectedHead = null, allowMerged = false },
+  { repository, initialPullRequest, options, expectedHead = null, allowMerged = false, awaitMergeRef = false },
 ) {
   let trustedHead = expectedHead;
   let lastObserved = null;
@@ -153,14 +166,13 @@ async function waitForHeadConvergence(
     const result = await readHeadConvergenceAttempt(client, {
       allowMerged,
       attempt,
+      awaitMergeRef,
       initialPullRequest,
       repository,
       trustedHead,
       isFinalAttempt: attempt + 1 === options.headPollLimit,
     });
-    if (!trustedHead) {
-      trustedHead = result.sourceHead;
-    }
+    trustedHead ||= result.sourceHead;
     lastObserved = result.observed;
     if (result.converged) {
       return result.pullRequest;
