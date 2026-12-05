@@ -8,6 +8,7 @@ import {
   LANG_BY_EXT,
   isTestPath,
 } from "./config.mjs";
+import { splitLines } from "./offsets.mjs";
 import { collectTarget } from "./walk-target.mjs";
 
 /** Control bytes never found in hand-written source.
@@ -71,16 +72,6 @@ export function collectFiles(targets, root, excludes) {
     collectTarget({ target, root, excludes, take, out, walk: walkDir });
   const seen = new Set();
   return out.filter((file) => !seen.has(file.rel) && seen.add(file.rel));
-}
-
-/**
- * A text's lines, counted as `wc -l` counts them: the empty text after a final
- * newline is no line. A last line without a newline still counts.
- */
-export function splitLines(source) {
-  const lines = source.split(/\r?\n/);
-  if (lines.at(-1) === "") lines.pop();
-  return lines;
 }
 
 /**

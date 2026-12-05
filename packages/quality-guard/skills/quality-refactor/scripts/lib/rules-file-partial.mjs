@@ -3,9 +3,10 @@
 import { readdirSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { IGNORED_FILE_PATTERNS, severityFor } from "./config.mjs";
+import { splitLines } from "./offsets.mjs";
 import { strip } from "./strip.mjs";
 import { push } from "./violations.mjs";
-import { readText, splitLines } from "./walk.mjs";
+import { readText } from "./walk.mjs";
 
 /** Compiler and source-generator output that legitimately shares a partial. */
 const GENERATED_PARTIAL = /\.g(?:\.i)?\.cs$/i;

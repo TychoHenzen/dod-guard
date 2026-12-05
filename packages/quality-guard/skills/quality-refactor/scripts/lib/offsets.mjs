@@ -1,4 +1,14 @@
-// Offset primitives shared by the parsers: line lookup and bracket matching.
+// Offset and line primitives: line splitting and lookup, and bracket matching.
+
+/**
+ * A text's lines, counted as `wc -l` counts them: the empty text after a final
+ * newline is no line. A last line without a newline still counts.
+ */
+export function splitLines(source) {
+  const lines = source.split(/\r?\n/);
+  if (lines.at(-1) === "") lines.pop();
+  return lines;
+}
 
 /** Index of every line start, for O(log n) offset -> line lookups. */
 export function lineIndex(code) {
