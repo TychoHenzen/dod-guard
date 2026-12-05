@@ -45,4 +45,13 @@ function moveCurrentCheckoutToDefault(runner, branchName, defaultBranch) {
   return withSubmodulesMoved(runner, settleOnDefault(runner, branchName, defaultBranch));
 }
 
-export { moveCurrentCheckoutToDefault };
+// For a checkout already on the default branch, so nothing switches.
+function fastForwardCurrentDefault(runner, defaultBranch) {
+  const fetched = defaultCanFastForward(runner, defaultBranch);
+  if (!fetched || tryGit(runner, ["merge", "--ff-only", `origin/${defaultBranch}`])) {
+    return { currentCheckout: "fast_forward_refused" };
+  }
+  return withSubmodulesMoved(runner, { currentCheckout: "fast_forwarded" });
+}
+
+export { fastForwardCurrentDefault, moveCurrentCheckoutToDefault };

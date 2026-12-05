@@ -6,6 +6,7 @@ import { LocalGit } from "./local-git.mjs";
 import {
   createGitFixture,
   currentBranchEntries,
+  defaultBranchEntries,
   fastForwardEntries,
   hasWorktreeCommand,
   result,
@@ -29,7 +30,7 @@ test("moves a clean current checkout before deleting the merged local branch", (
 
 test("retains a local branch when Git refuses deletion", () => {
   const fixture = createGitFixture([
-    [["branch", "--show-current"], [result("master\n")]],
+    ...defaultBranchEntries(result(" M user-work.txt\n")),
     [
       ["show-ref", "--verify", "--quiet", `refs/heads/${TARGET_BRANCH}`],
       [result(), result()],
