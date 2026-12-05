@@ -91,13 +91,13 @@ Run it from the repo root. It checks that package, Claude, Codex, and adapter ve
    ```
 3. Classify the whole tree, inspecting file contents when a path is unclear. Functional means runtime code, installed behavior, MCP or hook wiring, or manifest content beyond the paired version-only bump. Maintenance-only means docs, skill or agent prose, tests, CI config, generated reports, or similar work. One functional file makes the whole release functional.
 4. The passing metadata preflight is the version decision. Confirm changed plugins' descriptions still match their shipped skills and agents, and update the root marketplace description if it states a changed skill count.
-5. Run the gates from the repo root before committing. On Windows PowerShell, list package source dirs explicitly.
+5. Run the gates from the repo root before committing.
    ```text
    npm run build
    npm test
    npm run bundle
    node scripts/ci/validate-plugins.mjs
-   npx @biomejs/biome check packages/code-explorer/src/ packages/fossil/src/ packages/knowledge-base/src/ packages/quality-guard/src/ plugins/dod-guard/ scripts/ci/ --no-errors-on-unmatched
+   npm run biome:check
    ```
 6. If a gate generates tracked changes, reclassify, rerun the inspector, and rerun the affected gates before committing.
 7. Maintenance-only: follow the next section. Functional: go to step 8.

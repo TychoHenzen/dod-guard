@@ -27,8 +27,13 @@ npm run preflight:static-analysis
 npm test
 npm run bundle
 node scripts/ci/validate-plugins.mjs
-npx @biomejs/biome check packages/code-explorer/src/ packages/fossil/src/ packages/knowledge-base/src/ packages/quality-guard/src/ plugins/dod-guard/ scripts/ci/ --no-errors-on-unmatched
+npm run biome:check
 ```
+
+`npm run biome:check` and the static-analysis preflight run the same Biome
+check on every file that `biome.json` includes and Git does not ignore, so one
+commit gets one warning count. A bare `biome check` also counts Git-ignored
+copies of the source.
 
 Commands that cross PowerShell, native executables, or an explicitly selected
 POSIX shell follow [`docs/command-composition.md`](docs/command-composition.md).
