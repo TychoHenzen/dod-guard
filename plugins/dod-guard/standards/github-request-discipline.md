@@ -138,6 +138,9 @@ from an earlier run.
 - Pass each item's numeric REST item `id` (from the add response or the
   membership read), the Status-field id from that snapshot, and the scalar
   single-select option id for the requested value.
+- For one issue, `skills/complete-pr/scripts/ticket-preconditions.mjs` prints
+  that id as `itemId` in its `ready` report, so no caller pages the items list
+  for it.
 - To read the Status option names and ids, run
   `node <plugin-root>/skills/complete-pr/scripts/project-status.mjs --list-options <owner> <project-number> <status-field-id>`.
   Write no ad hoc reader: the runner already flattens every REST name spelling.
