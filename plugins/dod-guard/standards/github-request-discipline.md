@@ -138,6 +138,9 @@ from an earlier run.
 - Pass each item's numeric REST item `id` (from the add response or the
   membership read), the Status-field id from that snapshot, and the scalar
   single-select option id for the requested value.
+- For one issue, `skills/complete-pr/scripts/ticket-preconditions.mjs` prints
+  that id as `itemId` in its `ready` report, so no caller pages the items list
+  for it.
 - To read the Status option names and ids, run
   `node <plugin-root>/skills/complete-pr/scripts/project-status.mjs --list-options <owner> <project-number> <status-field-id>`.
   Write no ad hoc reader: the runner already flattens every REST name spelling.
@@ -166,6 +169,10 @@ start; never write it long and then cut it.
   thread or a reply in one, and `handoff` 17000 for the whole
   `## Implementation handoff` comment. Post only on exit 0. Exit 1 means
   nothing was posted: write the text again shorter, never cut it off.
+- The check also refuses text that holds UTF-8 read as cp1252 (a misread
+  accent, dash, quote or emoji) and names the line.
+- Read GitHub JSON and every saved text as UTF-8. In Python pass
+  `encoding="utf-8"` to `open()`, because its Windows default is cp1252.
 - State each point once and cite `file:line` instead of quoting code. List
   findings, decisions, and what changed. Leave out the plan you followed, the
   checks that passed, and a transcript of the questions asked: a later step

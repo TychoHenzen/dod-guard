@@ -1,4 +1,4 @@
-import { moveCurrentCheckoutToDefault } from "./default-switch.mjs";
+import { fastForwardCurrentDefault, moveCurrentCheckoutToDefault } from "./default-switch.mjs";
 import { runGit, tryGit } from "./git-runner.mjs";
 
 export class LocalGit {
@@ -63,20 +63,33 @@ export class LocalGit {
     return { ...moved, branch: this.#deleteBranch(branchName) };
   }
 
+  // Only a clean checkout of the default branch fast-forwards. Every other checkout stays.
+  #settleCheckout(currentBranch, defaultBranch, dryRun) {
+    if (currentBranch !== defaultBranch || this.#currentCheckoutIsDirty()) {
+      return { currentCheckout: "unchanged" };
+    }
+    if (dryRun) {
+      return { currentCheckout: "would_fast_forward" };
+    }
+    return fastForwardCurrentDefault(this.#commandRunner, defaultBranch);
+  }
+
   cleanupBranch(branchName, defaultBranch, { dryRun = false } = {}) {
     const currentBranch = this.currentBranch();
+    // This comes first so `git branch -d` sees the merge commit.
+    const checkout = this.#settleCheckout(currentBranch, defaultBranch, dryRun);
     if (!this.hasLocalBranch(branchName)) {
-      return { branch: "already_absent", currentCheckout: "unchanged" };
+      return { branch: "already_absent", ...checkout };
     }
     if (branchName === defaultBranch) {
-      return { branch: "delete_refused", currentCheckout: "unchanged" };
+      return { branch: "delete_refused", ...checkout };
     }
     if (currentBranch === branchName) {
       return this.#cleanupCurrentBranch(branchName, defaultBranch, dryRun);
     }
     if (dryRun) {
-      return { branch: "would_delete", currentCheckout: "unchanged" };
+      return { branch: "would_delete", ...checkout };
     }
-    return { branch: this.#deleteBranch(branchName), currentCheckout: "unchanged" };
+    return { branch: this.#deleteBranch(branchName), ...checkout };
   }
 }
