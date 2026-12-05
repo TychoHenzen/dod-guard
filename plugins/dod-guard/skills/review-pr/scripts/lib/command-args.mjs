@@ -7,14 +7,16 @@ const REQUIRED = {
   batches: ["plan", "head", "out-dir"],
   answers: ["plan", "head", "answers-dir", "root", "out"],
   pending: ["plan", "head", "answers-dir", "root"],
+  statuses: ["plan", "answers"],
+  briefs: ["plan", "answers", "out-dir"],
   candidates: ["scan", "diff", "pbi", "sub-issues", "plan", "results", "answers", "out"],
   build: ["head", "scan", "diff", "pbi", "sub-issues", "plan", "results", "merge", "answers", "out"],
   label: ["review-id", "comments", "out"],
   report: ["review-id", "comments"],
 };
 // answers and pending without --facts accept citations into the checkout only,
-// as they did before the flag.
-const OPTIONAL = { answers: ["facts"], pending: ["facts"] };
+// as they did before the flag. statuses without --repaired saves no repair.
+const OPTIONAL = { answers: ["facts"], pending: ["facts"], statuses: ["repaired"] };
 const FULL_SHA = /^[0-9a-f]{40}$/;
 // The marker reader only accepts a hex head, so a build with anything else would post an undetectable review.
 // The batch commands stamp or compare the head, so they take the same full-SHA check.
