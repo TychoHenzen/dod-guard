@@ -1,6 +1,6 @@
 import { acceptanceCriteria } from "../../../../lib/acceptance-criteria.mjs";
 import { API_REPOSITORY_URL, urlRepository } from "../../../../lib/repository-identity.mjs";
-import { canonicalLens, requireEntryShape, requireQuestion } from "./plan-entry.mjs";
+import { canonicalLens, isEdgeQuestion, requireEntryShape, requireQuestion } from "./plan-entry.mjs";
 import { REVIEWERS } from "./reviewer-results.mjs";
 
 function isObject(value) {
@@ -114,8 +114,9 @@ function questionLimit(slotCount) {
 }
 
 function requireQuestionCount(slot, questions, limit) {
-  if (questions.length > limit) {
-    throw new Error(`Slot ${slot} has ${questions.length} questions; the limit is ${limit}`);
+  const { length } = questions.filter((question) => !isEdgeQuestion(question));
+  if (length > limit) {
+    throw new Error(`Slot ${slot} has ${length} questions; the limit is ${limit}`);
   }
 }
 

@@ -10,7 +10,13 @@ const SCRIPT = fileURLToPath(new URL("review-findings.mjs", import.meta.url));
 const HEAD = "0a0a".repeat(10);
 
 const run = (command, flags) => spawnSync(process.execPath, [SCRIPT, command, ...flags], { encoding: "utf8" });
-const q = (slot, n) => ({ id: `Q${slot}${n}`, lens: "review-pr-feature", question: "q?", files: ["a.mjs"] });
+const q = (slot, n) => ({
+  id: `Q${slot}${n}`,
+  lens: "review-pr-feature",
+  question: "q?",
+  files: ["a.mjs"],
+  risk: "The behavior is missing",
+});
 
 // Two slots of five questions: no two slots fit one batch, so the plan cuts into b01 and b02.
 function setup(t) {

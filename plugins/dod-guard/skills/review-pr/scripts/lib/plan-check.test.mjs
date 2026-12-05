@@ -14,7 +14,13 @@ const SLOTS = [
   { slot: "file:src/a.mjs", kind: "file" },
   { slot: "criterion:1", kind: "criterion", text: "AC-01 first" },
 ];
-const ask = (id, lens) => ({ id, lens, question: `Does ${lens} hold?`, files: ["src/a.mjs"] });
+const ask = (id, lens) => ({
+  id,
+  lens,
+  question: `Does ${lens} hold?`,
+  files: ["src/a.mjs"],
+  risk: "The behavior is missing",
+});
 const PLAN = [
   { slot: "file:src/a.mjs", questions: [ask("F1", "review-pr-feature"), ask("D1", "review-pr-design")] },
   { slot: "criterion:1", questions: [ask("R1", "review-pr-reliability"), ask("H1", "review-pr-hygiene")] },
@@ -56,6 +62,30 @@ test("names the file when the plan file is not JSON", () => {
   withFiles(PLAN, ({ args, put }) => {
     const plan = put("plan.json", "{not json");
     assert.throws(() => checkPlan({ ...args, plan }), /Cannot read JSON from .*plan/);
+  });
+});
+
+test("refuses a question without risk, naming its slot and id", () => {
+  const { risk: _risk, ...bare } = ask("F1", "review-pr-feature");
+  const planWith = (question) => [PLAN[1], { slot: "file:src/a.mjs", questions: [question, PLAN[0].questions[1]] }];
+  withFiles(planWith(bare), ({ args, put }) => {
+    assert.throws(() => checkPlan(args), /Question F1 in slot file:src\/a\.mjs needs a `risk` text/);
+    put("plan.json", planWith({ ...bare, risk: "  " }));
+    assert.throws(() => checkPlan(args), /needs a `risk` text/);
+    put("plan.json", planWith({ ...bare, risk: "A look-alike host is accepted" }));
+    assert.deepEqual(checkPlan(args), { slots: 2, questions: 4, exclusions: 0 });
+  });
+});
+
+test("edge questions of the reliability lens do not count toward the slot limit", () => {
+  const edge = (id, lens) => ({ ...ask(id, lens), edge: true });
+  const planWith = (...extra) => [{ ...PLAN[0], questions: [...PLAN[0].questions, ...extra] }, PLAN[1]];
+  withFiles(planWith(edge("R2", "review-pr-reliability"), edge("R3", "review-pr-reliability")), ({ args, put }) => {
+    assert.deepEqual(checkPlan(args), { slots: 2, questions: 6, exclusions: 0 });
+    put("plan.json", planWith(edge("F3", "review-pr-feature")));
+    assert.throws(() => checkPlan(args), /Slot file:src\/a\.mjs has 3 questions; the limit is 2/);
+    put("plan.json", planWith(ask("R2", "review-pr-reliability")));
+    assert.throws(() => checkPlan(args), /the limit is 2/);
   });
 });
 

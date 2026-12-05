@@ -173,6 +173,7 @@ const q = (id, lens, extra) => ({
   lens,
   question: "What holds?",
   files: ["src/a.mjs"],
+  risk: "The behavior is missing",
   status: "verified",
   ...extra,
 });

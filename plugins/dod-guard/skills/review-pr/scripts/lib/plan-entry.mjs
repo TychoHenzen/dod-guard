@@ -18,6 +18,12 @@ function isScannerQuestion(question) {
   return Array.isArray(question.scanner) && question.scanner.length > 0;
 }
 
+// The planner asks one edge question per changed parser or matcher, so a file
+// can need more of them than the per-slot limit leaves room for.
+function isEdgeQuestion(question) {
+  return question?.edge === true && canonicalLens(question.lens) === "review-pr-reliability";
+}
+
 function oneLine(value) {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 }
@@ -89,6 +95,9 @@ function requireQuestion(question, slot, ids) {
     );
   }
   const id = oneLine(question.id);
+  if (oneLine(question.risk) === "") {
+    throw new Error(`Question ${id} in slot ${slot} needs a \`risk\` text that names the failure it probes`);
+  }
   const { length } = oneLine(question.question);
   if (length > MAX_QUESTION_CHARS && !isScannerQuestion(question)) {
     throw new Error(`Question ${id} in slot ${slot} is ${length} characters; the limit is ${MAX_QUESTION_CHARS}`);
@@ -99,4 +108,4 @@ function requireQuestion(question, slot, ids) {
   ids.add(id);
 }
 
-export { canonicalLens, oneLine, requireEntryShape, requireQuestion };
+export { canonicalLens, isEdgeQuestion, oneLine, requireEntryShape, requireQuestion, STATUSES };
