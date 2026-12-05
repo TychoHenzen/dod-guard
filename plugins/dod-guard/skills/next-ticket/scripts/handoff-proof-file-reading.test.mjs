@@ -70,6 +70,7 @@ test("reads only local files: no network, process, or GitHub module is imported"
     "../../../lib/pbi-format-remainder.mjs",
     "../../../lib/post-push-input.mjs",
     "../../../lib/preflight-checkpoint.mjs",
+    "../../../lib/pull-request-ci-rows.mjs",
     "../../../lib/step-plan-proxy.mjs",
     "../../complete-pr/scripts/finalization-gate.mjs",
     "./structured-workflow-proof.mjs",

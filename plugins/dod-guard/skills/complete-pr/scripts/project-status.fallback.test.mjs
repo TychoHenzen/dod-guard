@@ -8,6 +8,7 @@ import { writeProjectStatusesWithFallback } from "./project-status.mjs";
 import { createRunner } from "./project-status-fixtures.mjs";
 
 const SECRET_PATTERN = /secret/;
+const rateLimited = () => Object.assign(new Error("API rate limit exceeded"), { status: 429 });
 
 async function runRateLimitFallback(failure) {
   const { calls, runner } = backlogRunner();
@@ -28,7 +29,7 @@ async function runRateLimitFallback(failure) {
 test("routes MCP rate-limit writes through guarded REST readback without duplicate PATCHes", async () => {
   const runs = await Promise.all(
     [
-      Object.assign(new Error("API rate limit exceeded"), { status: 429 }),
+      rateLimited(),
       Object.assign(new Error("API rate limit exceeded token=secret"), {
         status: 403,
         headers: { "X-RateLimit-Reset": "1700000000" },
@@ -43,7 +44,9 @@ test("routes MCP rate-limit writes through guarded REST readback without duplica
     assert.equal(evidence[0].failure.category, "mcp_rate_limit");
     assert.doesNotMatch(evidence[0].failure.message, SECRET_PATTERN);
   }
+});
 
+test("sends no REST PATCH when the rate-limited MCP write already landed", async () => {
   const statuses = new Map([[ITEM_IDS[0], "Backlog"]]);
   const { calls, runner } = createRunner({ statuses });
   const result = await writeProjectStatusesWithFallback({
@@ -51,30 +54,32 @@ test("routes MCP rate-limit writes through guarded REST readback without duplica
     commandRunner: runner,
     primaryMutation: () => {
       statuses.set(ITEM_IDS[0], "Done");
-      throw Object.assign(new Error("API rate limit exceeded"), { status: 429 });
+      throw rateLimited();
     },
   });
   assert.equal(result.transport, "rest");
   assert.equal(calls.filter((args) => args.includes("PATCH")).length, 0);
+});
 
-  const unresolvedStatuses = new Map([[ITEM_IDS[0], "Backlog"]]);
-  const unresolved = createRunner({ statuses: unresolvedStatuses });
-  const unresolvedRunner = (args) => {
-    const value = unresolved.runner(args);
+test("rejects the REST fallback when the readback still shows Backlog", async () => {
+  const statuses = new Map([[ITEM_IDS[0], "Backlog"]]);
+  const { calls, runner } = createRunner({ statuses });
+  const staleRunner = (args) => {
+    const value = runner(args);
     if (args.includes("PATCH")) {
-      unresolvedStatuses.set(ITEM_IDS[0], "Backlog");
+      statuses.set(ITEM_IDS[0], "Backlog");
     }
     return value;
   };
   await assert.rejects(
     writeProjectStatusesWithFallback({
       ...writeOptions({ itemIds: [ITEM_IDS[0]] }),
-      commandRunner: unresolvedRunner,
+      commandRunner: staleRunner,
       primaryMutation: () => {
-        throw Object.assign(new Error("API rate limit exceeded"), { status: 429 });
+        throw rateLimited();
       },
     }),
     (error) => error.details.restFailure.message.includes("read back Backlog, expected Done"),
   );
-  assert.equal(unresolved.calls.filter((args) => args.includes("PATCH")).length, 1);
+  assert.equal(calls.filter((args) => args.includes("PATCH")).length, 1);
 });

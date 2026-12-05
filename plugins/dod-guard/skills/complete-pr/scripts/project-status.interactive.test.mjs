@@ -7,6 +7,8 @@ import { writeOptions } from "./fixtures/project-status-write.mjs";
 import { writeProjectStatusesWithFallback } from "./project-status.mjs";
 import { createRunner } from "./project-status-fixtures.mjs";
 
+const AWAITING_FORM_REPLY = { isError: true, structuredContent: { status: "awaiting_user_submission" } };
+
 test("routes an interactive status form only after a no-op readback", async () => {
   const statuses = new Map([[ITEM_IDS[0], "Backlog"]]);
   const { calls, runner } = createRunner({ statuses });
@@ -17,7 +19,7 @@ test("routes an interactive status form only after a no-op readback", async () =
     commandRunner: runner,
     primaryMutation: () => {
       primaryCalls += 1;
-      return { isError: true, structuredContent: { status: "awaiting_user_submission" } };
+      return AWAITING_FORM_REPLY;
     },
     readback: ({ phase }) => {
       phases.push(phase);

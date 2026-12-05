@@ -12,6 +12,7 @@ import { parseIssueBodyRecords } from "../../../lib/issue-body-records.mjs";
 import { pbiFormatRemainder } from "../../../lib/pbi-format-remainder.mjs";
 import { postPushInput } from "../../../lib/post-push-input.mjs";
 import { checkpointRemainder, checkpointSection, readPreflightCheckpoint } from "../../../lib/preflight-checkpoint.mjs";
+import { pullRequestCiRowRemainder } from "../../../lib/pull-request-ci-rows.mjs";
 import { proxyRemainder } from "../../../lib/step-plan-proxy.mjs";
 import { evaluateStructuredFinalization } from "../../complete-pr/scripts/finalization-gate.mjs";
 import { evaluateConvergence } from "./structured-workflow-proof.mjs";
@@ -24,8 +25,8 @@ function outcomeOf(remainder) {
 // convergence remainder. Requirement-id disagreements, a head stored in a
 // lens-ownership entry, an `independent` flag on a task with no linked child and a
 // body over the handoff's limits join the remainder in this proof only, and so do
-// a Godot row that asks for a window and, under --pbi-format, the standards/pbi-format.md
-// check, so post-push and finalization never see them.
+// a row that only a pull request's CI can pass, a Godot row that asks for a window and, under
+// --pbi-format, the standards/pbi-format.md check, so post-push and finalization never see them.
 function refinementProof({ body, children, plans = [], godot = false, pbiFormat = false }) {
   const parsed = parseIssueBodyRecords(body);
   if (parsed.errors.length > 0) return { outcome: "parse error", remainder: parsed.errors };
@@ -39,6 +40,7 @@ function refinementProof({ body, children, plans = [], godot = false, pbiFormat 
     ...convergence.remainder,
     ...proxyRemainder(plans),
     ...(godot ? godotWindowRemainder(parsed.input.plannedAcceptanceMatrix) : []),
+    ...pullRequestCiRowRemainder(parsed.input.plannedAcceptanceMatrix),
     ...(pbiFormat ? pbiFormatRemainder(body, parsed.input.records.requirements) : []),
   ]);
 }
