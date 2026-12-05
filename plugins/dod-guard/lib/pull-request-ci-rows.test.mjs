@@ -17,6 +17,13 @@ const PR_ONLY = [
   "exact-head CI passes before review",
   "the PR checks are green",
   "gh workflow run ci.yml --ref codex/1 succeeds",
+  "the CI run of the pull request concludes success",
+  "CI on the draft PR is green",
+  "the ci.yml run for a pull request concludes success",
+  "the status checks on the PR pass",
+  "the workflow run for this pull request concludes success",
+  "no local run replaces the CI run on the head",
+  "no CI run, only the required checks on the head count",
 ];
 const LOCAL = [
   "node scripts/ci/validate-plugins.mjs exits 0",
@@ -24,9 +31,15 @@ const LOCAL = [
   "node quality-pr-gate.mjs --base=<sha> --block-on=high exits 0 on the committed head",
   "the draft pull request body repeats every criterion",
   "ci.yml defines a build-test job that runs npm test",
+  "ci.yml runs on pull request events",
+  "the length check on the PR body passes",
   "no pull request CI run is needed",
   "without the pull request's own CI run",
   "not an exact-head CI run",
+  "no pull request CI run for the head is needed",
+  "without the pull request's own CI run for the head",
+  "no CI run on the head is needed",
+  "no CI run of the pull request is needed",
 ];
 
 test("flags a row that only a pull request's CI can pass", () => {
@@ -45,6 +58,9 @@ test("names the row and every ask", () => {
   assert.deepEqual(pullRequestCiRowRemainder([row("exact-head CI passes")]), [msg("R1", "an exact-head CI run")]);
   assert.deepEqual(pullRequestCiRowRemainder([row("the pull request's own CI run for the head concludes success")]), [
     msg("R1", "a pull request's CI run and a CI run on the head"),
+  ]);
+  assert.deepEqual(pullRequestCiRowRemainder([row("the CI run of the pull request concludes success")]), [
+    msg("R1", "a pull request's CI run"),
   ]);
 });
 

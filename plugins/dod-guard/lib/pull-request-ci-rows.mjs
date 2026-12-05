@@ -6,25 +6,35 @@
 
 import { normalizeRow } from "./matrix-row-normalize.mjs";
 
-// A negated phrase ("no pull request CI run") restates the rule, so it is not a request.
-const NOT_NEGATED = "(?<!\\b(?:no|not|never|without)\\s+(?:an?\\s+|the\\s+)?)";
+const PR = "(?:pull request|PR)";
+const PR_CHECK = `\\b${PR}(?:'s|s')?\\s+(?:own\\s+)?(?:CI|checks?|status checks?|workflow runs?)\\b`;
+// ASSUMPTION: after "of", "on" or "for", a bare "check" can mean a local check of the pull request body, and
+// "ci.yml runs on" describes the workflow file, so neither is read as a run of the pull request.
+const CHECK_OF_PR =
+  "\\b(?:CI(?:\\s+runs?)?|(?:ci\\.yml|workflow)\\s+run|status\\s+checks?)\\s+(?:of|on|for)\\s+" +
+  `(?:(?:the|a|this)\\s+)?(?:draft\\s+)?${PR}\\b`;
+const EXACT_HEAD_CHECK = "\\b(?:exact|pushed)[- ]head\\s+(?:CI|checks?|runs?)\\b";
+const HEAD_RUN =
+  "\\b(?:CI|ci\\.yml)\\s+runs?\\b[^.\\n]{0,40}?\\b(?:on|for|at)\\s+(?:the\\s+)?" +
+  "(?:pushed\\s+|branch\\s+|exact\\s+)?head\\b";
+const DISPATCH = "\\bfull=true\\b|\\bworkflow_dispatch\\b|\\bgh\\s+workflow\\s+run\\b";
+const REQUIRED_CHECKS = "\\brequired\\s+(?:status\\s+)?checks?\\b";
+const RUN_NOUN = "\\b(?:ci\\.yml|CI|status\\s+checks?|workflow\\s+runs?)\\b";
 
-// ASSUMPTION: these phrasings are the ones seen on CardCleaner #492 and #445. A row worded another way passes this
-// rule and is refused by post-push as before.
+// A negated noun ("no pull request CI") restates the rule. It is cut from the text before any ask is read, so no
+// other ask can be built on it ("CI run for the head"), while a later clause is still read.
+const NEGATED_NOUNS = [PR_CHECK, EXACT_HEAD_CHECK, DISPATCH, REQUIRED_CHECKS, RUN_NOUN].join("|");
+const NEGATED = new RegExp(`\\b(?:no|not|never|without)\\s+(?:an?\\s+|the\\s+)?(?:${NEGATED_NOUNS})`, "gi");
+
+// ASSUMPTION: these phrasings are the ones seen on CardCleaner #492 and #445, in either word order. A row worded
+// another way passes this rule and is refused by post-push as before.
 const ASKS = [
-  [
-    "a pull request's CI run",
-    "\\b(?:pull request|PR)(?:'s|s')?\\s+(?:own\\s+)?(?:CI|checks?|status checks?|workflow runs?)\\b",
-  ],
-  ["an exact-head CI run", "\\b(?:exact|pushed)[- ]head\\s+(?:CI|checks?|runs?)\\b"],
-  [
-    "a CI run on the head",
-    "\\b(?:CI|ci\\.yml)\\s+runs?\\b[^.\\n]{0,40}?\\b(?:on|for|at)\\s+(?:the\\s+)?" +
-      "(?:pushed\\s+|branch\\s+|exact\\s+)?head\\b",
-  ],
-  ["a workflow dispatch", "\\bfull=true\\b|\\bworkflow_dispatch\\b|\\bgh\\s+workflow\\s+run\\b"],
-  ["the required checks", "\\brequired\\s+(?:status\\s+)?checks?\\b"],
-].map(([label, source]) => ({ label, pattern: new RegExp(`${NOT_NEGATED}(?:${source})`, "i") }));
+  ["a pull request's CI run", `${PR_CHECK}|${CHECK_OF_PR}`],
+  ["an exact-head CI run", EXACT_HEAD_CHECK],
+  ["a CI run on the head", HEAD_RUN],
+  ["a workflow dispatch", DISPATCH],
+  ["the required checks", REQUIRED_CHECKS],
+].map(([label, source]) => ({ label, pattern: new RegExp(source, "i") }));
 
 const WHY = "which no run can supply before the draft pull request exists";
 const FIX = 'move it out of the matrix to a "Pending exact-head CI" line under Verification';
@@ -34,7 +44,9 @@ function rowText(row) {
 }
 
 function asksIn(text) {
-  return ASKS.filter(({ pattern }) => pattern.test(text)).map(({ label }) => label);
+  // A mark no pattern reads as a space, so the words around a cut never join into a new ask.
+  const asked = text.replace(NEGATED, "|");
+  return ASKS.filter(({ pattern }) => pattern.test(asked)).map(({ label }) => label);
 }
 
 function rowRemainder(raw, index) {
