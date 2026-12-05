@@ -74,6 +74,16 @@ export function collectFiles(targets, root, excludes) {
 }
 
 /**
+ * A text's lines, counted as `wc -l` counts them: the empty text after a final
+ * newline is no line. A last line without a newline still counts.
+ */
+export function splitLines(source) {
+  const lines = source.split(/\r?\n/);
+  if (lines.at(-1) === "") lines.pop();
+  return lines;
+}
+
+/**
  * Read each file and attach its raw text, line array, and test/prod role.
  * `testPaths` are repo-declared test-support fragments (`--test-path`).
  */
@@ -85,7 +95,7 @@ export function loadFiles(files, testPaths = []) {
     loaded.push({
       ...file,
       source,
-      lines: source.split(/\r?\n/),
+      lines: splitLines(source),
       isTest: isTestPath(file.rel, testPaths),
     });
   }

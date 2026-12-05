@@ -5,7 +5,7 @@ import { basename, dirname, join } from "node:path";
 import { IGNORED_FILE_PATTERNS, severityFor } from "./config.mjs";
 import { strip } from "./strip.mjs";
 import { push } from "./violations.mjs";
-import { readText } from "./walk.mjs";
+import { readText, splitLines } from "./walk.mjs";
 
 /** Compiler and source-generator output that legitimately shares a partial. */
 const GENERATED_PARTIAL = /\.g(?:\.i)?\.cs$/i;
@@ -67,7 +67,7 @@ export function checkPartialTypes({ file, config, code, types, out }) {
   const siblings = siblingSources(file.path)
     .map((source) => ({
       code: strip(source, "cs").code,
-      lines: source.split(/\r?\n/).length,
+      lines: splitLines(source).length,
     }))
     .filter((sibling) => namespaceOf(sibling.code) === namespace);
   for (const type of partials) {
