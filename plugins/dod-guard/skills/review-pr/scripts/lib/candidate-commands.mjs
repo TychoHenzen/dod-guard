@@ -1,7 +1,6 @@
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
-import { writeFileSync } from "node:fs";
 import { readJsonFile, readTextFile } from "../../../../lib/read-text.mjs";
 import { scannerCandidates } from "./finding-ids.mjs";
+import { writeJson } from "./plan-files.mjs";
 import { regenerate } from "./regenerated-inputs.mjs";
 import { requireFreshAnswers } from "./review-batches.mjs";
 import { pbiIssue, subIssueList } from "./review-slots.mjs";
@@ -14,10 +13,6 @@ function pbiInputs(args) {
     pbi: pbiIssue(readJsonFile(args.pbi), args.pbi),
     subIssues: subIssueList(readJsonFile(args["sub-issues"]), args["sub-issues"]),
   };
-}
-
-function writeJson(path, value) {
-  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
 function scannerList(args) {
