@@ -166,6 +166,10 @@ start; never write it long and then cut it.
   thread or a reply in one, and `handoff` 17000 for the whole
   `## Implementation handoff` comment. Post only on exit 0. Exit 1 means
   nothing was posted: write the text again shorter, never cut it off.
+- The check also refuses text that holds UTF-8 read as cp1252 (a misread
+  accent, dash, quote or emoji) and names the line.
+- Read GitHub JSON and every saved text as UTF-8. In Python pass
+  `encoding="utf-8"` to `open()`, because its Windows default is cp1252.
 - State each point once and cite `file:line` instead of quoting code. List
   findings, decisions, and what changed. Leave out the plan you followed, the
   checks that passed, and a transcript of the questions asked: a later step
