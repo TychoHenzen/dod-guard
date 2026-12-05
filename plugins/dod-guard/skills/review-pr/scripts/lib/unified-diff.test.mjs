@@ -95,7 +95,7 @@ test("lists each deleted path from its header, spaced and quoted ones included",
     "-a",
   ].join("\n");
 
-  assert.deepEqual(parseDiffLines(diff).deleted, ["notes/empty file.txt", "art/ü.png", "gone.md"]);
+  assert.deepEqual(parseDiffLines(diff).deleted, ["notes/empty file.txt", "art/\u00fc.png", "gone.md"]);
 });
 
 // Git shows a symlink that became a regular file as a deletion and a creation.

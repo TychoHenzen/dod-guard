@@ -83,7 +83,7 @@ test("the same inputs always produce the same slots", () => {
 test("zero sub-issues is valid", () => {
   for (const subs of [[], [[]]]) {
     const ids = slotsFor(DIFF, PBI_JSON, subs).map((slot) => slot.slot);
-    assert.deepEqual(ids, ["file:src/added.mjs", "file:docs/ü.md", "file:gone.md", "criterion:1", "criterion:2"]);
+    assert.deepEqual(ids, ["file:src/added.mjs", "file:docs/\u00fc.md", "file:gone.md", "criterion:1", "criterion:2"]);
   }
 });
 
