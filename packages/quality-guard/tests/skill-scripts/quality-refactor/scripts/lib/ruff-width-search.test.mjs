@@ -1,14 +1,21 @@
 // Which ruff config decides a Python file's width.
 
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { test } from "node:test";
-import { at, FALLBACK, resolveIn } from "./formatter-width-test-support.mjs";
+import { createWidthResolver } from "#quality-guard-formatter-width";
+import {
+  at,
+  FALLBACK,
+  resolveIn,
+  tempTree,
+} from "./formatter-width-test-support.mjs";
 
 const ruff = (width) => `line-length = ${width}\n`;
 const pyproject = (width) => `[tool.ruff]\nline-length = ${width}\n`;
 
-function widthIn(t, files, path = "pkg/a.py") {
-  return resolveIn(t, files, [path])[0];
+function widthIn(t, files) {
+  return resolveIn(t, files, ["pkg/a.py"])[0];
 }
 
 test("the config nearest the file wins", (t) => {
@@ -50,5 +57,6 @@ test("a ruff config that cannot be read keeps the default", (t) => {
 
 test("a ruff config above the scan root is not read", (t) => {
   const files = { "ruff.toml": ruff(100) };
-  assert.deepEqual(widthIn(t, files, "../a.py"), FALLBACK);
+  const widthFor = createWidthResolver(join(tempTree(t, files), "inner"));
+  assert.deepEqual(widthFor("a.py"), FALLBACK);
 });
