@@ -9,9 +9,9 @@ import { fileURLToPath } from "node:url";
 import { runCli } from "./closure.mjs";
 import { capture } from "./fixtures/closure-cli.mjs";
 import { fakeGitHub, mergeResult, REPOSITORY, recordedSnapshot } from "./lib/closure.test-support.mjs";
+import { HANDOFF } from "./lib/harness/closure-record-handoff.mjs";
 
 const SCRIPT = fileURLToPath(new URL("closure.mjs", import.meta.url));
-const HANDOFF = '## Implementation handoff\n\n## Acceptance matrix\n\n```json\n[{"id":"AC-01","status":"pass"}]\n```\n';
 const utf8Bom = (text) => Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(text, "utf8")]);
 const utf16Bom = (text) => Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")]);
 
