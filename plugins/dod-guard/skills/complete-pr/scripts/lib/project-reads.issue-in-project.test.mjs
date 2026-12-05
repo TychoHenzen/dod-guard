@@ -5,7 +5,7 @@ import { it } from "node:test";
 import { ENDPOINT, fakeRest, issueProjectItemNode, issueProjectItemsReply } from "./closure-snapshot.test-support.mjs";
 import { OWNER, ok } from "./fixtures/rest-shapes.mjs";
 import { isIssueProjectItemsRead, issueProjectItemsReadArgs } from "./issue-project-items-query.mjs";
-import { readIssueStatusInProject } from "./project-reads.mjs";
+import { readIssueItemInProject } from "./project-reads.mjs";
 
 const PROJECT_NUMBER = 2;
 const OTHER_PROJECT = 3;
@@ -21,7 +21,7 @@ const ISSUE_NUMBER = 24;
 function read(reply) {
   const { calls, runner } = fakeRest({ [ENDPOINT.issueProjectItems]: reply });
   const issue = { repository: REPOSITORY, number: ISSUE_NUMBER };
-  return { calls, read: () => readIssueStatusInProject(PROJECT, issue, runner) };
+  return { calls, read: () => readIssueItemInProject(PROJECT, issue, runner)?.status ?? null };
 }
 
 it("reads the Status of the issue's item in the given Project with one GraphQL call", () => {
@@ -30,6 +30,23 @@ it("reads the Status of the issue's item in the given Project with one GraphQL c
   assert.equal(run(), "Done");
   assert.equal(calls.length, ONE_CALL);
   assert.deepEqual(calls[0], issueProjectItemsReadArgs(REPOSITORY, ISSUE_NUMBER));
+});
+
+it("returns the numeric item id beside the Status", () => {
+  const { runner } = fakeRest({
+    [ENDPOINT.issueProjectItems]: issueProjectItemsReply([issueProjectItemNode(PROJECT_NUMBER, "Todo")]),
+  });
+  const issue = { repository: REPOSITORY, number: ISSUE_NUMBER };
+
+  assert.deepEqual(readIssueItemInProject(PROJECT, issue, runner), { itemId: 7002, status: "Todo" });
+});
+
+it("stops on an item without a numeric fullDatabaseId", () => {
+  for (const fullDatabaseId of [undefined, null, "", "PVTI_x", "0"]) {
+    const node = { ...issueProjectItemNode(PROJECT_NUMBER, "Todo"), fullDatabaseId };
+
+    assert.throws(() => read(issueProjectItemsReply([node])).read(), { code: "github_response_shape" });
+  }
 });
 
 it("gives the same answer on every repeated read", () => {
@@ -112,6 +129,7 @@ it("recognizes exactly the documented read", () => {
   const args = issueProjectItemsReadArgs(REPOSITORY, ISSUE_NUMBER);
   const withQuery = (query) => args.with(QUERY_AT, `query=${query}`);
 
+  assert.equal(args[QUERY_AT].includes("nodes { fullDatabaseId project"), true);
   assert.equal(isIssueProjectItemsRead(args), true);
   assert.equal(isIssueProjectItemsRead(withQuery("query { viewer { login } }")), false);
   assert.equal(isIssueProjectItemsRead(args.slice(0, -QUERY_AT + 1)), false);

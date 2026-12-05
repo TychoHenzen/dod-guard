@@ -1,5 +1,5 @@
 // The one read that places an issue in GitHub Projects: the issue's own projectItems relation in a
-// single GraphQL query, with each item's Status value and its Project's number and owner. The REST
+// single GraphQL query, with each item's numeric id, Status value, and its Project's number and owner. The REST
 // Project items list is not used for this. It answered identical requests with 99, 99, 0, and 113
 // items (HTTP 200 with a next link), so a missing row there cannot mean "not an item of the Project".
 // Here an absent item is meaningful only because the whole relation arrived in one complete response;
@@ -19,6 +19,15 @@ function projectOf(node) {
     throw contractError("items with a Project number, closed flag, and owner login");
   }
   return { number: project.number, closed: project.closed, ownerLogin: login };
+}
+
+// The numeric id the REST Project item endpoints take. GraphQL sends this BigInt as a string.
+function itemIdOf(node) {
+  const itemId = Number(node?.fullDatabaseId);
+  if (!(Number.isSafeInteger(itemId) && itemId > 0)) {
+    throw contractError("items with a numeric fullDatabaseId");
+  }
+  return itemId;
 }
 
 // Null when the item has no Status value. Only the item the caller asked about must have one, so the
@@ -65,13 +74,13 @@ function requestProjectItems(repository, issueNumber, runner) {
   return completeRelation(parseResponse(result.stdout));
 }
 
-// Every Project item of the issue as {number, closed, ownerLogin, status|null}.
+// Every Project item of the issue as {itemId, number, closed, ownerLogin, status|null}.
 function readIssueProjectItems(repository, issueNumber, runner) {
   if (!isRepositoryName(repository)) {
     throw new Error("Repository must be in owner/name form.");
   }
   const { nodes } = requestProjectItems(repository, issueNumber, runner);
-  return nodes.map((node) => ({ ...projectOf(node), status: statusOf(node) }));
+  return nodes.map((node) => ({ ...projectOf(node), itemId: itemIdOf(node), status: statusOf(node) }));
 }
 
 export { readIssueProjectItems };

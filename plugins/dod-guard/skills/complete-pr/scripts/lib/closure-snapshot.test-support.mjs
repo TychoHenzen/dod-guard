@@ -6,6 +6,7 @@ import { failed, OWNER, ok, REPO } from "./fixtures/rest-shapes.mjs";
 import { ISSUE_PROJECT_ITEMS_READ, isIssueProjectItemsRead } from "./issue-project-items-query.mjs";
 
 const FIELD_IDS = [101, 102, 103, 104];
+const ITEM_ID_BASE = 7000;
 
 const ENDPOINT = {
   repository: `repos/${REPO}`,
@@ -47,12 +48,16 @@ function linkedProjectsReply(nodes, { hasNextPage = false } = {}) {
 
 // One Project item of the issue in the shape the issue.projectItems read returns. A null status is an
 // item with no Status value.
-function issueProjectItemNode(number, status, { closed = false, login = OWNER } = {}) {
+function issueProjectItemNode(number, status, { closed = false, login = OWNER, itemId = ITEM_ID_BASE + number } = {}) {
   let fieldValueByName = null;
   if (status !== null) {
     fieldValueByName = { name: status };
   }
-  return { project: { number, closed, owner: { __typename: "User", login } }, fieldValueByName };
+  return {
+    fullDatabaseId: String(itemId),
+    project: { number, closed, owner: { __typename: "User", login } },
+    fieldValueByName,
+  };
 }
 
 // The issue.projectItems read's answer: the whole relation, or a first page when hasNextPage is true.
@@ -107,6 +112,7 @@ function fakeRest(routes) {
 export {
   ENDPOINT,
   fakeRest,
+  ITEM_ID_BASE,
   issueProjectItemNode,
   issueProjectItemsReply,
   linkedProjectNode,

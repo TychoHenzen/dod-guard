@@ -11,7 +11,7 @@ const QUERY = [
   "repository(owner: $owner, name: $name) {",
   "issue(number: $number) {",
   `projectItems(first: ${PAGE_SIZE}) {`,
-  "nodes { project { number closed owner {",
+  "nodes { fullDatabaseId project { number closed owner {",
   "__typename ... on User { login } ... on Organization { login }",
   "} }",
   'fieldValueByName(name: "Status") { __typename ... on ProjectV2ItemFieldSingleSelectValue { name } } }',

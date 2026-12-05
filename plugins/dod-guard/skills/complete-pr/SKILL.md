@@ -103,7 +103,7 @@ Pass exactly one route. On the structured route, pass `--handoff-file` with the 
 
 The helper can wait about 30 minutes. For a foreground limit shorter than that, start it with `node <skill-dir>/scripts/run-detached.mjs start <state-dir> -- node <skill-dir>/scripts/complete-pr.mjs ...`, then call `node <skill-dir>/scripts/run-detached.mjs wait <state-dir> --seconds 240` until it prints `exited`; its exitCode is the helper's. Wait on the same state directory, never start a second copy, never kill it. On a stop the helper also writes `{ok:false, code, message, recovery}` to stdout.
 
-Pass the exact pushed head SHA already verified. The helper never adopts a mutable provider head as its first acceptance signal. It readies the draft, dispatches CI if needed, waits for every required check, merges through REST with the expected head SHA, confirms the linked issue, and deletes the remote branch. Local cleanup touches only the current checkout, and only when it is clean and fast-forwardable; report any preserved checkout state or local ref, and never touch another checkout. After it moves that checkout, it runs `git submodule update --recursive -q`, so each initialized submodule sits at the commit the new HEAD records and an uninitialized one stays uninitialized. When git cannot move a submodule, the result's `local.staleSubmodules` holds git's reason. Report it, because a whole-tree `git add -A` in that checkout would record the old submodule pointer. A successful workflow run alone is not acceptance.
+Pass the exact pushed head SHA already verified. The helper never adopts a mutable provider head as its first acceptance signal. It readies the draft, dispatches CI if needed, waits for every required check, merges through REST with the expected head SHA, confirms the linked issue, and deletes the remote branch. Local cleanup touches only the current checkout, and only when it is clean and fast-forwardable; report any preserved checkout state or local ref, and never touch another checkout. A clean checkout already on the default branch is fast-forwarded to origin: `local.currentCheckout` reads `fast_forwarded`, or `fast_forward_refused` when git cannot. After it moves that checkout, it runs `git submodule update --recursive -q`, so each initialized submodule sits at the commit the new HEAD records and an uninitialized one stays uninitialized. When git cannot move a submodule, the result's `local.staleSubmodules` holds git's reason. Report it, because a whole-tree `git add -A` in that checkout would record the old submodule pointer. A successful workflow run alone is not acceptance.
 
 - `merge_conflict`: see "Triage a merge conflict".
 - `handoff_unreadable`: the helper could not read the handoff file or its acceptance matrix, and nothing changed. Fix or refetch the handoff, then rerun.
@@ -131,7 +131,7 @@ node <skill-dir>/scripts/complete-pr.mjs <owner/repository> <pull-request-number
 node <skill-dir>/scripts/complete-pr.mjs <owner/repository> <pull-request-number> --recover-merged (--handoff-file <handoff> [--children <n,...>] | --ordinary | --no-linked-issue)
 ```
 
-A dry run deletes and switches nothing. Recovery posts the completion records before the branch cleanup, as the helper does, while a dry run posts none and reports `completion.dryRun`.
+A dry run deletes, switches and fast-forwards nothing. Recovery posts the completion records before the branch cleanup, as the helper does, while a dry run posts none and reports `completion.dryRun`.
 
 ## Triage a merge conflict
 

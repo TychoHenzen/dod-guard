@@ -18,7 +18,7 @@ import { optionsOf } from "./lib/ticket-precondition-options.mjs";
 const USAGE = `usage: ticket-preconditions.mjs --repository=<owner/name> --issue=<n> --expect-status=<name>
 
 Checks one issue against the repository's single open linked Project.
-exit 0  {outcome: "ready", repository, issue, project: {ownerLogin, number, title}, status}
+exit 0  {outcome: "ready", repository, issue, project: {ownerLogin, number, title}, status, itemId}
 exit 1  {outcome: "stop", check, detail}
         check: linked-project-none | linked-project-several | issue-not-in-repository
                | issue-not-in-project | status-blank | status-mismatch

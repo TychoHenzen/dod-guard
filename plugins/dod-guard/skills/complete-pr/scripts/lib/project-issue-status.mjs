@@ -72,17 +72,17 @@ function inProject({ ownerLogin, number }) {
   return (item) => item.number === number && item.ownerLogin.toLowerCase() === owner;
 }
 
-// The Status of one issue in a Project the caller already resolved ({ownerLogin, number}): null when the
-// issue's complete Project item relation holds no item in that Project, a contract error when it holds
-// several. An item whose Status field holds no value answers "", so the caller can name that stop. The
-// relation comes from one GraphQL query on the issue, never from the REST items list, whose pages are
-// unstable. Any failed or incomplete read throws. The issue is {repository, number}.
-export function readIssueStatusInProject(project, issue, commandRunner) {
+// The item of one issue in a Project the caller resolved ({ownerLogin, number}): {itemId, status}, where
+// itemId is the numeric REST item id and status is "" for a Status with no value. Null when the issue's
+// complete Project item relation holds no item in that Project; a contract error when it holds several.
+// The relation comes from one GraphQL query, never the REST items list, whose pages are unstable. Any
+// failed or incomplete read throws. The issue is {repository, number}.
+export function readIssueItemInProject(project, issue, commandRunner) {
   const matching = readIssueProjectItems(issue.repository, issue.number, commandRunner).filter(inProject(project));
   if (matching.length > 1) {
     throw githubResponseContractError(ISSUE_PROJECT_ITEMS_READ, "exactly one item of the issue in the Project");
   }
-  return matching.length === 0 ? null : (matching[0].status ?? "");
+  return matching.length === 0 ? null : { itemId: matching[0].itemId, status: matching[0].status ?? "" };
 }
 
 // The Status of one issue in the one open Project that holds exactly one item for it. An item whose
