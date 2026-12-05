@@ -1,4 +1,5 @@
-import { canonicalLens, STATUSES } from "./plan-entry.mjs";
+import { canonicalLens } from "./plan-entry.mjs";
+import { STATUSES } from "./plan-question.mjs";
 import { answersByQuestion } from "./question-statuses.mjs";
 import { REVIEWERS } from "./reviewer-results.mjs";
 

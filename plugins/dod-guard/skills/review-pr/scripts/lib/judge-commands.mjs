@@ -36,19 +36,19 @@ function statuses(args) {
   };
 }
 
+function writePart(dir, part) {
+  const file = join(dir, `${part.reviewer}.json`);
+  writeJson(file, part);
+  return { lens: part.reviewer, file, slots: part.slots.map(({ slot }) => slot) };
+}
+
 // One file per lens, which the review owner pastes whole into that judge's
 // brief.
 function briefs(args) {
   const { plan, answers } = planAndAnswers(args);
   const parts = judgeBriefs(plan, answers);
   mkdirSync(args["out-dir"], { recursive: true });
-  return {
-    briefs: parts.map((part) => {
-      const file = join(args["out-dir"], `${part.reviewer}.json`);
-      writeJson(file, part);
-      return { lens: part.reviewer, file, slots: part.slots.map(({ slot }) => slot) };
-    }),
-  };
+  return { briefs: parts.map((part) => writePart(args["out-dir"], part)) };
 }
 
 export { briefs, statuses };
