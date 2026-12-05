@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { pbiJson, QUOTED_PATH_HUNK, REPO_URL } from "./review-pr.test-support.mjs";
 import { pbiIssue, requirePlan, reviewSlots, slotsByLens, subIssueList } from "./review-slots.mjs";
-import { parseChangedLines } from "./unified-diff.mjs";
+import { parseDiffLines } from "./unified-diff.mjs";
 
 const DIFF = [
   "diff --git a/src/added.mjs b/src/added.mjs",
@@ -47,17 +47,20 @@ const SUB_JSON = [
 ];
 
 function slotsFor(diff = DIFF, pbi = PBI_JSON, subs = SUB_JSON) {
+  const { added: changedLines, deleted: deletedPaths } = parseDiffLines(diff);
   return reviewSlots({
-    changedLines: parseChangedLines(diff),
+    changedLines,
+    deletedPaths,
     pbi: pbiIssue(pbi, "pbi.json"),
     subIssues: subIssueList(subs, "sub-issues.json"),
   });
 }
 
-test("one slot per changed file with added lines, criterion, and sub-issue, in order", () => {
+test("one slot per file with added lines, deleted file, criterion, and sub-issue, in order", () => {
   assert.deepEqual(slotsFor(), [
     { slot: "file:src/added.mjs", kind: "file", text: "src/added.mjs" },
     { slot: "file:docs/\u00fc.md", kind: "file", text: "docs/\u00fc.md" },
+    { slot: "file:gone.md", kind: "file", text: "gone.md (deleted)" },
     { slot: "criterion:1", kind: "criterion", text: "AC-01 first" },
     { slot: "criterion:2", kind: "criterion", text: "AC-02 second" },
     {
@@ -79,12 +82,8 @@ test("the same inputs always produce the same slots", () => {
 
 test("zero sub-issues is valid", () => {
   for (const subs of [[], [[]]]) {
-    const slots = slotsFor(DIFF, PBI_JSON, subs);
-    assert.equal(slots.length, 4);
-    assert.equal(
-      slots.some((slot) => slot.slot.startsWith("sub-issue:")),
-      false,
-    );
+    const ids = slotsFor(DIFF, PBI_JSON, subs).map((slot) => slot.slot);
+    assert.deepEqual(ids, ["file:src/added.mjs", "file:docs/ü.md", "file:gone.md", "criterion:1", "criterion:2"]);
   }
 });
 
@@ -139,24 +138,33 @@ test("an empty diff stops slot generation", () => {
   assert.throws(() => slotsFor(""), /The diff names no changed files/);
 });
 
-test("stops when every changed file is generated", () => {
-  const DistOnly = [
+test("stops when every changed or deleted file is generated or a sidecar", () => {
+  const GeneratedOnly = [
     "diff --git a/packages/a/dist/bundle.js b/packages/a/dist/bundle.js",
     "--- a/packages/a/dist/bundle.js",
     "+++ b/packages/a/dist/bundle.js",
     "@@ -0,0 +1 @@",
     "+built",
+    "diff --git a/packages/a/dist/old.js b/packages/a/dist/old.js",
+    "deleted file mode 100644",
+    "--- a/packages/a/dist/old.js",
+    "+++ /dev/null",
+    "@@ -1 +0,0 @@",
+    "-built",
+    "diff --git a/Scripts/Foo.cs.uid b/Scripts/Foo.cs.uid",
+    "deleted file mode 100644",
+    "--- a/Scripts/Foo.cs.uid",
+    "+++ /dev/null",
+    "@@ -1 +0,0 @@",
+    "-uid",
+    "diff --git a/art/icon.png.import b/art/icon.png.import",
+    "deleted file mode 100644",
+    "Binary files a/art/icon.png.import and /dev/null differ",
     "",
   ].join("\n");
-  assert.throws(
-    () =>
-      reviewSlots({
-        changedLines: parseChangedLines(DistOnly),
-        pbi: pbiIssue(PBI_JSON, "pbi.json"),
-        subIssues: [],
-      }),
-    /The diff names no changed files/,
-  );
+  assert.throws(() => slotsFor(GeneratedOnly), {
+    message: "The diff names no changed files (generated files and sidecars are skipped)",
+  });
 });
 
 const SLOTS = [
@@ -309,8 +317,8 @@ test("a slot with two questions is accepted", () => {
   assert.doesNotThrow(() => requirePlan(PLAN(), SLOTS));
 });
 
-// A deletion-only diff with one criterion gives one slot, which must carry a
-// question for every lens.
+// A diff that only trims kept files, with one criterion, gives one slot, which
+// must carry a question for every lens.
 test("a plan with one slot may ask every lens there, and no more", () => {
   const lone = [SLOTS[1]];
   const lenses = ["review-pr-feature", "review-pr-design", "review-pr-reliability", "review-pr-hygiene"];

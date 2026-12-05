@@ -21,6 +21,9 @@ const SIDE_PREFIX = /^[ab]\//u;
 const TRAILING_TERMINATOR = /\t?\r?$/u;
 const SIDE_LINE_PREFIX_LENGTH = 4;
 const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/u;
+const GIT_HEADER = "diff --git ";
+const DELETED_MODE = "deleted file mode ";
+const NEW_MODE = "new file mode ";
 const NEWLINE = /\r?\n/u;
 
 // Octal escapes are raw bytes of one UTF-8 sequence, so decode bytes, not
@@ -61,8 +64,8 @@ function sideLinePath(line) {
   return unquoteDiffPath(line.slice(SIDE_LINE_PREFIX_LENGTH));
 }
 
-// A deleted file's `+++ /dev/null` side has no final state, so it records
-// nothing.
+// A deleted file's `+++ /dev/null` side has no final state, so it records no
+// changed lines.
 function selectDiffFile(line, changed) {
   const file = sideLinePath(line);
   if (file === null) {
@@ -115,6 +118,28 @@ function recordHunkLine(state, line, changed) {
   advanceHunk(state, marker);
 }
 
+// The header of a created or deleted file names one path twice, so each side is
+// half of it, spaces included. A deleted binary or empty file has no `---`
+// line, which leaves this header as the only place its path stands.
+function headerPath(header) {
+  const sides = header.slice(GIT_HEADER.length);
+  return unquoteDiffPath(sides.slice(0, (sides.length - 1) / 2));
+}
+
+// Git writes a file that changes its type as a deletion and then a creation of
+// the same path, so the creation takes the path off the deleted list again.
+function recordFileMode(state, line, deleted) {
+  if (line.startsWith(GIT_HEADER)) {
+    state.header = line;
+  }
+  if (line.startsWith(DELETED_MODE)) {
+    deleted.add(headerPath(state.header));
+  }
+  if (line.startsWith(NEW_MODE)) {
+    deleted.delete(headerPath(state.header));
+  }
+}
+
 function recordDiffLine(state, line, changed) {
   if (state.oldLeft > 0 || state.newLeft > 0) {
     recordHunkLine(state, line, changed);
@@ -128,13 +153,15 @@ function recordDiffLine(state, line, changed) {
   if (line.startsWith("+++ ")) {
     state.file = selectDiffFile(line, changed);
   }
+  recordFileMode(state, line, changed.deleted);
 }
 
 // Maps each post-image path to the final-state line numbers the diff adds
-// (`added`) and to the original-state line numbers it removes (`removed`).
+// (`added`) and to the original-state line numbers it removes (`removed`), and
+// lists in diff order the paths the diff deletes (`deleted`).
 function parseDiffLines(diff) {
-  const changed = { added: new Map(), removed: new Map() };
-  const state = { file: undefined, finalLine: 0, oldLine: 0, oldLeft: 0, newLeft: 0 };
+  const changed = { added: new Map(), removed: new Map(), deleted: new Set() };
+  const state = { file: undefined, header: undefined, finalLine: 0, oldLine: 0, oldLeft: 0, newLeft: 0 };
   for (const line of diff.split(NEWLINE)) {
     recordDiffLine(state, line, changed);
   }
@@ -144,7 +171,8 @@ function parseDiffLines(diff) {
       changed.removed.delete(path);
     }
   }
-  return changed;
+  const deleted = [...changed.deleted].filter((path) => !isGeneratedPath(path));
+  return { added: changed.added, removed: changed.removed, deleted };
 }
 
 function parseChangedLines(diff) {
