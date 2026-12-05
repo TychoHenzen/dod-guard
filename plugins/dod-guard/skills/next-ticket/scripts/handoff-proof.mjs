@@ -13,14 +13,14 @@
 // the pre-push proof, including the lens-row rules on the planned acceptance
 // matrix. --plans runs the proxy checks of the saved step plan comments over the
 // checkout at --root. When --root holds a project.godot, refinement also reports a planned row that
-// asks for a window, screenshot, or manual run. --pbi-format also checks the body
-// against standards/pbi-format.md. post-push reads the same body and the acceptance matrix of the
-// implementation handoff saved to a local file, and checks every row and every
-// review lens against the pushed head SHA, so a row or lens bound to another
-// head is reported. finalization is the same proof plus the complete-pr gate's
-// own head check; complete-pr runs it before it readies or merges. finalization
-// also requires the handoff's ## Preflight checkpoint and fails on any required
-// context that is not present or skipped at the head; post-push never reads the record.
+// asks for a window, screenshot, or manual run. It always reports a planned row that only a pull
+// request's CI can pass. --pbi-format also checks the body against standards/pbi-format.md. post-push
+// reads the same body and the acceptance matrix of the implementation handoff saved to a local file,
+// and checks every row and every review lens against the pushed head SHA, so a row or lens bound to
+// another head is reported. finalization is the same proof plus the complete-pr gate's own head check;
+// complete-pr runs it before it readies or merges. finalization also requires the handoff's
+// ## Preflight checkpoint and fails on any required context that is not present or skipped at the
+// head; post-push never reads the record.
 // No subcommand
 // makes a network or GitHub call; fetching the issue and the handoff belongs to
 // the caller. Each prints one JSON object
