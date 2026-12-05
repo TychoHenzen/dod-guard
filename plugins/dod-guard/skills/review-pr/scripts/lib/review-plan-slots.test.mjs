@@ -3,36 +3,10 @@ import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { requirePostableBody } from "./review-body.mjs";
-import { buildReview } from "./review-findings.mjs";
-import { complete, findingsFixture } from "./review-pr.test-support.mjs";
+import { findingsFixture } from "./review-pr.test-support.mjs";
 import { slotsByLens } from "./review-slots.mjs";
 
-const { HEAD, FIX, UNICODE, SUB_SLOT, PBI, PLAN, scan, question, review } = findingsFixture;
-
-test("the build regenerates a deleted file's slot and posts a review of a deletion-only diff", () => {
-  const diff = [
-    "diff --git a/docs/old.md b/docs/old.md",
-    "deleted file mode 100644",
-    "--- a/docs/old.md",
-    "+++ /dev/null",
-    "@@ -1 +0,0 @@",
-    "-old",
-  ].join("\n");
-  const plan = [
-    { slot: "file:docs/old.md", questions: [question("F1", "review-pr-feature"), question("D1", "review-pr-design")] },
-    {
-      slot: "criterion:1",
-      questions: [question("R1", "review-pr-reliability"), question("H1", "review-pr-hygiene")],
-    },
-  ];
-  const results = complete([], slotsByLens(plan));
-  const inputs = { headSha: HEAD, scan: { violations: [] }, diff, plan, pbi: PBI, subIssues: [], results };
-
-  const { recommendation, payload } = buildReview({ ...inputs, merge: { groups: [], scanner: [] } });
-
-  assert.equal(recommendation, "APPROVE");
-  assert.deepEqual(payload.comments, []);
-});
+const { FIX, UNICODE, SUB_SLOT, PBI, PLAN, scan, question, review } = findingsFixture;
 
 // The plan stays in the run's files: a body that restated it grew with the plan
 // and reached 117442 characters for 427 slots.

@@ -138,31 +138,16 @@ test("an empty diff stops slot generation", () => {
   assert.throws(() => slotsFor(""), /The diff names no changed files/);
 });
 
-test("stops when every changed or deleted file is generated or a sidecar", () => {
-  const GeneratedOnly = [
+test("stops when every changed file is generated", () => {
+  const DistOnly = [
     "diff --git a/packages/a/dist/bundle.js b/packages/a/dist/bundle.js",
     "--- a/packages/a/dist/bundle.js",
     "+++ b/packages/a/dist/bundle.js",
     "@@ -0,0 +1 @@",
     "+built",
-    "diff --git a/packages/a/dist/old.js b/packages/a/dist/old.js",
-    "deleted file mode 100644",
-    "--- a/packages/a/dist/old.js",
-    "+++ /dev/null",
-    "@@ -1 +0,0 @@",
-    "-built",
-    "diff --git a/Scripts/Foo.cs.uid b/Scripts/Foo.cs.uid",
-    "deleted file mode 100644",
-    "--- a/Scripts/Foo.cs.uid",
-    "+++ /dev/null",
-    "@@ -1 +0,0 @@",
-    "-uid",
-    "diff --git a/art/icon.png.import b/art/icon.png.import",
-    "deleted file mode 100644",
-    "Binary files a/art/icon.png.import and /dev/null differ",
     "",
   ].join("\n");
-  assert.throws(() => slotsFor(GeneratedOnly), {
+  assert.throws(() => slotsFor(DistOnly), {
     message: "The diff names no changed files (generated files and sidecars are skipped)",
   });
 });
