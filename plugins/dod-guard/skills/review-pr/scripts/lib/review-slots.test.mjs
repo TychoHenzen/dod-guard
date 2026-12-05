@@ -2,8 +2,9 @@
 import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
+import { requirePlan, slotsByLens } from "./plan-slots.mjs";
 import { pbiJson, QUOTED_PATH_HUNK, REPO_URL } from "./review-pr.test-support.mjs";
-import { pbiIssue, requirePlan, reviewSlots, slotsByLens, subIssueList } from "./review-slots.mjs";
+import { pbiIssue, reviewSlots, subIssueList } from "./review-slots.mjs";
 import { parseChangedLines } from "./unified-diff.mjs";
 
 const DIFF = [
@@ -173,6 +174,7 @@ const q = (id, lens, extra) => ({
   lens,
   question: "What holds?",
   files: ["src/a.mjs"],
+  risk: "The behavior is missing",
   status: "verified",
   ...extra,
 });

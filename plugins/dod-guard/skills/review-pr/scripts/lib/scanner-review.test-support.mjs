@@ -1,7 +1,7 @@
 import { scannerCandidates } from "./finding-ids.mjs";
+import { slotsByLens } from "./plan-slots.mjs";
 import { buildReview } from "./review-findings.mjs";
 import { complete, findingsFixture } from "./review-pr.test-support.mjs";
-import { slotsByLens } from "./review-slots.mjs";
 import { parseChangedLines } from "./unified-diff.mjs";
 
 const { HEAD, PBI, question, hunk } = findingsFixture;

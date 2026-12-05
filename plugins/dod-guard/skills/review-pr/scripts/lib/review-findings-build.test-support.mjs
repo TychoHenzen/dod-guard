@@ -25,6 +25,7 @@ const question = (id, lens) => ({
   lens,
   question: `Does ${lens} hold?`,
   files: ["src/a.mjs"],
+  risk: "The behavior is missing",
   status: "verified",
 });
 const PLAN = [
