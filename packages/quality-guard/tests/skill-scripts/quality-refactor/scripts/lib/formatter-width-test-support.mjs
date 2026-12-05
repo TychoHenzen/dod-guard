@@ -42,17 +42,21 @@ export function lineOf(length) {
   return `x(${"a".repeat(length - 4)});`;
 }
 
-// Goes through scan() rather than scanFile() so the resolver is wired the
-// way the CLI wires it.
-export function lineViolations(root) {
+// Goes through scan() rather than scanFile() so the resolver and the file
+// loader are wired the way the CLI wires them.
+export function ruleViolations(root, rule) {
   const options = {
     paths: ["."],
     root,
     excludes: [],
     testPaths: [],
-    rules: ["line-length"],
+    rules: [rule],
   };
   return scan(options, buildConfig()).violations;
+}
+
+export function lineViolations(root) {
+  return ruleViolations(root, "line-length");
 }
 
 export function lineFindings(root) {
