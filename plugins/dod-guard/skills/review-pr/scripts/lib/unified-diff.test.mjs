@@ -52,7 +52,7 @@ test("records final-state lines for special-character paths", () => {
 
   assert.deepEqual([...changed.get("docs x/p & \u00fc.md")], [1]);
   assert.deepEqual([...changed.get("sp ace.md")], [3]);
-  assert.equal(changed.has("gone.md"), false);
+  assert.deepEqual([...changed.get("gone.md")], []);
 });
 
 test("skips generated paths and sidecars", () => {
@@ -78,13 +78,77 @@ test("skips generated paths and sidecars", () => {
   assert.deepEqual([...parseDiffLines(diff).removed.keys()], ["packages/a/src/x.mjs"]);
 });
 
-test("records the original-state lines a diff removes, per post-image path", () => {
+test("records the original-state lines a diff removes, per post-image path and per deleted file", () => {
   const { added, removed } = parseDiffLines(SPECIAL_PATH_DIFF);
 
   assert.deepEqual(
     [...removed.values()].map((lines) => [...lines]),
-    [[1], []],
+    [[1], [1], []],
   );
-  assert.equal(removed.has("gone.md"), false);
+  assert.deepEqual([...removed.get("gone.md")], [1]);
   assert.deepEqual([...removed.keys()], [...added.keys()]);
+});
+
+test("keys a deleted file by its old path, without a final-state line", () => {
+  const diff = [
+    "diff --git a/docs/old.md b/docs/old.md",
+    "deleted file mode 100644",
+    "--- a/docs/old.md",
+    "+++ /dev/null",
+    "@@ -1,2 +0,0 @@",
+    "-a",
+    "-b",
+    "diff --git a/src/app.js b/src/app.js",
+    "--- a/src/app.js",
+    "+++ b/src/app.js",
+    "@@ -1,0 +2 @@",
+    "+c",
+  ].join("\n");
+
+  const { added, removed, deleted } = parseDiffLines(diff);
+
+  assert.deepEqual([...removed.get("docs/old.md")], [1, 2]);
+  assert.deepEqual([...added.get("docs/old.md")], []);
+  assert.deepEqual([...added.get("src/app.js")], [2]);
+  assert.deepEqual([...removed.get("src/app.js")], []);
+  assert.deepEqual(deleted, ["docs/old.md"]);
+});
+
+test("drops the removed lines of a deleted generated file", () => {
+  const diff = [
+    "diff --git a/packages/a/dist/old.js b/packages/a/dist/old.js",
+    "deleted file mode 100644",
+    "--- a/packages/a/dist/old.js",
+    "+++ /dev/null",
+    "@@ -1 +0,0 @@",
+    "-built",
+  ].join("\n");
+
+  const { added, removed, deleted } = parseDiffLines(diff);
+
+  assert.equal(added.size + removed.size + deleted.length, 0);
+});
+
+test("a created file does not take the path of the file deleted before it", () => {
+  const diff = [
+    "diff --git a/a.md b/a.md",
+    "deleted file mode 100644",
+    "--- a/a.md",
+    "+++ /dev/null",
+    "@@ -1 +0,0 @@",
+    "-gone",
+    "diff --git a/b.md b/b.md",
+    "new file mode 100644",
+    "--- /dev/null",
+    "+++ b/b.md",
+    "@@ -0,0 +1 @@",
+    "+new",
+  ].join("\n");
+
+  const { added, removed } = parseDiffLines(diff);
+
+  assert.deepEqual([...removed.get("a.md")], [1]);
+  assert.deepEqual([...added.get("a.md")], []);
+  assert.deepEqual([...added.get("b.md")], [1]);
+  assert.deepEqual([...removed.get("b.md")], []);
 });

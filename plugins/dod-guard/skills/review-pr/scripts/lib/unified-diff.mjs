@@ -11,11 +11,12 @@ function sideLinePath(line) {
   return unquoteDiffPath(line.slice(SIDE_LINE_PREFIX_LENGTH));
 }
 
-// A deleted file's `+++ /dev/null` side has no final state, so it records no
-// changed lines.
-function selectDiffFile(line, changed) {
-  const file = sideLinePath(line);
-  if (file === null) {
+// A deleted file's `+++ /dev/null` side names no path, so the file is keyed by
+// the path on its `---` side. It adds no line, which leaves its entry in the
+// added map empty, as for a file the diff only trims, while its removed lines
+// can hold a LEFT thread.
+function selectDiffFile(file, changed) {
+  if (!file) {
     return;
   }
   if (!changed.added.has(file)) {
@@ -23,6 +24,16 @@ function selectDiffFile(line, changed) {
     changed.removed.set(file, new Set());
   }
   return file;
+}
+
+function recordSideLine(state, line, changed) {
+  if (line.startsWith("--- ")) {
+    state.oldPath = sideLinePath(line);
+  }
+  if (line.startsWith("+++ ")) {
+    state.file = selectDiffFile(sideLinePath(line) ?? state.oldPath, changed);
+    state.oldPath = undefined;
+  }
 }
 
 function recordDiffLine(state, line, changed) {
@@ -35,18 +46,17 @@ function recordDiffLine(state, line, changed) {
     startHunk(state, hunk);
     return;
   }
-  if (line.startsWith("+++ ")) {
-    state.file = selectDiffFile(line, changed);
-  }
+  recordSideLine(state, line, changed);
 }
 
-// Maps each post-image path to the final-state line numbers the diff adds
-// (`added`) and to the original-state line numbers it removes (`removed`), and
-// lists in diff order the paths the diff deletes (`deleted`).
+// Maps each post-image path, or the old path of a deleted file, to the
+// final-state line numbers the diff adds (`added`) and to the original-state
+// line numbers it removes (`removed`), and lists in diff order the paths the
+// diff deletes (`deleted`).
 function parseDiffLines(diff) {
   const lines = diff.split(NEWLINE);
   const changed = { added: new Map(), removed: new Map() };
-  const state = { file: undefined, finalLine: 0, oldLine: 0, oldLeft: 0, newLeft: 0 };
+  const state = { file: undefined, oldPath: undefined, finalLine: 0, oldLine: 0, oldLeft: 0, newLeft: 0 };
   for (const line of lines) {
     recordDiffLine(state, line, changed);
   }
