@@ -8,13 +8,14 @@ import { readJsonFile, readTextFile } from "../../../lib/read-text.mjs";
 import { answers, batches, pending } from "./lib/batch-commands.mjs";
 import { candidates, pbiInputs, violations } from "./lib/candidate-commands.mjs";
 import { validArgs } from "./lib/command-args.mjs";
+import { briefs, statuses } from "./lib/judge-commands.mjs";
 import { checkPlan } from "./lib/plan-check.mjs";
 import { existingReview, postedFindings } from "./lib/posted-review.mjs";
 import { requireFreshAnswers } from "./lib/review-batches.mjs";
 import { buildReview } from "./lib/review-findings.mjs";
 import { reviewSlots } from "./lib/review-slots.mjs";
 import { scan } from "./lib/scan-command.mjs";
-import { parseChangedLines } from "./lib/unified-diff.mjs";
+import { parseDiffLines } from "./lib/unified-diff.mjs";
 import { USAGE } from "./lib/usage.mjs";
 import { visibleIdEdits } from "./lib/visible-ids.mjs";
 
@@ -36,16 +37,16 @@ const COMMANDS = {
   scan,
   existing: (args) => existingReview(flatJson(args.reviews)),
   slots: (args) => {
-    const slots = reviewSlots({
-      changedLines: parseChangedLines(readTextFile(args.diff)),
-      ...pbiInputs(args),
-    });
+    const { added: changedLines, deleted: deletedPaths } = parseDiffLines(readTextFile(args.diff));
+    const slots = reviewSlots({ changedLines, deletedPaths, ...pbiInputs(args) });
     writeFileSync(args.out, `${JSON.stringify(slots, null, 2)}\n`);
     return { out: args.out, slots: slots.length, ...slotCounts(slots) };
   },
   batches,
   answers,
   pending,
+  statuses,
+  briefs,
   violations,
   candidates,
   "check-plan": checkPlan,

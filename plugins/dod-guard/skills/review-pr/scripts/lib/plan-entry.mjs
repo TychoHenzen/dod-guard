@@ -4,20 +4,6 @@ import { REVIEWERS } from "./reviewer-results.mjs";
 // that copies that name into `lens` is right and the plan must accept it.
 const AGENT_PREFIX = "dod-guard:";
 
-// After the main thread checks an investigator's answer, a question is
-// verified, verified after the one allowed repair, or reported as not
-// answerable from the repository.
-const STATUSES = Object.freeze(["verified", "repaired", "unanswered"]);
-
-// A question fits one 240-character line of the review body. A scanner check
-// question is exempt: it must carry every violation's rule, line, and message
-// for its file, so its length grows with the violation count.
-const MAX_QUESTION_CHARS = 240;
-
-function isScannerQuestion(question) {
-  return Array.isArray(question.scanner) && question.scanner.length > 0;
-}
-
 function oneLine(value) {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 }
@@ -29,22 +15,6 @@ function canonicalLens(lens) {
 
 function isReviewerLens(lens) {
   return REVIEWERS.includes(canonicalLens(lens));
-}
-
-function namesFiles(question) {
-  return (
-    Array.isArray(question?.files) && question.files.length > 0 && question.files.every((file) => oneLine(file) !== "")
-  );
-}
-
-function isCompleteQuestion(question) {
-  return (
-    isReviewerLens(question?.lens) &&
-    oneLine(question?.id) !== "" &&
-    oneLine(question?.question) !== "" &&
-    namesFiles(question) &&
-    STATUSES.includes(question?.status)
-  );
 }
 
 function isCompleteExclusion(excluded) {
@@ -80,23 +50,4 @@ function requireEntryShape(entry) {
   REQUIRE_KIND[entryKind(entry)](entry);
 }
 
-function requireQuestion(question, slot, ids) {
-  if (!isCompleteQuestion(question)) {
-    throw new Error(
-      `Question ${JSON.stringify(question?.id ?? null)} in slot ${slot} ` +
-        "needs an id, a reviewer lens, a question, a files list, " +
-        `and a status of ${STATUSES.join(", ")}`,
-    );
-  }
-  const id = oneLine(question.id);
-  const { length } = oneLine(question.question);
-  if (length > MAX_QUESTION_CHARS && !isScannerQuestion(question)) {
-    throw new Error(`Question ${id} in slot ${slot} is ${length} characters; the limit is ${MAX_QUESTION_CHARS}`);
-  }
-  if (ids.has(id)) {
-    throw new Error(`Question ${id} appears more than once`);
-  }
-  ids.add(id);
-}
-
-export { canonicalLens, oneLine, requireEntryShape, requireQuestion };
+export { canonicalLens, isReviewerLens, oneLine, requireEntryShape };

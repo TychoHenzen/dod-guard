@@ -158,6 +158,7 @@ const question = (id, lens) => ({
   lens,
   question: `Does ${lens} hold at the reviewed head?`,
   files: [FIX],
+  risk: "The behavior is missing",
   status: "verified",
 });
 const PLAN = [

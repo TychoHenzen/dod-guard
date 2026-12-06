@@ -1,5 +1,5 @@
+import { slotsByLens } from "./plan-slots.mjs";
 import { complete, findingsFixture, judgment } from "./review-pr.test-support.mjs";
-import { slotsByLens } from "./review-slots.mjs";
 
 const { FIX, REVIEWERS, question } = findingsFixture;
 

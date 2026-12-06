@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { pbiJson } from "./review-pr.test-support.mjs";
 import { pbiIssue, reviewSlots, subIssueList } from "./review-slots.mjs";
-import { parseChangedLines } from "./unified-diff.mjs";
+import { parseDiffLines } from "./unified-diff.mjs";
 
 // An empty diff is refused by reviewSlots, so the criterion slots need one changed file.
 const DIFF = [
@@ -17,8 +17,10 @@ const DIFF = [
 ].join("\n");
 
 function slotsFor(body) {
+  const { added: changedLines, deleted: deletedPaths } = parseDiffLines(DIFF);
   return reviewSlots({
-    changedLines: parseChangedLines(DIFF),
+    changedLines,
+    deletedPaths,
     pbi: pbiIssue(pbiJson({ body }), "pbi.json"),
     subIssues: subIssueList([], "sub-issues.json"),
   });

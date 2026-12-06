@@ -14,7 +14,7 @@ scanner remains advisory when a source pattern cannot prove intent.
 
 | Rule | Source contract | Configured signal or disposition |
 | --- | --- | --- |
-| `line-length` | `formatting/vertical-structure.md`; `emergence/pragmatic-size.md` | JS/TS files are judged against their Biome formatter width W (medium above W, high above the larger of W and 120); everything else, and any file the resolver cannot judge, uses 80 / 120. Wrap or rename when it improves intent, not to satisfy a number blindly. |
+| `line-length` | `formatting/vertical-structure.md`; `emergence/pragmatic-size.md` | Files are judged against the width W their repository declares in Biome (JS/TS), `.editorconfig` or ruff (Python): medium above W, high above the larger of W and 120. Without one, 80 / 120. Wrap or rename when it improves intent, not to satisfy a number blindly. |
 | `file-length` | `classes/srp-and-class-size.md`; `emergence/pragmatic-size.md` | 100 preferred / 300 hard diagnostic signals; split at a real responsibility boundary. |
 | `partial-type-length` | `classes/srp-and-class-size.md`; `successive-refinement/polymorphic-parsing-and-errors.md` | 100 preferred / 300 hard combined lines of a C# partial type split across hand-written files; a partial split is not a responsibility boundary. |
 | `function-length` | `functions/small-and-focused.md`; `emergence/pragmatic-size.md` | 30 preferred / 60 hard diagnostic signals; extract a named concept when cohesion or verification suffers. |
@@ -297,7 +297,9 @@ directories are for.
 
 ## `file-length` - 100 preferred, 300 hard
 
-**Detects:** total lines, including blanks and comments.
+**Detects:** total lines, including blanks and comments. A file that ends with
+a newline counts as `wc -l` counts it. A last line without a newline counts
+too. `partial-type-length` counts each file the same way.
 
 **Why these numbers:** 100 lines is a useful first review point and 300 is a
 stronger signal that a reader may need search instead of a single mental model.
@@ -793,10 +795,9 @@ Biome), following the layering Biome 2.5.3 was observed to use:
 - A config that applies but sets no width gives W = 80, Biome's default, with
   that config as the `widthSource`.
 
-**Fallback.** Every other language without an .editorconfig max_line_length,
-and any JS/TS file the resolver cannot judge, uses medium above 80 and high
-above 120, with `widthSource` `default` and `(width 80)` in the message. A
-JS/TS file falls back when:
+**Fallback.** A file with no width from Biome, `.editorconfig` or ruff (both
+below) uses medium above 80 and high above 120, with `widthSource` `default`
+and `(width 80)` in the message. Biome gives a JS/TS file no width when:
 
 - no Biome config sits at or below `--root` on its path, or the file is
   outside `--root`;
@@ -836,11 +837,23 @@ useful.
 **`.editorconfig` width.** An `.editorconfig` `max_line_length` is a width
 source. Precedence: the Biome formatter width for a file Biome formats (above);
 otherwise the nearest `.editorconfig` that sets `max_line_length` for the file;
-otherwise the 80/120 default. A value of `off` or an invalid value falls back to
-the next level. Biome's own `formatter.useEditorconfig` option is not consulted.
+otherwise, for a Python file, the ruff width; otherwise the 80/120 default. A
+value of `off` or an invalid value falls back to the next level. Biome's own
+`formatter.useEditorconfig` option is not consulted.
 
-**Not width sources:** `pyproject.toml` (ruff, black), rustfmt and prettier
-configs are not read; those files use the fallback.
+**Ruff width.** For a `.py` file, W is `line-length` from the nearest ruff
+config, searched from the file's directory up to `--root` inclusive:
+
+- In one directory `.ruff.toml` beats `ruff.toml`, which beats
+  `pyproject.toml`.
+- The setting is the top-level `line-length` of a ruff file, or the
+  `line-length` of `[tool.ruff]` in `pyproject.toml`. A `pyproject.toml` with
+  no `tool.ruff` table is skipped.
+- The nearest ruff config decides alone. If it sets no positive integer
+  `line-length`, or cannot be read, the file uses the 80/120 default.
+- `extend` is not followed, and the lint-only `max-line-length` is not read.
+
+**Not width sources:** black, rustfmt and prettier configs are not read.
 
 **Fix:** *Extract Variable* for a long expression - the name is documentation.
 Break long parameter lists one per line. Never fix this by reformatting alone
