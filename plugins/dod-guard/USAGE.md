@@ -344,13 +344,13 @@ scans the merge base too, and a finding the base already had, unless it got
 worse, is listed as info in a collapsed "Unchanged at base (info)" section,
 with no `GH-<id>`, no count and no effect on the recommendation. Its
 script then generates fixed review slots from the diff and the PBI: one per
-changed file with added lines, one per acceptance criterion, and one per
-linked sub-issue. A standard planner fills every slot with questions for the
-feature, design, reliability, and hygiene lenses or with an exclusion and its
-reason, cheap investigators answer each question with a cited path and line,
-and after the main thread verifies those answers, the four reviewer agents
-judge them on the standard tier against the PBI, ruling on every slot assigned
-to their lens. A standard-tier pass then merges findings that cite the same
+changed file with added lines, one per deleted file, one per acceptance
+criterion, and one per linked sub-issue. A standard planner fills every slot
+with questions for the feature, design, reliability, and hygiene lenses or
+with an exclusion and its reason, cheap investigators answer each question
+with a cited path and line, and after the main thread verifies those answers,
+the four reviewer agents judge them on the standard tier against the PBI,
+ruling on every slot assigned to their lens. A standard-tier pass then merges findings that cite the same
 defect in one file and keeps or drops each scanner finding, citing a verified
 answer for every drop, and the build checks its output. The build refuses a
 plan or a set of rulings that leaves a slot empty. It posts one comment-only
@@ -363,7 +363,7 @@ into one finding per changed file. The other findings get one line each in the b
 and a count of the rest. `MINOR` findings are listed under "Minor notes" in the
 review body, with no `GH-<id>` and no reply needed. The recommendation is `BLOCK` for any `BLOCKER`, `REQUEST_CHANGES`
 for any `MAJOR`, and `APPROVE` when only `MINOR` findings or none remain.
-A file the pull request only trims gets its blocking comment on the
+A file the pull request only trims or deletes gets its blocking comment on the
 nearest line the diff removes (side `LEFT`). If no diff line can hold a
 blocking comment, `build` refuses and posts nothing. The skill posts
 at most one review per pull request. quality-guard must be installed and enabled.
