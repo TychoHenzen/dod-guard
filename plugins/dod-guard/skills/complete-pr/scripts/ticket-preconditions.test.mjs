@@ -38,6 +38,18 @@ it("exits 1 with status-blank when the item has no Status value", () => {
   assert.equal(stopReport(result).check, "status-blank");
 });
 
+it("prints the numeric item id it read", () => {
+  const liveItemId = 320_986_620;
+  const table = routes("Todo", {
+    [ENDPOINT.issueProjectItems]: issueProjectItemsReply([
+      issueProjectItemNode(PROJECT_NUMBER, "Todo", { itemId: liveItemId }),
+    ]),
+  });
+  const result = run(argv(), table);
+  assert.equal(result.code, 0, result.err);
+  assert.equal(JSON.parse(result.out).itemId, liveItemId);
+});
+
 it("gives the same result on every repeated run for the same issue", () => {
   const table = routes();
   const results = Array.from({ length: 5 }, () => run(argv(), table));

@@ -4,12 +4,11 @@ import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 // biome-ignore lint/correctness/noNodejsModules: The tests address fixture files.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: LocalGit runs git in the current directory.
-import process from "node:process";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
-import { commit, sh } from "./conflict-triage.test-support.mjs";
+import { sh } from "./conflict-triage.test-support.mjs";
 import { LocalGit } from "./local-git.mjs";
+import { branchBehindAssetsMove, cleanupIn } from "./testing/cleanup-checkout.mjs";
 import { useFileSubmodules } from "./testing/git-file-protocol.mjs";
 import {
   createGitFixture,
@@ -18,32 +17,12 @@ import {
   result,
   TARGET_BRANCH,
 } from "./testing/local-git-fixture.mjs";
-import { assetsHead, cloneOrigin, createSubmoduleOrigin, mergeOnOrigin } from "./testing/submodule-fixture.mjs";
+import { assetsHead, cloneOrigin, createSubmoduleOrigin } from "./testing/submodule-fixture.mjs";
 
 useFileSubmodules();
 
 // git submodule status marks a submodule the checkout never initialized with a leading "-".
-const UNINITIALIZED = /^-/;
-
-// LocalGit runs git in the current directory, as complete-pr does after --repo-dir.
-function cleanupIn(checkout) {
-  const previous = process.cwd();
-  process.chdir(checkout);
-  try {
-    return new LocalGit().cleanupBranch(TARGET_BRANCH, "master");
-  } finally {
-    process.chdir(previous);
-  }
-}
-
-// The PBI branch leaves Assets alone while master moves it, which is the case
-// where the switch to master used to leave the old Assets commit checked out.
-function branchBehindAssetsMove(repos, checkout) {
-  sh(checkout, ["switch", "-q", "-c", TARGET_BRANCH]);
-  commit(checkout, { "feature.txt": "feature\n" }, "feature");
-  sh(checkout, ["push", "-q", "origin", TARGET_BRANCH]);
-  mergeOnOrigin(repos, TARGET_BRANCH, repos.second);
-}
+const UNINITIALIZED = /^-/u;
 
 test("moves an initialized submodule to the commit the updated default branch records", () => {
   const repos = createSubmoduleOrigin();

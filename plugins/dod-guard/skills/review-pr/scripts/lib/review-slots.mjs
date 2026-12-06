@@ -65,12 +65,17 @@ function subIssueList(value, source) {
   });
 }
 
+function fileSlot(path, text) {
+  return { slot: `file:${path}`, kind: "file", text };
+}
+
 // One slot per review target, in a fixed order: files with added lines in diff
-// order, then acceptance criteria in document order, then sub-issues in listing
-// order. The same inputs always give the same slots.
-function reviewSlots({ changedLines, pbi, subIssues }) {
+// order, then deleted files in diff order, then acceptance criteria in document
+// order, then sub-issues in listing order. The same inputs always give the same
+// slots.
+function reviewSlots({ changedLines, deletedPaths, pbi, subIssues }) {
   // Approving a review that saw no changed file would be false.
-  if (changedLines.size === 0) {
+  if (changedLines.size === 0 && deletedPaths.length === 0) {
     throw new Error("The diff names no changed files (generated files and sidecars are skipped)");
   }
   const criteria = acceptanceCriteria(pbi.body);
@@ -78,9 +83,8 @@ function reviewSlots({ changedLines, pbi, subIssues }) {
     throw new Error(`PBI ${pbi.repository}#${pbi.number} has no checkbox item ` + "under ## Acceptance criteria");
   }
   return [
-    ...[...changedLines]
-      .filter(([, lines]) => lines.size > 0)
-      .map(([path]) => ({ slot: `file:${path}`, kind: "file", text: path })),
+    ...[...changedLines].filter(([, lines]) => lines.size > 0).map(([path]) => fileSlot(path, path)),
+    ...deletedPaths.map((path) => fileSlot(path, `${path} (deleted)`)),
     ...criteria.map((item, index) => ({
       slot: `criterion:${index + 1}`,
       kind: "criterion",

@@ -4,21 +4,10 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { ancestorDirs, joinRel } from "./config-dirs.mjs";
 import { parseJsonc } from "./formatter-width-jsonc.mjs";
 
 const CONFIG_NAMES = ["biome.json", "biome.jsonc"];
-
-const joinRel = (dir, name) => (dir === "" ? name : `${dir}/${name}`);
-
-function ancestorDirs(relFile) {
-  const dirs = [];
-  let dir = relFile;
-  do {
-    dir = dir.includes("/") ? dir.slice(0, dir.lastIndexOf("/")) : "";
-    dirs.push(dir);
-  } while (dir !== "");
-  return dirs;
-}
 
 // A config that exists but cannot be read or parsed is `{ broken: true }`,
 // not absent: skipping it would let an ancestor decide a width that Biome

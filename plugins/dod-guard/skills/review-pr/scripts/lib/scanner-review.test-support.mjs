@@ -27,7 +27,8 @@ function fileHunk(file, line, removed) {
 // that file's S ids, and the four lenses spread over the first file slot and the
 // criterion so no judge idles.
 // Files listed in `removed` only delete lines, so they get no added line and
-// no `file:` plan slot; the slot generator emits file slots only for added lines.
+// no `file:` plan slot; the slot generator gives a kept file a slot only for
+// added lines.
 // `ask`, when given, writes each file's scanner question text, so a test can size the plan block.
 function scannerReview({ files, line, violations, rule, removed = [], ask = null }) {
   const diff = files.flatMap((file) => fileHunk(file, line, removed)).join("\n");

@@ -13,8 +13,8 @@ const MAX_QUESTIONS_PER_SLOT = 2;
 
 // ASSUMPTION: every lens needs a question or an exclusion, and a slot holds
 // questions or one exclusion, so a plan with fewer slots than half the lenses
-// (a deletion-only diff with one criterion gives one slot) may put more than
-// two questions on a slot, up to what covering every lens needs.
+// (a diff that only trims kept files, with one criterion, gives one slot) may
+// put more than two questions on a slot, up to what covering every lens needs.
 function questionLimit(slotCount) {
   return Math.max(MAX_QUESTIONS_PER_SLOT, Math.ceil(REVIEWERS.length / Math.max(slotCount, 1)));
 }
