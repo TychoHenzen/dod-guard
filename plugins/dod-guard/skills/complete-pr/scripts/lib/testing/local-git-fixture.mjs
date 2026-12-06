@@ -39,14 +39,26 @@ function createGitFixture(entries) {
   };
 }
 
+// The commands that read whether the current checkout holds local changes.
+function dirtyCheckEntries(status) {
+  return [
+    [["rev-parse", "--show-toplevel"], [result(`${CURRENT_ROOT}\n`)]],
+    [["-C", CURRENT_ROOT, "status", "--porcelain"], [status]],
+  ];
+}
+
 // The commands that precede any cleanup of the branch the checkout is on.
 function currentBranchEntries(status = result(), branchExists = [result()]) {
   return [
     [["branch", "--show-current"], [result(`${TARGET_BRANCH}\n`)]],
     [["show-ref", "--verify", "--quiet", `refs/heads/${TARGET_BRANCH}`], branchExists],
-    [["rev-parse", "--show-toplevel"], [result(`${CURRENT_ROOT}\n`)]],
-    [["-C", CURRENT_ROOT, "status", "--porcelain"], [status]],
+    ...dirtyCheckEntries(status),
   ];
+}
+
+// The commands that settle a checkout of the default branch before any cleanup.
+function defaultBranchEntries(status = result()) {
+  return [[["branch", "--show-current"], [result("master\n")]], ...dirtyCheckEntries(status)];
 }
 
 // The submodule update every move of the checkout ends with.
@@ -73,6 +85,7 @@ function hasWorktreeCommand(calls) {
 export {
   createGitFixture,
   currentBranchEntries,
+  defaultBranchEntries,
   fastForwardEntries,
   hasWorktreeCommand,
   result,

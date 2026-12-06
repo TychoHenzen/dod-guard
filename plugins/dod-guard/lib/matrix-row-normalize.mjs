@@ -65,10 +65,27 @@ function carryForwardField(row) {
   return {};
 }
 
+// A row states why it is inapplicable under either name. Null when it states none.
+function statedReason(row) {
+  return textValue(row?.reason) ?? textValue(row?.inapplicableReason);
+}
+
+// The reason a built matrix row carries: the evidence entry's own, else the planned row's for an
+// inapplicable entry. Null when there is none.
+function matrixReason(planned, entry) {
+  if (Object.hasOwn(entry, "reason")) {
+    return entry.reason;
+  }
+  if (entry.status === "inapplicable") {
+    return statedReason(planned);
+  }
+  return null;
+}
+
 function normalizeRow(row, index) {
   const normalized = Object.fromEntries(ACCEPTANCE_MATRIX_FIELDS.map((field) => [field, fieldValue(row, field)]));
   normalized.index = index;
-  normalized.reason = textValue(row?.reason) ?? textValue(row?.inapplicableReason);
+  normalized.reason = statedReason(row);
   Object.assign(normalized, carryForwardField(row), residualFields(row));
   if (normalized.status !== null) {
     normalized.status = normalizeStatus(normalized.status);
@@ -76,4 +93,4 @@ function normalizeRow(row, index) {
   return normalized;
 }
 
-export { ACCEPTANCE_MATRIX_FIELDS, contractName, matrixRows, normalizeRow, textValue };
+export { ACCEPTANCE_MATRIX_FIELDS, contractName, matrixReason, matrixRows, normalizeRow, statedReason, textValue };

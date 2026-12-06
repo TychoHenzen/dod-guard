@@ -2,13 +2,14 @@
 // what was observed: tasks[] of { id, commit, result } and rows{} keyed
 // by row id of { observed, status, reason?, carryForward?, deferredTo? } where carryForward is
 // { fromHead, paths } (handoff-build.mjs --root checks it) and deferredTo is a list of issue
-// numbers. Every planned task and row needs
-// exactly one entry, and no entry may name a task or row the body does not plan
-// or carry another field. Each check returns one message per problem.
+// numbers. An inapplicable entry may leave reason out when its planned row states one. Every
+// planned task and row needs exactly one entry, and no entry may name a task or row the body
+// does not plan or carry another field. Each check returns one message per problem.
 
 import { observedResidualErrors } from "../../../lib/accepted-residual.mjs";
 import { isPlainObject, isText } from "../../../lib/handoff-values.mjs";
 import { ACCEPTANCE_MATRIX_STATUSES } from "../../../lib/matrix-observed-status.mjs";
+import { statedReason } from "../../../lib/matrix-row-normalize.mjs";
 import { carryEntryProblems } from "./handoff-carry-shape.mjs";
 
 const STATUSES = new Set(ACCEPTANCE_MATRIX_STATUSES);
@@ -97,14 +98,25 @@ function entryProblems(row, entry) {
   return [...rowProblems(row.id, entry), ...residual];
 }
 
+// An inapplicable row says why. Without a reason of its own the builder takes the planned row's.
+function reasonProblems(row, entry) {
+  const unstated = entry.status === "inapplicable" && !Object.hasOwn(entry, "reason");
+  if (unstated && statedReason(row) === null) {
+    return [`row ${row.id} entry is inapplicable and needs a reason, because its planned row states none`];
+  }
+  return [];
+}
+
 function rowSetProblems(planned, rows) {
   const plannedIds = new Set(planned.map((row) => row.id));
+  const supplied = planned.filter((row) => hasEntry(rows, row.id));
   return [
     ...planned.filter((row) => !hasEntry(rows, row.id)).map((row) => `row ${row.id} has no evidence entry`),
     ...Object.keys(rows)
       .filter((key) => !plannedIds.has(key))
       .map((key) => `evidence entry ${key} matches no planned row`),
-    ...planned.filter((row) => hasEntry(rows, row.id)).flatMap((row) => entryProblems(row, rows[row.id])),
+    ...supplied.flatMap((row) => entryProblems(row, rows[row.id])),
+    ...supplied.flatMap((row) => reasonProblems(row, rows[row.id])),
   ];
 }
 

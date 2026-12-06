@@ -134,7 +134,9 @@ evidence ids, and the commit names its files. `handoff-build.mjs` prints the
 comment from the issue body's records and an evidence file, so the matrix JSON
 is never hand-written. The evidence file supplies only `observed`, `status`
 and `reason` per row, the optional `carryForward` and `deferredTo` per row, and `commit` and
-`result` per task, and the builder rejects any other field. When the handoff
+`result` per task, and the builder rejects any other field. An `inapplicable`
+entry that states no `reason` takes its planned row's reason, and the builder
+refuses the row when the plan states none. When the handoff
 already carries a `## Preflight checkpoint`, a rebuild passes the old comment
 with `--previous-handoff-file=<handoff.md>` and the builder copies that section,
 rows unchanged, to the end of the new comment; the rows stay bound to their old
