@@ -22,7 +22,7 @@ export const versionProbe = z
   .strict();
 
 export const runtimeCapabilities = z
-  .record(z.enum(["ready", "unavailable", "failed"]))
+  .record(z.string(), z.enum(["ready", "unavailable", "failed"]))
   .refine((value) => Object.keys(value).length > 0);
 
 export const sentinelEvidence = z
