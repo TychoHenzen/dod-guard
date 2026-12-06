@@ -106,13 +106,9 @@ function runQualityDiagnostics() {
 }
 
 function runBiomeCheck() {
-  const primary = runNpm(
-    "Biome strict check",
-    ["exec", "--", "biome", "check", "--max-diagnostics=200", "--no-errors-on-unmatched"],
-    {
-      allowFailure: true,
-    },
-  );
+  const primary = runNpm("Biome strict check", ["run", "biome:check", "--", "--max-diagnostics=200"], {
+    allowFailure: true,
+  });
   const output = `${primary.stdout}${primary.stderr}`;
   if (!/Diagnostics not shown:\s*[1-9]\d*/.test(output)) {
     if (primary.status !== 0) throw new Error(`Biome strict check exited with status ${primary.status}`);
@@ -124,15 +120,7 @@ function runBiomeCheck() {
   try {
     fallback = runNpm(
       "Biome error diagnostics",
-      [
-        "exec",
-        "--",
-        "biome",
-        "check",
-        "--diagnostic-level=error",
-        "--max-diagnostics=none",
-        "--no-errors-on-unmatched",
-      ],
+      ["run", "biome:check", "--", "--diagnostic-level=error", "--max-diagnostics=none"],
       { allowFailure: true },
     );
   } catch (error) {
@@ -173,7 +161,7 @@ function main() {
     runNpm("Bundle workspaces", ["run", "bundle"]);
     runNpm("Build test workspaces", ["run", "build:test", "--workspaces"]);
     runNpm("Prepare test workspaces", ["run", "prepare:test", "--workspaces", "--if-present"]);
-    runNpm("Reproduce Biome formatting", ["exec", "--", "biome", "format", "--write", "--no-errors-on-unmatched"]);
+    runNpm("Reproduce Biome formatting", ["run", "biome:format"]);
     run(process.execPath, ["--test", "scripts/ci/preflight-static-analysis.test.mjs"], {
       name: "Static-analysis preflight tests",
     });

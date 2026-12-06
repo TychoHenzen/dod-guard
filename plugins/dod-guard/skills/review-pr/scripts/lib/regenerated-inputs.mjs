@@ -1,5 +1,6 @@
 import { judgedCandidates, scannerCandidates, unchangedAtBase } from "./finding-ids.mjs";
-import { requirePlan, reviewSlots, slotsByLens } from "./review-slots.mjs";
+import { requirePlan, slotsByLens } from "./plan-slots.mjs";
+import { reviewSlots } from "./review-slots.mjs";
 import { requireScannerQuestions } from "./scanner-plan.mjs";
 import { parseDiffLines } from "./unified-diff.mjs";
 

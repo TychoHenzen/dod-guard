@@ -15,6 +15,8 @@ const USAGE = [
   "    --out=<answers.json> [--facts=<facts file>]",
   "  review-findings.mjs pending --plan=<plan.json> --head=<sha> --answers-dir=<answers-dir> --root=<checkout>",
   "    [--facts=<facts file>]",
+  "  review-findings.mjs statuses --plan=<plan.json> --answers=<answers.json> [--repaired=<id,id>]",
+  "  review-findings.mjs briefs --plan=<plan.json> --answers=<answers.json> --out-dir=<briefs-dir>",
   "  review-findings.mjs candidates --scan=<scan.json> --diff=<unified0.diff> --pbi=<issue.json>",
   "    --sub-issues=<sub-issues.json> --plan=<plan.json> --results=<results.json> --answers=<answers.json>",
   "    --out=<candidates.json>",

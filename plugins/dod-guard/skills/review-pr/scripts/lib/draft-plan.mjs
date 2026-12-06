@@ -1,4 +1,5 @@
-import { requireEntryShape, requireQuestion } from "./plan-entry.mjs";
+import { requireEntryShape } from "./plan-entry.mjs";
+import { requireQuestion } from "./plan-question.mjs";
 
 // A status is saved after verification, so a draft plan may lack one. An absent
 // status takes a valid value here; a saved one is judged as written.

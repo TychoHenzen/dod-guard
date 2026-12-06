@@ -14,7 +14,7 @@ const SLOTS = [
   { slot: "file:src/a.mjs", kind: "file" },
   { slot: "criterion:1", kind: "criterion", text: "AC-01 first" },
 ];
-const ask = (id, lens) => ({ id, lens, question: `Does ${lens} hold?`, files: ["src/a.mjs"] });
+const ask = (id, lens) => ({ id, lens, question: `Does ${lens} hold?`, files: ["src/a.mjs"], risk: "Missed" });
 const PLAN = [
   { slot: "file:src/a.mjs", questions: [ask("F1", "review-pr-feature"), ask("D1", "review-pr-design")] },
   { slot: "criterion:1", questions: [ask("R1", "review-pr-reliability"), ask("H1", "review-pr-hygiene")] },

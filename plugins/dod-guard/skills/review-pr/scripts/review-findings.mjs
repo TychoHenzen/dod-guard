@@ -8,6 +8,7 @@ import { readJsonFile, readTextFile } from "../../../lib/read-text.mjs";
 import { answers, batches, pending } from "./lib/batch-commands.mjs";
 import { candidates, pbiInputs, violations } from "./lib/candidate-commands.mjs";
 import { validArgs } from "./lib/command-args.mjs";
+import { briefs, statuses } from "./lib/judge-commands.mjs";
 import { checkPlan } from "./lib/plan-check.mjs";
 import { existingReview, postedFindings } from "./lib/posted-review.mjs";
 import { requireFreshAnswers } from "./lib/review-batches.mjs";
@@ -44,6 +45,8 @@ const COMMANDS = {
   batches,
   answers,
   pending,
+  statuses,
+  briefs,
   violations,
   candidates,
   "check-plan": checkPlan,
