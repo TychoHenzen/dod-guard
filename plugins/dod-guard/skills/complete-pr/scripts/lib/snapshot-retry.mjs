@@ -3,12 +3,10 @@
 // after a pause. Only reads come through here, so asking again never repeats a write.
 import { messageOf } from "./snapshot-failure.mjs";
 
-// ASSUMPTION: gh words these failures the way it did in the failed Archon runs of November and December
-// 2026: "net/http: TLS handshake timeout", "unexpected EOF", "gh: Server Error (HTTP 502)",
-// "HTTP 504: 504 Gateway Timeout", "error connecting to api.github.com" when it cannot open a connection
-// at all, and GraphQL's "Something went wrong while executing your query on <time>", which GitHub
-// returns with HTTP 200 when its own backend times out. Any other failure, an HTTP 500 included, counts
-// at once.
+// ASSUMPTION: gh words passing failures as it did in the failed Archon runs of November and December 2026.
+// GitHub answers "Something went wrong while executing your query" with HTTP 200 when its own backend times
+// out, and gh says "error connecting to api.github.com" when it cannot connect at all. Any other failure,
+// an HTTP 500 included, counts at once.
 const TRANSIENT = [
   /TLS handshake timeout/u,
   /unexpected EOF/u,

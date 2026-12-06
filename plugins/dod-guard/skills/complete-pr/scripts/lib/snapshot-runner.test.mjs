@@ -1,0 +1,85 @@
+// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
+import assert from "node:assert/strict";
+// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
+import test from "node:test";
+import { RETRY_PAUSES_MS } from "./snapshot-retry.mjs";
+import { guardedRunner } from "./snapshot-runner.mjs";
+
+const ENDPOINT = "repos/owner/repo/issues/7/comments?per_page=100";
+const ARGS = ["api", ENDPOINT];
+const SUCCESS = { status: 0, stdout: "[]", stderr: "" };
+const TLS_TIMEOUT = `Get "https://api.github.com/${ENDPOINT}": net/http: TLS handshake timeout`;
+const ALL_TRIES = RETRY_PAUSES_MS.length + 1;
+
+function failed(stderr) {
+  return { status: 1, stdout: "", stderr };
+}
+
+// A gh runner that gives the replies in order, and a pause that records each wait instead of sleeping.
+function scripted(...replies) {
+  const calls = [];
+  const pauses = [];
+  const runner = (args) => {
+    calls.push(args);
+    const reply = replies[calls.length - 1];
+    if (reply instanceof Error) {
+      throw reply;
+    }
+    return reply;
+  };
+  const read = guardedRunner(runner, { pause: (milliseconds) => pauses.push(milliseconds) });
+  return { calls, pauses, read };
+}
+
+test("a read that timed out in the TLS handshake is asked again and its answer is returned", () => {
+  const { calls, pauses, read } = scripted(failed(TLS_TIMEOUT), SUCCESS);
+
+  assert.equal(read(ARGS), SUCCESS);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(pauses, [RETRY_PAUSES_MS[0]]);
+});
+
+test("a gh that throws on a dropped connection is asked again too", () => {
+  const dropped = new Error(`Get "https://api.github.com/${ENDPOINT}": unexpected EOF`);
+  const { calls, read } = scripted(dropped, SUCCESS);
+
+  assert.equal(read(ARGS), SUCCESS);
+  assert.equal(calls.length, 2);
+});
+
+test("a read that keeps failing is tried three times and then fails, naming its endpoint once", () => {
+  const busy = failed("gh: Server Error (HTTP 502)");
+  const { calls, pauses, read } = scripted(busy, busy, busy);
+
+  assert.throws(
+    () => read(ARGS),
+    (error) => {
+      assert.equal(error.message, `closure snapshot read failed: ${ENDPOINT}: gh: Server Error (HTTP 502)`);
+      return true;
+    },
+  );
+  assert.equal(calls.length, ALL_TRIES);
+  assert.deepEqual(pauses, RETRY_PAUSES_MS);
+});
+
+test("a failure that does not pass on its own fails at once, without a pause", () => {
+  for (const stderr of ["gh: Server Error (HTTP 500)", "gh: Bad credentials (HTTP 401)", "gh: Not Found (HTTP 404)"]) {
+    const { calls, pauses, read } = scripted(failed(stderr), SUCCESS);
+
+    assert.throws(
+      () => read(ARGS),
+      (error) => error.message.endsWith(stderr),
+    );
+    assert.equal(calls.length, 1, stderr);
+    assert.deepEqual(pauses, [], stderr);
+  }
+});
+
+test("an answer that needed a second try is remembered like any other", () => {
+  const { calls, read } = scripted(failed(TLS_TIMEOUT), SUCCESS);
+
+  read(ARGS);
+  read(ARGS);
+
+  assert.equal(calls.length, 2);
+});
