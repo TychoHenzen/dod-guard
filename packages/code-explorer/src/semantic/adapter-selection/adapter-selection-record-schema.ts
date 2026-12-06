@@ -26,8 +26,8 @@ const runtimeBackendSchema = z
     compatible_version: z.string().min(1),
     arguments: z.array(z.string()),
     endpoint: z.literal("stdio"),
-    environment: z.record(z.string()),
-    safe_initialization_options: z.record(z.unknown()),
+    environment: z.record(z.string(), z.string()),
+    safe_initialization_options: z.record(z.string(), z.unknown()),
     capabilities: z
       .object(
         Object.fromEntries(
