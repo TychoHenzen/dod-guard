@@ -91,6 +91,16 @@
       }
     },
     {
+      "includes": ["packages/code-explorer/scripts/reproduce-real-lsp*.mjs"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnresolvedImports": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/*/src/**/*.ts", "packages/*/tests/**/*.ts", "scripts/ci/**/*.mjs"],
       "linter": {
         "rules": {
