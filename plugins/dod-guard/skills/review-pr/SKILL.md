@@ -69,7 +69,7 @@ Structural rules cover each whole changed file, but a finding the merge base alr
 
 Follow the plan/investigate/judge split in `standards/model-routing.md`. In Claude Code, use the Agent tool at each stage's model and effort. In Codex, use the `dod_guard_*` agents in `.codex/agents/`. If they are missing, spawn an explorer with the full definition from `<plugin-root>/agents/` and record the stage as "requested, not pinned".
 
-Every stage gets one brief: PR number and URL, base and head SHAs, slots file, diff path, violations file, PBI criteria and sub-issues verbatim, and the governing AGENTS.md and CLAUDE.md paths.
+Every stage gets one brief: PR number and URL, base and head SHAs, slots file, diff path, violations file, PBI criteria and sub-issues verbatim, the owner's request verbatim, and the governing AGENTS.md and CLAUDE.md paths. The owner's request is the blockquote that opens the PBI's `## Outcome`, or the quote under `## Request` on a spec issue, or the issue's whole original text when it has neither. The criteria are the refiner's reading of that request, as `standards/pbi-format.md` explains under "The owner's request is the standard". So the planner writes each criterion slot's question to ask what the final code does about the thing the request asks for, and the judges decide whether the pull request delivers the request.
 
 ### Plan
 

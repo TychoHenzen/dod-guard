@@ -19,6 +19,41 @@ it, and `handoff-proof.mjs refinement --pbi-format` checks it before Todo.
 
 Record and heading names stay as they are.
 
+## The owner's request is the standard
+
+A refined PBI keeps the owner's request in the owner's own words. `## Outcome`
+opens with that request as a blockquote, copied word for word from the issue
+as it stood before refinement: the text under `## Idea`, and every sentence
+under `## Context` in which the owner says what they want. The observable
+result follows the quote. An issue that was written as a spec keeps the same
+words under `## Request` and on each example's `Source:` line.
+
+The requirements, the acceptance criteria, the plans and every number in them
+are a reading of that request, written by whoever refined the issue. Every
+skill that refines, builds, submits or reviews a PBI reads the request first
+and holds the result to it. Treat the work as done only when the owner, or a
+reviewer who reads the owner's sentence and then looks at the result, would
+say that the result is what the owner asked for. If the result meets a
+criterion but still does not match what the owner wrote, the PBI is not
+delivered, and whichever stage first notices the mismatch reports it as a
+finding or leaves the criterion unchecked.
+
+On 2026-12-06 TychoHenzen/write-off#126 was merged with every criterion
+checked. The owner had asked for tractor beams that are "conical" and
+"basically invisible" where they reach the ship. The refiner read that as
+twice as wide and 5% of the glow's brightness, the builder met both numbers,
+and the owner then saw a tube that was still more than half opaque at its
+end.
+
+- A number that the owner stated is kept as stated. A number that the
+  refiner chose is only a guess at how to satisfy the request, so meeting it
+  proves nothing on its own.
+- Check each claim against the source that can settle it. The code and its
+  tests settle what the code does. The running program, or a rendered frame
+  of it, settles how it looks. A setting that affects how something looks,
+  such as a loaded material or a mesh's size, does not show that it looks
+  right.
+
 ## Requirements
 
 Write one bullet per requirement:

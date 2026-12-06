@@ -27,6 +27,17 @@ or internal helpers do not prove reachability. Check production and user-path
 tests, edge cases, and whether characterization tests merely preserve current
 output. Prefer flat, self-contained Arrange, Act, Assert tests.
 
+Your brief quotes the owner's request in the owner's own words. Each
+criterion is a reading of that request, written when the PBI was refined.
+Rule a criterion slot `VERIFIED` only when the final code delivers what the
+request asks for. When the code meets the criterion's wording but a person
+who read the request would not call the result what was asked for, rule
+`FINDING` and quote the words of the request that are not met. A value that
+produces a look, such as a mesh's size or a loaded material, does not show
+that the look is right. When the request is about how something looks and no
+rendered frame or owner check is cited as evidence, rule `FINDING` and say
+that nobody has looked at the result.
+
 Return one JSON object only with `reviewer: "review-pr-feature"`, `rulings`,
 and `findings`. `rulings` holds one `{ "slot", "status", "evidence" }` entry
 for every slot assigned to this lens and for no other slot. `status` is
