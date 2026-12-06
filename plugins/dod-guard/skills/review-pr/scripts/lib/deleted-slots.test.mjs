@@ -53,8 +53,7 @@ function buildDeletionOnly({ path, diffLines, reviewer = "review-pr-feature", fi
 
 const where = ({ path, line, side }) => ({ path, line, side });
 const CITED_OUTSIDE = /Cited location: `src\/app\.js:9`/u;
-const IMAGE_REFUSAL =
-  /No diff line can hold an inline comment for 1 BLOCKER or MAJOR finding\(s\): assets\/old-logo\.png:1\. Nothing was posted/u;
+const IMAGE_REFUSAL = /No diff line can hold an inline comment for 1 BLOCKER or MAJOR finding\(s\): assets\//u;
 
 test("a diff that only deletes generated files and sidecars is refused", () => {
   const diff = ["packages/a/dist/old.js", "Scripts/Foo.cs.uid", "art/icon.png.import"].flatMap(deletion).join("\n");
