@@ -6,6 +6,7 @@
 
 import { capProblem } from "../../../lib/github-text.mjs";
 import { HANDOFF_LIMITS, lineProblem } from "../../../lib/handoff-limits.mjs";
+import { matrixReason } from "../../../lib/matrix-row-normalize.mjs";
 import { readPreflightCheckpoint, staleCheckpointRows } from "../../../lib/preflight-checkpoint.mjs";
 import { carryRecord } from "./handoff-carry.mjs";
 import { commentText, staleCheckpointNote, taskLine } from "./handoff-comment-text.mjs";
@@ -13,8 +14,9 @@ import { commentText, staleCheckpointNote, taskLine } from "./handoff-comment-te
 // Keys come in the order lib/handoff-matrix.mjs reads them.
 function matrixRow(row, entry) {
   const out = { id: row.id, contract: row.contract, status: entry.status, observed: entry.observed };
-  if (Object.hasOwn(entry, "reason")) {
-    out.reason = entry.reason;
+  const reason = matrixReason(row, entry);
+  if (reason !== null) {
+    out.reason = reason;
   }
   if (Object.hasOwn(entry, "carryForward")) {
     out.carryForward = carryRecord(entry);

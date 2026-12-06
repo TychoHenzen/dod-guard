@@ -8,6 +8,7 @@ import {
   LANG_BY_EXT,
   isTestPath,
 } from "./config.mjs";
+import { splitLines } from "./offsets.mjs";
 import { collectTarget } from "./walk-target.mjs";
 
 /** Control bytes never found in hand-written source.
@@ -85,7 +86,7 @@ export function loadFiles(files, testPaths = []) {
     loaded.push({
       ...file,
       source,
-      lines: source.split(/\r?\n/),
+      lines: splitLines(source),
       isTest: isTestPath(file.rel, testPaths),
     });
   }

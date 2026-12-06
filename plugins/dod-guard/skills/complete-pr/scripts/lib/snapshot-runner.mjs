@@ -1,6 +1,7 @@
 import { isLinkedProjectRead, LINKED_PROJECT_READ } from "../../../../lib/linked-project-read.mjs";
 import { isHttpNotFoundText } from "./gh-runner.mjs";
 import { messageOf, readFailure } from "./snapshot-failure.mjs";
+import { retryTransient } from "./snapshot-retry.mjs";
 
 const ENDPOINT = /^(?:repos|users|orgs)\//u;
 
@@ -39,6 +40,14 @@ function isAcceptedResult(result, acceptedExitCodes) {
   return accepted && (result.status === 0 || notFound);
 }
 
+function readOnce(runner, call) {
+  const result = runCall(runner, call);
+  if (!isAcceptedResult(result, call.acceptedExitCodes)) {
+    throw readFailure(call.endpoint, failureDetail(result));
+  }
+  return result;
+}
+
 export function readJson(read, endpoint, args) {
   const { stdout } = read(args);
   try {
@@ -51,18 +60,16 @@ export function readJson(read, endpoint, args) {
 // Memoizes each read by its arguments and accepted exit codes, and never memoizes a failure, so a later
 // read asks GitHub again. A non-zero exit counts only when the caller accepts it and it is HTTP 404, because
 // every caller here that accepts one reads a 404 as absence; any other failure is a read failure naming its endpoint.
-export function guardedRunner(runner) {
+// A read that fails for a passing reason, such as a TLS handshake timeout, is tried again before it counts.
+export function guardedRunner(runner, retry = {}) {
   const memo = new Map();
   return (args, acceptedExitCodes = [0]) => {
     const key = JSON.stringify([args, acceptedExitCodes]);
     if (memo.has(key)) {
       return memo.get(key);
     }
-    const endpoint = endpointOf(args);
-    const result = runCall(runner, { args, acceptedExitCodes, endpoint });
-    if (!isAcceptedResult(result, acceptedExitCodes)) {
-      throw readFailure(endpoint, failureDetail(result));
-    }
+    const call = { args, acceptedExitCodes, endpoint: endpointOf(args) };
+    const result = retryTransient(() => readOnce(runner, call), retry);
     memo.set(key, result);
     return result;
   };

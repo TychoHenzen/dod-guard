@@ -6,6 +6,7 @@ import { LocalGit } from "./local-git.mjs";
 import {
   createGitFixture,
   currentBranchEntries,
+  defaultBranchEntries,
   hasWorktreeCommand,
   result,
   TARGET_BRANCH,
@@ -43,7 +44,7 @@ test("dry run describes current-checkout cleanup without mutating Git", () => {
 
 test("does not delete a missing local branch", () => {
   const fixture = createGitFixture([
-    [["branch", "--show-current"], [result("master\n")]],
+    ...defaultBranchEntries(result(" M user-work.txt\n")),
     [["show-ref", "--verify", "--quiet", `refs/heads/${TARGET_BRANCH}`], [result("", 1)]],
   ]);
   const git = new LocalGit(fixture.runner);

@@ -6,6 +6,7 @@ import { runCli } from "../ticket-preconditions.mjs";
 import {
   ENDPOINT,
   fakeRest,
+  ITEM_ID_BASE,
   issueProjectItemNode,
   issueProjectItemsReply,
   linkedProjectNode,
@@ -25,6 +26,7 @@ const EXPECTED_READY = {
   issue: ISSUE_NUMBER,
   project: { ownerLogin: OWNER, number: PROJECT_NUMBER, title: `Project ${PROJECT_NUMBER}` },
   status: "Todo",
+  itemId: ITEM_ID_BASE + PROJECT_NUMBER,
 };
 
 // A REST issue record that names a pull request. The key is set by assignment for the naming rule.
