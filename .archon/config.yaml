@@ -1,0 +1,12 @@
+# Project-scoped Archon config. It inherits ~/.archon/config.yaml.
+# Reference: https://archon.diy/reference/configuration/
+
+# ASSUMPTION: dod-guard's default branch stays master and its GitHub remote
+# stays origin. With both pinned, Archon reads them from here instead of
+# running `git ls-remote` and `git remote` when it starts a run, reads the
+# run's workflow definitions, or judges whether a worktree has merged. In
+# December 2026 those two commands failed queue runs and worktree cleanups
+# whenever the network or the laptop was slow.
+worktree:
+  baseBranch: master
+  remote: origin
