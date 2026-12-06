@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { judgedCandidates, scannerCandidates } from "./finding-ids.mjs";
+import { slotsByLens } from "./plan-slots.mjs";
 import { regenerate } from "./regenerated-inputs.mjs";
 import { complete, findingsFixture, judgment } from "./review-pr.test-support.mjs";
-import { slotsByLens } from "./review-slots.mjs";
 import { parseChangedLines } from "./unified-diff.mjs";
 
 const { FIX, UNICODE, PBI, PLAN, scan, diff } = findingsFixture;

@@ -1,5 +1,5 @@
 import { readJsonFile } from "../../../../lib/read-text.mjs";
-import { requirePlan } from "./review-slots.mjs";
+import { requirePlan } from "./plan-slots.mjs";
 import { requireScannerQuestions } from "./scanner-plan.mjs";
 
 // The planner does not know the status field, which the investigation step

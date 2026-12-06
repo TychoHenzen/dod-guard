@@ -2,9 +2,10 @@
 import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
+import { slotsByLens } from "./plan-slots.mjs";
 import { buildReview } from "./review-findings.mjs";
 import { complete, findingsFixture, judgment } from "./review-pr.test-support.mjs";
-import { reviewSlots, slotsByLens } from "./review-slots.mjs";
+import { reviewSlots } from "./review-slots.mjs";
 import { parseDiffLines } from "./unified-diff.mjs";
 
 const { HEAD, PBI, question } = findingsFixture;

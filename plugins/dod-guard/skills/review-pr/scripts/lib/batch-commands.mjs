@@ -1,5 +1,5 @@
 // biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 // biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import { join } from "node:path";
 import { CAPS } from "../../../../lib/github-text.mjs";
@@ -8,20 +8,9 @@ import { batchProblems } from "./batch-problems.mjs";
 import { citationCheck } from "./citation-check.mjs";
 import { commentBound } from "./comment-bound.mjs";
 import { requireDraftPlan } from "./draft-plan.mjs";
+import { planArray, writeJson } from "./plan-files.mjs";
 import { batchDocuments, mergeAnswers, planHash } from "./review-batches.mjs";
 import { bodyBound } from "./review-body.mjs";
-
-function planArray(path) {
-  const plan = readJsonFile(path);
-  if (!Array.isArray(plan)) {
-    throw new Error(`The review plan in ${path} must be a JSON array`);
-  }
-  return plan;
-}
-
-function writeJson(path, value) {
-  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
-}
 
 function sizeBound(what, bound, cap) {
   if (bound > cap) {
