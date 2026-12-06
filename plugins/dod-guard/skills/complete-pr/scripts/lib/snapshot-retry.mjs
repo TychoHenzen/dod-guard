@@ -4,9 +4,18 @@
 import { messageOf } from "./snapshot-failure.mjs";
 
 // ASSUMPTION: gh words these failures the way it did in the failed Archon runs of November and December
-// 2026: "net/http: TLS handshake timeout", "unexpected EOF", "gh: Server Error (HTTP 502)" and
-// "HTTP 504: 504 Gateway Timeout". Any other failure, an HTTP 500 included, counts at once.
-const TRANSIENT = [/TLS handshake timeout/u, /unexpected EOF/u, /\bHTTP 50[234]\b/u];
+// 2026: "net/http: TLS handshake timeout", "unexpected EOF", "gh: Server Error (HTTP 502)",
+// "HTTP 504: 504 Gateway Timeout", "error connecting to api.github.com" when it cannot open a connection
+// at all, and GraphQL's "Something went wrong while executing your query on <time>", which GitHub
+// returns with HTTP 200 when its own backend times out. Any other failure, an HTTP 500 included, counts
+// at once.
+const TRANSIENT = [
+  /TLS handshake timeout/u,
+  /unexpected EOF/u,
+  /\bHTTP 50[234]\b/u,
+  /error connecting to api\.github\.com/u,
+  /Something went wrong while executing your query/u,
+];
 
 const FIRST_PAUSE_MS = 2000;
 const SECOND_PAUSE_MS = 8000;

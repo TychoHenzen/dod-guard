@@ -91,8 +91,18 @@ test("only the failure texts seen from gh on a passing network or GitHub fault c
     "gh: Server Error (HTTP 502)",
     "gh: Something went wrong (HTTP 503)",
     "HTTP 504: 504 Gateway Timeout (https://api.github.com/graphql)",
+    "error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com",
+    "gh: Something went wrong while executing your query on 2026-12-06T12:14:14Z. Please include " +
+      "`F179:2E7443:182AAFC3:22D36C60:6B155195` when reporting this issue.",
   ];
-  const lasting = ["gh: Server Error (HTTP 500)", "HTTP 5021", "gh: Not Found (HTTP 404)", "did not return JSON"];
+  const lasting = [
+    "gh: Server Error (HTTP 500)",
+    "HTTP 5021",
+    "gh: Not Found (HTTP 404)",
+    "did not return JSON",
+    "gh: Something went wrong (HTTP 500)",
+    "error connecting to api.github.example.com",
+  ];
 
   for (const message of transient) {
     assert.equal(isTransientFailure(new Error(message)), true, message);
