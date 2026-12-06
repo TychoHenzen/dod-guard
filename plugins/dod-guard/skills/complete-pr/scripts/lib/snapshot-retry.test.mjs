@@ -66,7 +66,10 @@ test("a failure that does not pass on its own fails at once, without a pause", (
   for (const stderr of ["gh: Server Error (HTTP 500)", "gh: Bad credentials (HTTP 401)", "gh: Not Found (HTTP 404)"]) {
     const { calls, pauses, read } = scripted(failed(stderr), SUCCESS);
 
-    assert.throws(() => read(ARGS), new RegExp(stderr.replace(/[()]/gu, "\\$&"), "u"));
+    assert.throws(
+      () => read(ARGS),
+      (error) => error.message.endsWith(stderr),
+    );
     assert.equal(calls.length, 1, stderr);
     assert.deepEqual(pauses, [], stderr);
   }
