@@ -51,6 +51,13 @@ const INCREMENTAL = process.argv.includes("--incremental");
 // Files excluded from mutation testing
 const EXCLUDE_PATTERNS = ["*.test.ts", "types.ts", "constants.ts", "schemas.ts"];
 
+// Stryker mutates and runs the test project, which `build` alone leaves out.
+const TEST_BUILD_SCRIPTS = [
+  "build",
+  "build:test",
+  "prepare:test --if-present",
+];
+
 // Sentinel fingerprint: never-tested files are dirty by definition
 const ZERO_FINGERPRINT = "0000000000000000000000000000000000000000000000000000000000000000";
 
@@ -370,7 +377,15 @@ function scanEligibleFiles() {
       err: err instanceof Error ? err.message : String(err),
     });
   }
-  return result;
+  return dropConfigExclusions(result);
+}
+
+// `--mutate` replaces the config's list, so its exclusions apply here.
+// ASSUMPTION: each exclusion is an exact path, not a glob.
+function dropConfigExclusions(sources) {
+  const configPath = join(ROOT, STRIKER_CONFIG);
+  const { mutate } = JSON.parse(readFileSync(configPath, "utf-8"));
+  return sources.filter((s) => !mutate.includes(`!${srcToCompiled(s)}`));
 }
 
 function countLines(filePath) {
@@ -553,37 +568,26 @@ function selectFiles(state, nowStr, count) {
 
 // ── Stryker execution ───────────────────────────────────────────────────
 
-function srcToDist(srcPath) {
-  // packages/dod-guard/src/checker.ts → packages/dod-guard/dist/checker.js
-  // packages/dod-guard/src/tools/dod-create.ts → packages/dod-guard/dist/tools/dod-create.js
-  const normalized = srcPath.replace(/\\/g, "/");
-  return normalized.replace(/\/src\//, "/dist/").replace(/\.ts$/, ".js");
-}
-
-/**
- * Map a source file to its corresponding test file.
- * packages/dod-guard/src/checker.ts → packages/dod-guard/dist/checker.test.js
- * Falls back to the glob "*" pattern if no specific test file found.
- */
-function srcToTestFile(srcPath) {
-  const distPath = srcToDist(srcPath).replace(/\\/g, "/");
-  const testPath = distPath.replace(/\.js$/, ".test.js");
-  const fullPath = join(ROOT, testPath);
-  if (existsSync(fullPath)) return testPath;
-  return null;
+// The tests import the copy that tsconfig.test.json compiles into
+// dist-test/src, so a mutant in any other copy is never run.
+function srcToCompiled(srcPath) {
+  return srcPath
+    .replace(/\\/g, "/")
+    .replace(/\/src\//, "/dist-test/src/")
+    .replace(/\.ts$/, ".js");
 }
 
 /**
  * Write a run-scoped Stryker config next to the state file.
- * Copies stryker.config.json and narrows tap.testFiles to the one test file
- * that covers the mutated source. One broken test then cannot block the other
- * files. Returns the path to pass to `stryker run`.
+ * Copies stryker.config.json and narrows tap.testFiles to the mutated
+ * package's tests, so a broken test in another package cannot block the run.
+ * Test names do not follow source names, so a narrower scope would drop tests
+ * that cover the source. Returns the path to pass to `stryker run`.
  */
-function writeScopedConfig(testFile) {
+function writeScopedConfig(pkg) {
   const base = JSON.parse(readFileSync(join(ROOT, STRIKER_CONFIG), "utf-8"));
-  if (testFile) {
-    base.tap = { ...base.tap, testFiles: [testFile.replace(/\\/g, "/")] };
-  }
+  const testFiles = [`${pkg}/dist-test/tests/**/*.test.js`];
+  base.tap = { ...base.tap, testFiles };
   const outPath = join(DATA_DIR, "stryker.run.json");
   mkdirSync(DATA_DIR, { recursive: true });
   writeFileSync(outPath, JSON.stringify(base, null, 2));
@@ -599,24 +603,14 @@ function pkgFromPath(srcPath) {
 }
 
 function runMutation(srcPath) {
-  const distPath = srcToDist(srcPath);
+  const compiledPath = srcToCompiled(srcPath);
   const pkg = pkgFromPath(srcPath);
-  // Normalize to forward slashes for cross-platform Stryker/cli compatibility
-  const distPathFwd = distPath.replace(/\\/g, "/");
 
-  // Auto-scope testFiles to match --mutate (#35, #40)
-  // Instead of globbing ALL dist/*.test.js (which runs every test in the repo),
-  // scope to only the test file matching the mutated source file.
-  // Falls back to the full glob if no matching test file exists.
-  const testFile = srcToTestFile(srcPath);
+  console.log(`\n=== MUTATING: ${srcPath} (${compiledPath}) ===`);
 
-  console.log(`\n=== MUTATING: ${srcPath} (${distPathFwd}) ===`);
-  if (testFile) {
-    console.log(`  testFiles scoped: ${testFile}`);
-  }
-
-  if (!existsSync(join(ROOT, distPath))) {
-    const msg = `dist file not found: ${distPathFwd}`;
+  // The test build emits only what the tests import.
+  if (!existsSync(join(ROOT, compiledPath))) {
+    const msg = `compiled file not found: ${compiledPath}`;
     console.log(`  → ${msg}`);
     return {
       output: msg,
@@ -644,11 +638,6 @@ function runMutation(srcPath) {
     try { execSync(`rm -f "${STRIKER_JSON}"`, { cwd: ROOT, stdio: "pipe" }); } catch { /* ok */ }
 
     // Build Stryker CLI args
-    // Auto-scope testFiles to match --mutate (#35, #40):
-    // Instead of globbing ALL dist/*.test.js (which runs every test in the repo),
-    // scope to only the test file matching the mutated source file.
-    // This prevents 1 broken test from blocking 9 other files' mutation runs.
-    // Falls back to the stryker.config.json glob if no matching test file exists.
     const incFlag = INCREMENTAL
       ? " --incremental --incrementalFile .data/micro-mutations/stryker-incremental.json"
       : "";
@@ -656,21 +645,23 @@ function runMutation(srcPath) {
     // Stryker exposes no CLI override for plugin options, so `--tap.testFiles`
     // is rejected as an unknown option. Scope the run by writing a config file
     // that copies the base config and narrows tap.testFiles instead.
-    const configPath = writeScopedConfig(testFile);
+    const configPath = writeScopedConfig(pkg);
 
     const strykerCmd = [
       "npx stryker run",
       configPath,
-      `--mutate "${distPathFwd}"`,
+      `--mutate "${compiledPath}"`,
       "--concurrency 2",
       "--reporters clear-text,json",
       incFlag,
     ].filter(Boolean).join(" ");
 
     console.log(`  cmd: ${strykerCmd.slice(0, 250)}`);
+    // No outer time limit: Stryker bounds its dry run and each mutant, and
+    // killing the shell would leave its workers running.
     const strykerOut = execSync(
       strykerCmd,
-      { cwd: ROOT, encoding: "utf-8", timeout: 15 * 60_000, stdio: ["pipe", "pipe", "pipe"] },
+      { cwd: ROOT, encoding: "utf-8", stdio: ["pipe", "pipe", "pipe"] },
     );
 
     if (
@@ -954,11 +945,13 @@ function main() {
     if (pkg && !builtPkgs.has(pkg) && !DRY_RUN) {
       console.log(`  building: ${pkg}`);
       try {
-        execSync(`npm run build -w ${pkg}`, {
-          cwd: ROOT,
-          encoding: "utf-8",
-          stdio: "pipe",
-        });
+        for (const script of TEST_BUILD_SCRIPTS) {
+          execSync(`npm run ${script} -w ${pkg}`, {
+            cwd: ROOT,
+            encoding: "utf-8",
+            stdio: "pipe",
+          });
+        }
         builtPkgs.add(pkg);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -1021,7 +1014,7 @@ function main() {
       if (state.runs.length > 100) state.runs = state.runs.slice(-100);
     }
 
-    // Restore mutated dist files
+    // Undo what the build rewrote in tracked dist files
     if (!DRY_RUN && pkg) {
       try {
         execSync(`git checkout -- ${pkg}/dist/`, {

@@ -3,7 +3,7 @@
 // mutation-queue.mjs - Turn mutation survivors into a test-integrity work queue.
 //
 // micro-mutations.mjs records every mutant the test suite failed to kill in
-// .data/micro-mutations/survivors/<name>.json, against compiled dist paths.
+// .data/micro-mutations/survivors/<name>.json, against dist-test paths.
 // This script maps those back to source lines through the tsc source maps.
 // It then ranks the files by how little their tests verify. The result is a
 // queue the /test-integrity-checker skill reads as its target list.

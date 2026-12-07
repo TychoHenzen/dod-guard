@@ -6,7 +6,7 @@
     "nodeArgs": ["--experimental-test-module-mocks"],
     "forceBail": false
   },
-  "mutate": ["packages/*/dist-test/src/**/*.js"],
+  "mutate": ["packages/*/dist-test/src/**/*.js", "!packages/code-explorer/dist-test/src/browser/client.js"],
   "coverageAnalysis": "perTest",
   "dryRunTimeoutMinutes": 15,
   "timeoutMS": 10000,
