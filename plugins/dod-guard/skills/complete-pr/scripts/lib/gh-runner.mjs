@@ -8,16 +8,26 @@ import { CompletionError } from "./completion-error.mjs";
 // One REST page of Project items reaches about 3.5 MB on the live Project, far past Node's 1 MiB default.
 const GH_OUTPUT_MAX_BUFFER = 64 * 1024 * 1024;
 
-export function runGh(args, acceptedExitCodes = [0], spawn = spawnSync) {
+// Starts gh once and answers whatever it exited with; only a gh that could not start throws.
+export function spawnGh(args, spawn = spawnSync) {
   const result = spawn("gh", args, { encoding: "utf8", windowsHide: true, maxBuffer: GH_OUTPUT_MAX_BUFFER });
   if (result.error) {
     throw result.error;
   }
+  return result;
+}
+
+// A result whose exit the caller cannot read fails with gh's own text.
+export function acceptedResult(result, acceptedExitCodes) {
   if (!acceptedExitCodes.includes(result.status)) {
     const detail = result.stderr.trim() || result.stdout.trim() || `gh exited with ${result.status}`;
     throw new Error(detail);
   }
   return result;
+}
+
+export function runGh(args, acceptedExitCodes = [0], spawn = spawnSync) {
+  return acceptedResult(spawnGh(args, spawn), acceptedExitCodes);
 }
 
 export function githubResponseError(endpoint, field) {

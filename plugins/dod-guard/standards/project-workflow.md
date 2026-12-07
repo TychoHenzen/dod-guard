@@ -306,9 +306,9 @@ their place.
   `inapplicable`. A record with pending rows is `merged-pending`, not verified.
   Recording again updates the same comment in place. `closure.mjs record-legacy`
   posts the same record for a closed ticket that predates the structured handoff,
-  with `pendingRows` empty and `legacy` set to `true` in the JSON block. The field
-  is informational: the delivery judgement reads the record and the live pull
-  request exactly as for any record. The command refuses a ticket whose body holds
+  with `pendingRows` empty and `legacy` set to `true` in the JSON block. The
+  `legacy` field is informational: the delivery judgement reads a legacy record
+  and the live pull request the same way it reads any other record. The command refuses a ticket whose body holds
   any of the seven records or that carries an `## Implementation handoff` or
   `## Step plan:` comment, so a structured ticket always keeps the matrix.
   `closure.mjs record-ordinary` posts the same record for a closed ordinary-path
@@ -321,7 +321,15 @@ Each caller builds one closure snapshot with
 That command makes GitHub REST reads plus the one read-only GraphQL read that
 resolves the explicitly linked Project, as
 `skills/complete-pr/scripts/linked-project.mjs` does (see
-`github-request-discipline.md`). The items list is accepted only when its row count matches the `items.totalCount` that read reports for the Project (an archived item may count on either side); a mismatch is a read failure. It removes any earlier file at
+`github-request-discipline.md`). Each REST read is conditional: it sends the ETag
+GitHub last answered for that URL, kept in a store every caller shares (the folder
+`DOD_GUARD_GITHUB_CACHE` names, or `dod-guard/github-etags` under the local cache
+folder; `off` reads plainly), and a 304 Not Modified, which GitHub's rate limit
+does not charge, reuses the stored answer it confirms. The command's summary
+counts the charged and not-modified reads in `requests`. The command accepts the
+items list only when its row count matches the `items.totalCount` that the
+Project read reports (an archived item may count on either side); a mismatch
+counts as a read failure. The snapshot command removes any earlier file at
 `--output` before the read starts and writes the new snapshot in one step, so a
 failed or incomplete read exits non-zero, names the endpoint, and leaves no file
 at that path. If snapshot exits non-zero, stop and report its error; never plan,

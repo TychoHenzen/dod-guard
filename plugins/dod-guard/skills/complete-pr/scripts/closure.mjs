@@ -48,7 +48,11 @@ requests and the one read-only GraphQL read that resolves the explicitly linked
 Project, as linked-project.mjs does. It stops when the items list is shorter or
 longer than the Project's own item count. The command removes any earlier output
 first and writes the new one in one step, so a failed read leaves no file at
-that path.`;
+that path. Each REST read goes out with the ETag GitHub last answered for it, and
+a 304 Not Modified answer, which the rate limit does not charge, reuses the stored
+answer it confirms; the summary's requests object counts charged and notModified
+reads. The store lives in DOD_GUARD_GITHUB_CACHE, or under LOCALAPPDATA or
+~/.cache as dod-guard/github-etags; DOD_GUARD_GITHUB_CACHE=off reads plainly.`;
 
 function outputOf(command, rest, runner) {
   const run = COMMANDS[command];

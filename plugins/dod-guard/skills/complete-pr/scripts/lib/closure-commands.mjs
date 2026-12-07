@@ -13,6 +13,7 @@ import { childList, given, snapshotOptions } from "./closure-options.mjs";
 import { planClosures } from "./closure-plan.mjs";
 import { buildClosureSnapshot, writeClosureSnapshot } from "./closure-snapshot.mjs";
 import { runGh } from "./gh-runner.mjs";
+import { snapshotRunner } from "./snapshot-conditional.mjs";
 
 const RECORD_FILE_OPTIONS = ["repository", "result", "handoff-file"];
 
@@ -43,8 +44,9 @@ function annotate(args) {
 }
 
 // The snapshot reads pass the exit codes they can read, such as the 1 of an HTTP 404; apply and
-// record pass none, so any non-zero exit throws.
-function snapshot(args, runner = runGh) {
+// record pass none, so any non-zero exit throws. The snapshot's own reads are conditional
+// (snapshot-conditional.mjs), and the summary says what GitHub charged for them.
+function snapshot(args, runner = snapshotRunner()) {
   if (!(given(args.output) && REPOSITORY_NAME.test(args.repository ?? ""))) {
     return false;
   }
@@ -60,6 +62,7 @@ function snapshot(args, runner = runGh) {
     issues: built.issues.length,
     pullRequests: built.pullRequests.length,
     unlinkedPullRequests: built.unlinkedPullRequests.length,
+    ...(runner.requests ? { requests: { ...runner.requests } } : {}),
   };
 }
 
