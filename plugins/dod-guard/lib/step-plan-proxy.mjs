@@ -42,6 +42,27 @@ function sizeProblems(plan) {
   ];
 }
 
+const TRAILING_SLASHES = /\/+$/u;
+
+// git mv takes a folder as `old/` or the root as `.`, and no File line is spelled either way.
+// ASSUMPTION: a plan runs git mv from the repository root, which File lines are relative to; a cd is not followed.
+function isNamed(plan, file) {
+  const path = file.replace(TRAILING_SLASHES, "");
+  if (path === ".") {
+    return plan.files.some((named) => !named.includes("/"));
+  }
+  return plan.files.some((named) => named === path || named.startsWith(`${path}/`));
+}
+
+// The build refuses every changed path no File line names, and a rename changes both sides.
+function moveProblems(plan) {
+  return plan.moves.flatMap(({ from, to }) =>
+    [from, to]
+      .filter((file) => !isNamed(plan, file))
+      .map((file) => `step plan ${plan.task} moves ${from} to ${to} with git mv, but no File line names ${file}`),
+  );
+}
+
 function planProblems(plan) {
   const problems = [...plan.errors, ...sizeProblems(plan)];
   if (plan.files.length === 0) {
@@ -50,7 +71,7 @@ function planProblems(plan) {
   if (plan.commit === "") {
     problems.push(`step plan ${plan.task} has no 'Commit: <subject>' line`);
   }
-  return [...problems, ...plan.proxies.flatMap((proxy) => proxyProblems(plan, proxy))];
+  return [...problems, ...moveProblems(plan), ...plan.proxies.flatMap((proxy) => proxyProblems(plan, proxy))];
 }
 
 function duplicateMessage(task) {
