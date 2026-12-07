@@ -17,17 +17,24 @@ const PAGE_QUERY = /^(.*)[?&]page=(\d+)$/u;
 const etagOf = (body) => `W/"${createHash("sha256").update(body).digest("hex")}"`;
 const passedThrough = () => ({ status: 0, stdout: "passed through", stderr: "" });
 
-function included(status, text, headers, body) {
-  const lines = [`HTTP/2.0 ${status} ${text}`, ...Object.entries(headers).map(([name, value]) => `${name}: ${value}`)];
+// What gh api --include prints for one answer, such as included("304 Not Modified", { Etag }, "").
+function included(status, headers, body) {
+  const lines = [`HTTP/2.0 ${status}`, ...Object.entries(headers).map(([name, value]) => `${name}: ${value}`)];
   return `${lines.join("\n")}\n\n${body}`;
 }
 
-function failureReply(status, text) {
-  return {
-    status: 1,
-    stdout: included(status, text, {}, `{"message":"${text}"}`),
-    stderr: `gh: ${text} (HTTP ${status})`,
-  };
+function failureReply(code, text) {
+  const stdout = included(`${code} ${text}`, {}, `{"message":"${text}"}`);
+  return { status: 1, stdout, stderr: `gh: ${text} (HTTP ${code})` };
+}
+
+// The Link header of a page that has another page after it.
+function nextHeader(route, endpoint, index) {
+  if (!Array.isArray(route.pages) || index + 1 >= route.pages.length) {
+    return {};
+  }
+  const join = endpoint.includes("?") ? "&" : "?";
+  return { Link: `<${HOST}${endpoint}${join}page=${index + 2}>; rel="next"` };
 }
 
 // The route and page index a requested URL names: a bare endpoint is page 1.
@@ -45,13 +52,10 @@ function pageAnswer(route, { endpoint, index }, condition) {
   const body = JSON.stringify(Array.isArray(route.pages) ? (route.pages[index] ?? []) : route.value);
   const etag = etagOf(body);
   if (condition === etag) {
-    return { status: 1, stdout: included(304, "Not Modified", { Etag: etag.slice(2) }, ""), stderr: "gh: HTTP 304" };
+    return { status: 1, stdout: included("304 Not Modified", { Etag: etag.slice(2) }, ""), stderr: "gh: HTTP 304" };
   }
-  const more = Array.isArray(route.pages) && index + 1 < route.pages.length;
-  const link = more
-    ? { Link: `<${HOST}${endpoint}${endpoint.includes("?") ? "&" : "?"}page=${index + 2}>; rel="next"` }
-    : {};
-  return { status: 0, stdout: included(200, "OK", { Etag: etag, ...link }, body), stderr: "" };
+  const headers = { Etag: etag, ...nextHeader(route, endpoint, index) };
+  return { status: 0, stdout: included("200 OK", headers, body), stderr: "" };
 }
 
 function routeReply(route, at, condition) {
@@ -67,7 +71,7 @@ function routeReply(route, at, condition) {
 // routes: { [endpoint]: { pages: [...], failPages?: [index] } | { value } | { failure: { status, stderr } } }.
 // A failure route answers with no HTTP head at all, as a gh that never reached GitHub does. A call that is
 // not `gh api --include` goes to `passThrough`.
-export function fakeGitHub(routes, { passThrough = passedThrough } = {}) {
+function fakeGitHub(routes, { passThrough = passedThrough } = {}) {
   const calls = [];
   const spawn = (command, args) => {
     calls.push(args);
@@ -84,15 +88,11 @@ export function fakeGitHub(routes, { passThrough = passedThrough } = {}) {
   return { spawn, calls };
 }
 
-export function storeFolder(t) {
+// A fake GitHub, a store in its own temporary folder, and a fresh conditional runner over that store per
+// call, as each snapshot gets one.
+export function conditionalSetup(t, routes, options) {
   const directory = mkdtempSync(join(tmpdir(), "etag-store-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  return directory;
-}
-
-// A fake GitHub and a fresh conditional runner over one store per call, as each snapshot gets.
-export function conditionalSetup(t, routes, options) {
-  const directory = storeFolder(t);
   const github = fakeGitHub(routes, options);
   return { directory, github, runner: () => conditionalRunner({ directory, spawn: github.spawn }) };
 }

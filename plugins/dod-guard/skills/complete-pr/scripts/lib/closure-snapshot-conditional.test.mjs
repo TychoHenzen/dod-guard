@@ -11,8 +11,7 @@ import { buildClosureSnapshot } from "./closure-snapshot.mjs";
 import { fakeRest } from "./closure-snapshot.test-support.mjs";
 import { fixtureRoutes } from "./fixtures/closure-snapshot-routes.mjs";
 import { REPO } from "./fixtures/rest-shapes.mjs";
-import { conditionalRunner } from "./snapshot-conditional.mjs";
-import { fakeGitHub, storeFolder } from "./snapshot-conditional.test-support.mjs";
+import { conditionalSetup } from "./snapshot-conditional.test-support.mjs";
 
 // A fixture reply as a fake GitHub route: a slurped reply becomes its pages, any other reply one object,
 // and a failed reply that failure.
@@ -25,17 +24,16 @@ function routeOf(reply) {
 }
 
 // The fixture's REST routes behind a fake GitHub, with its one GraphQL read passed to the plain fake.
-function fixtureGitHub() {
+function fixtureSetup(t) {
   const fixture = fixtureRoutes();
   const routes = Object.fromEntries(Object.entries(fixture).map(([endpoint, reply]) => [endpoint, routeOf(reply)]));
-  return fakeGitHub(routes, { passThrough: (args) => fakeRest(fixture).runner(args, [0]) });
+  return conditionalSetup(t, routes, { passThrough: (args) => fakeRest(fixture).runner(args, [0]) });
 }
 
 test("a second snapshot of an unchanged project equals the first and GitHub charges none of its REST reads", (t) => {
-  const directory = storeFolder(t);
-  const github = fixtureGitHub();
+  const setup = fixtureSetup(t);
   const build = () => {
-    const runner = conditionalRunner({ directory, spawn: github.spawn });
+    const runner = setup.runner();
     return { snapshot: buildClosureSnapshot({ repository: REPO, runner }), requests: runner.requests };
   };
   const plain = buildClosureSnapshot({ repository: REPO, runner: fakeRest(fixtureRoutes()).runner });
@@ -52,8 +50,9 @@ test("a second snapshot of an unchanged project equals the first and GitHub char
 });
 
 test("the snapshot command's summary says what GitHub charged for its reads", (t) => {
-  const output = join(storeFolder(t), "snapshot.json");
-  const runner = conditionalRunner({ directory: storeFolder(t), spawn: fixtureGitHub().spawn });
+  const setup = fixtureSetup(t);
+  const output = join(setup.directory, "snapshot.json");
+  const runner = setup.runner();
 
   const summary = COMMANDS.snapshot({ repository: REPO, output }, runner);
 
