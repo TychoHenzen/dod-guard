@@ -263,7 +263,9 @@ for a repository's explicit Project link), the single-issue Project item
 read (one read-only `repository.issue.projectItems` query made by
 `skills/complete-pr/scripts/ticket-preconditions.mjs`, because the REST Project
 items list returns unstable partial pages and cannot say reliably that an
-issue is absent), and setup-repository's Status options write (one
+issue is absent), the first-version read of an issue body (one read-only
+`userContentEdits(last: 1)` query on the issue, because REST has no endpoint
+for an issue's edit history), and setup-repository's Status options write (one
 `updateProjectV2Field` mutation made by
 `skills/setup-repository/scripts/status-options.mjs` on a new, empty,
 user-owned Project, because REST cannot change a Project field). Do not

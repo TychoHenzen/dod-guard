@@ -81,7 +81,7 @@ On the ordinary path the block declares that path instead, with no link and no h
 - Remainder: none
 ```
 
-The owner's request is the quote that opens the issue's `## Outcome`, or the quote under `## Request` on a spec issue. Read it before you check any criterion, because `standards/pbi-format.md` makes that request the standard under "The owner's request is the standard": a criterion whose wording is met while the request is not stays unchecked, and the body says which words of the request are not met.
+Read the owner's request before you check any criterion, as `standards/pbi-format.md` says under "Finding the owner's request". That standard makes the request the standard under "The owner's request is the standard": a criterion whose wording is met while the request is not stays unchecked, and the body says which words of the request are not met. When the request is not recorded, the body says `Owner's request: not recorded` and each criterion is checked on its own wording. When the request is about how something looks, the body's verification results name the rendered frame or the owner's check that shows it, because `dod-guard:review-pr` rules a criterion about a look `FINDING` when those results cite none.
 
 `dod-guard:complete-pr` reads that declaration line as written, and requires the body's `## Acceptance criteria` to hold every criterion of the issue's own checklist, checked.
 
