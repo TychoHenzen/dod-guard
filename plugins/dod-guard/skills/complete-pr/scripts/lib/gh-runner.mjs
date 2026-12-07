@@ -1,34 +1,9 @@
-// The one place complete-pr's scripts start the GitHub CLI, and the JSON reads built on it. Every
-// caller passes the exit codes it can read; a caller that passes none treats any non-zero exit as a
-// failure.
-// biome-ignore lint/correctness/noNodejsModules: This adapter invokes the local GitHub CLI from Node.
-import { spawnSync } from "node:child_process";
+// complete-pr's JSON reads, built on the one gh start in gh-spawn.mjs. Every caller passes the exit
+// codes it can read; a caller that passes none treats any non-zero exit as a failure.
 import { CompletionError } from "./completion-error.mjs";
+import { acceptedResult, runGh } from "./gh-spawn.mjs";
 
-// One REST page of Project items reaches about 3.5 MB on the live Project, far past Node's 1 MiB default.
-const GH_OUTPUT_MAX_BUFFER = 64 * 1024 * 1024;
-
-// Starts gh once and answers whatever it exited with; only a gh that could not start throws.
-export function spawnGh(args, spawn = spawnSync) {
-  const result = spawn("gh", args, { encoding: "utf8", windowsHide: true, maxBuffer: GH_OUTPUT_MAX_BUFFER });
-  if (result.error) {
-    throw result.error;
-  }
-  return result;
-}
-
-// A result whose exit the caller cannot read fails with gh's own text.
-export function acceptedResult(result, acceptedExitCodes) {
-  if (!acceptedExitCodes.includes(result.status)) {
-    const detail = result.stderr.trim() || result.stdout.trim() || `gh exited with ${result.status}`;
-    throw new Error(detail);
-  }
-  return result;
-}
-
-export function runGh(args, acceptedExitCodes = [0], spawn = spawnSync) {
-  return acceptedResult(spawnGh(args, spawn), acceptedExitCodes);
-}
+export { runGh } from "./gh-spawn.mjs";
 
 export function githubResponseError(endpoint, field) {
   return new CompletionError(
@@ -43,10 +18,7 @@ export function githubResponseContractError(endpoint, detail) {
 
 // An injected runner may return a non-zero exit without throwing, so the exit is checked again here.
 export function ghJson(args, acceptedExitCodes = [0], commandRunner = runGh) {
-  const result = commandRunner(args, acceptedExitCodes);
-  if (!acceptedExitCodes.includes(result.status)) {
-    throw new Error(result.stderr?.trim() || result.stdout?.trim() || `gh exited with ${result.status}`);
-  }
+  const result = acceptedResult(commandRunner(args, acceptedExitCodes), acceptedExitCodes);
   let data = null;
   if (result.stdout.trim()) {
     data = JSON.parse(result.stdout);
