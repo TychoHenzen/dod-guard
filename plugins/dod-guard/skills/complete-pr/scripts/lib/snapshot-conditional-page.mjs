@@ -57,12 +57,16 @@ function settled(url, { result, answer }, { store, requests }) {
   return succeeded ? kept(url, answer, store) : { ok: false, result: { ...result, stdout: answer.body } };
 }
 
-// One page, asked for with its stored ETag unless `fresh`. `stored` says the answer came from the store.
+// One page, asked for with its stored ETag unless `fresh`. `stored` says the answer came from the store,
+// and a 304 marks that entry as still in use so the store's prune keeps it.
+// ASSUMPTION: gh api --include exits 1 on a 304 and prints its status line, and GitHub's 304 carries no
+// Link header, as the live gh 2.x and GitHub did on 2026-12-07; the stored next link stands in for it.
 export function readPage(url, context, fresh = false) {
   const stored = fresh ? null : context.store.read(url);
   const asked = ask(url, stored, context.spawn);
   if (stored && asked.answer.status === NOT_MODIFIED) {
     context.requests.notModified += 1;
+    context.store.touch(url);
     return { ok: true, body: stored.body, next: stored.next, stored: true };
   }
   return settled(url, asked, context);

@@ -8,6 +8,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { CACHE_ENV, cacheDirectory } from "./snapshot-conditional.mjs";
 import { conditionalSetup } from "./snapshot-conditional.test-support.mjs";
+import { PRUNE_MARK } from "./snapshot-etag-store.mjs";
 
 const conditional = (args) => args[2] === "--header";
 
@@ -68,7 +69,10 @@ test("GraphQL reads and writes go to gh exactly as asked, with nothing stored", 
 
   assert.deepEqual(github.calls, [graphql, write]);
   assert.deepEqual(read.requests, { charged: 0, notModified: 0, passedThrough: 2 });
-  assert.deepEqual(readdirSync(directory), []);
+  assert.deepEqual(
+    readdirSync(directory).filter((name) => name !== PRUNE_MARK),
+    [],
+  );
 });
 
 test("the store folder is the named one, none when turned off, and the local cache folder by default", () => {

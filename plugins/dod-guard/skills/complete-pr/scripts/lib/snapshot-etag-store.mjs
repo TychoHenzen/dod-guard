@@ -5,16 +5,17 @@
 // biome-ignore lint/correctness/noNodejsModules: The store hashes URLs into file names.
 import { createHash } from "node:crypto";
 // biome-ignore lint/correctness/noNodejsModules: The store keeps its entries on disk.
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 // biome-ignore lint/correctness/noNodejsModules: The store joins its folder and file names.
 import { join } from "node:path";
 // biome-ignore lint/correctness/noNodejsModules: A partial file is named after the process writing it.
 import process from "node:process";
 
 const DAY_MS = 86_400_000;
-// An entry no snapshot has rewritten for this long is removed. One still in use costs one charged read
-// the next time it is asked for, and is stored again.
+// An entry no snapshot has written or confirmed through a 304 for this long is removed. The prune walks
+// the folder at most once a day, which the mtime of PRUNE_MARK records.
 export const UNUSED_DAYS = 30;
+export const PRUNE_MARK = "last-prune";
 
 function fileOf(directory, url) {
   return join(directory, `${createHash("sha256").update(url).digest("hex")}.json`);
@@ -54,22 +55,37 @@ function writeEntry(directory, entry) {
   }
 }
 
-function namesIn(directory) {
+// A store error only costs a later read, so it is ignored.
+function quietly(action, fallback) {
   try {
-    return readdirSync(directory);
+    return action();
   } catch {
-    return [];
+    return fallback;
   }
 }
 
-// A file another snapshot holds or just removed is left for the next prune.
-function removeOlder(file, cutoff) {
-  try {
-    if (statSync(file).mtimeMs < cutoff) {
-      rmSync(file, { force: true });
-    }
-  } catch {
-    // Left for the next prune.
+// True once a day: when the mark is a day old or missing, it is renewed and the prune runs.
+function pruneDue(directory, nowMs) {
+  const mark = join(directory, PRUNE_MARK);
+  if (quietly(() => statSync(mark).mtimeMs > nowMs - DAY_MS, false)) {
+    return false;
+  }
+  return quietly(() => {
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(mark, "");
+    return true;
+  }, false);
+}
+
+function prune(directory, nowMs) {
+  if (!pruneDue(directory, nowMs)) {
+    return;
+  }
+  const cutoff = nowMs - UNUSED_DAYS * DAY_MS;
+  for (const name of quietly(() => readdirSync(directory), [])) {
+    const file = join(directory, name);
+    // A file another snapshot holds or just removed is left for the next prune.
+    quietly(() => statSync(file).mtimeMs < cutoff && rmSync(file, { force: true }));
   }
 }
 
@@ -77,11 +93,7 @@ export function etagStore(directory, { now = Date.now } = {}) {
   return {
     read: (url) => readEntry(directory, url),
     write: (entry) => writeEntry(directory, entry),
-    prune: () => {
-      const cutoff = now() - UNUSED_DAYS * DAY_MS;
-      for (const name of namesIn(directory)) {
-        removeOlder(join(directory, name), cutoff);
-      }
-    },
+    touch: (url) => quietly(() => utimesSync(fileOf(directory, url), now() / 1000, now() / 1000)),
+    prune: () => prune(directory, now()),
   };
 }

@@ -323,8 +323,9 @@ resolves the explicitly linked Project, as
 `skills/complete-pr/scripts/linked-project.mjs` does (see
 `github-request-discipline.md`). Each REST read is conditional: it sends the ETag
 GitHub last answered for that URL, kept in a store every caller shares (the folder
-`DOD_GUARD_GITHUB_CACHE` names, or `dod-guard/github-etags` under the local cache
-folder; `off` reads plainly), and a 304 Not Modified, which GitHub's rate limit
+`DOD_GUARD_GITHUB_CACHE` names, or else `dod-guard/github-etags` under
+`LOCALAPPDATA`, `XDG_CACHE_HOME` or `~/.cache`; setting it to `off` turns the store
+off, so every read is charged), and a 304 Not Modified, which GitHub's rate limit
 does not charge, reuses the stored answer it confirms. The command's summary
 counts the charged and not-modified reads in `requests`. The command accepts the
 items list only when its row count matches the `items.totalCount` that the
