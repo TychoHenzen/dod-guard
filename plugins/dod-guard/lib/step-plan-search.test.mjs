@@ -26,7 +26,7 @@ async function withCheckout(use) {
 }
 
 const resultOf = (root, pattern, scope) => {
-  const plan = { task: "T1", files: [], errors: [], proxies: [{ pattern, scope }] };
+  const plan = { task: "T1", files: [], errors: [], moves: [], proxies: [{ pattern, scope }] };
   return searchPlans([plan], root)[0].proxies[0].result;
 };
 
@@ -70,7 +70,7 @@ test("searchPlansIn reads through the tree it is given and reports a file the tr
       return files[file];
     },
   };
-  const plan = { task: "T1", files: [], errors: [], proxies: [{ pattern: "alpha", scope: "x" }] };
+  const plan = { task: "T1", files: [], errors: [], moves: [], proxies: [{ pattern: "alpha", scope: "x" }] };
 
   assert.deepEqual(searchPlansIn([plan], tree)[0].proxies[0].result, {
     searched: 3,

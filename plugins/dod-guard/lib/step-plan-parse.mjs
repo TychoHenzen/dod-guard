@@ -1,7 +1,10 @@
 // Reads the File, Proxy check and Commit lines of step plan comments into plain records. A proxy check
 // searches for code the planned edit can affect; the search and the report belong to other modules, so
 // this one is pure. It also records a shell command that commits, stages or pushes, because the worker
-// that runs a plan never commits: the thread that dispatched it commits under the Commit line.
+// that runs a plan never commits: the thread that dispatched it commits under the Commit line. It records
+// the paths a git mv moves too, because the build counts both sides of a rename as changed.
+import { movesOf } from "./step-plan-moves.mjs";
+
 const PLAN_HEADING = /^## Step plan: (\S+)\s*$/u;
 const FILE_LINE = /^\s*File:\s*(\S+)/u;
 const PROXY_LINE = /^\s*Proxy check:\s*(.+?)\s+in\s+(\S+)\s*$/u;
@@ -49,7 +52,7 @@ function setCommit(plan, message) {
   plan.commit = message;
 }
 
-function checkFencedCommand(plan, line) {
+function readFencedCommand(plan, line) {
   const write = GIT_WRITE.exec(line);
   if (write) {
     plan.errors.push(
@@ -57,6 +60,7 @@ function checkFencedCommand(plan, line) {
         `and put the message on the plan's Commit line: ${line.trim()}`,
     );
   }
+  plan.moves.push(...movesOf(line).map(({ from, to }) => ({ from: normalize(from), to: normalize(to) })));
 }
 
 // The reason a line that looks like a plan record cannot be read, or "" for any other line.
@@ -89,7 +93,7 @@ function readLine(plan, line, fence) {
     return;
   }
   if (fence?.shell) {
-    checkFencedCommand(plan, line);
+    readFencedCommand(plan, line);
   }
 }
 
@@ -103,7 +107,7 @@ function headingTask(line) {
 function readInto(parse, line) {
   const task = headingTask(line);
   if (task !== "") {
-    parse.plans.push({ task, files: [], proxies: [], commit: "", errors: [], size: line.length });
+    parse.plans.push({ task, files: [], proxies: [], moves: [], commit: "", errors: [], size: line.length });
     parse.fence = null;
     return;
   }

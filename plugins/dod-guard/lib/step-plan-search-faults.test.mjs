@@ -27,6 +27,7 @@ const planFor = (scope, files = []) => ({
   task: "T1",
   files,
   errors: [],
+  moves: [],
   size: 100,
   proxies: [{ pattern: "alpha", scope }],
 });
