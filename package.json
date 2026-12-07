@@ -26,5 +26,10 @@
     "@stryker-mutator/core": "^9.6.0",
     "@stryker-mutator/tap-runner": "^9.6.0",
     "acorn": "8.19.0"
+  },
+  "overrides": {
+    "typed-rest-client": {
+      "qs": "^6.16.1"
+    }
   }
 }
