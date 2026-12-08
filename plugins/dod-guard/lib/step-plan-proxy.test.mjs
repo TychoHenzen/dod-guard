@@ -27,9 +27,10 @@ test("parses the task id, File lines, and proxy checks of each step plan heading
       proxies: [{ pattern: "alpha|beta", scope: "lib" }],
       commit: "refactor: move a (#1)",
       errors: [],
+      moves: [],
       size: 133,
     },
-    { task: "T2", files: ["lib/b.mjs"], proxies: [], commit: "", errors: [], size: 33 },
+    { task: "T2", files: ["lib/b.mjs"], proxies: [], commit: "", errors: [], moves: [], size: 33 },
   ]);
   assert.deepEqual(parseStepPlans("File: stray.mjs\nno heading here"), []);
 });

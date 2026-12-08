@@ -1,5 +1,4 @@
 import { residualFields } from "./accepted-residual.mjs";
-import { notExercisedFields } from "./not-exercised-clause.mjs";
 
 const FIELD_ALIASES = Object.freeze({
   id: ["id", "criterionId"],
@@ -87,7 +86,7 @@ function normalizeRow(row, index) {
   const normalized = Object.fromEntries(ACCEPTANCE_MATRIX_FIELDS.map((field) => [field, fieldValue(row, field)]));
   normalized.index = index;
   normalized.reason = statedReason(row);
-  Object.assign(normalized, carryForwardField(row), residualFields(row), notExercisedFields(row));
+  Object.assign(normalized, carryForwardField(row), residualFields(row));
   if (normalized.status !== null) {
     normalized.status = normalizeStatus(normalized.status);
   }

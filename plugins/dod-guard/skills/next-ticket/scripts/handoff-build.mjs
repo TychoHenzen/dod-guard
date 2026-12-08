@@ -6,8 +6,8 @@
 // Usage: node handoff-build.mjs --body-file=<issue-body.md> --evidence-file=<evidence.json> --head-sha=<sha>
 //        [--previous-handoff-file=<handoff.md>] [--root=<checkout>]
 //
-// handoff-comment.mjs builds the text, and handoff-evidence-problems.mjs and
-// handoff-task-problems.mjs define the evidence file.
+// handoff-comment.mjs builds the text and handoff-evidence-problems.mjs defines
+// the evidence file.
 // --previous-handoff-file copies that handoff's ## Preflight checkpoint section into the new comment.
 // --root names the checkout that an evidence carryForward is verified against.
 // stdout is the comment text, which post-push reads as the handoff file. stderr

@@ -14,7 +14,7 @@ const PROXY_FILES = Object.freeze({
 });
 
 function resultOf(search, scope) {
-  const plan = { task: "T1", files: [], errors: [], proxies: [{ pattern: "alpha", scope }] };
+  const plan = { task: "T1", files: [], errors: [], moves: [], proxies: [{ pattern: "alpha", scope }] };
   return search([plan])[0].proxies[0].result;
 }
 
