@@ -22,8 +22,8 @@ A "claim" is one scanned piece of text. A "pair" is two claims compared. Use no 
 - Edit only inside the files and line ranges the scanner named.
 - Only delete claims and point at survivors. Never rewrite claims, edit code, or reconcile what the scanner did not report.
 - Trace every deletion to one agent verdict and one dating result.
-- Never delete from `packages/*/dist/bundle.js` or `.codex/agents/*.toml`. The scanner reads only tracked Markdown and plugin manifests, so it cannot list them today and this rule guards against a scanner change. A stale claim in generated output is fixed in the generator's source by a separate change.
-- A pair with a claim in a file that a declared generator reads is undecided: delete nothing for it, because the generated copy would drift. In this repository `plugins/dod-guard/agents/*.md` feeds `.codex/agents/*.toml`, as the root `AGENTS.md` lists.
+- Never delete from generated output. A path is generated only when the scanned repository's `AGENTS.md` or `CLAUDE.md` declares its generator, so never infer one from a path name. A stale claim in generated output is fixed in the generator's source by a separate change.
+- A pair with a claim in a file that a declared generator reads is undecided: delete nothing for it, because the generated copy would drift.
 
 `<skill-dir>` is `${CLAUDE_PLUGIN_ROOT}/skills/doc-reconcile` in Claude, and the directory holding the loaded SKILL.md in Codex. Before running a script, resolve it and confirm the script exists. If neither path resolves, end the turn and report the missing path.
 
