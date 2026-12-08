@@ -27,6 +27,7 @@ const planFor = (scope, files = []) => ({
   task: "T1",
   files,
   errors: [],
+  moves: [],
   size: 100,
   proxies: [{ pattern: "alpha", scope }],
 });
@@ -70,7 +71,7 @@ test("a symlinked entry under the scope is reported and skipped", () =>
   }));
 
 // Windows cannot make a file unreadable without admin tools, so the fs call is made to fail for one path.
-function denying(method, suffix, code, check) {
+function denying({ method, suffix, code }, check) {
   const real = fs[method];
   const stub = mock.method(fs, method, (file, ...rest) => {
     if (String(file).endsWith(suffix)) {
@@ -89,7 +90,7 @@ function denying(method, suffix, code, check) {
 
 test("an unreadable file is reported and the search still returns", () =>
   withDirs(({ root }) =>
-    denying("readFileSync", "a.mjs", "EACCES", () => {
+    denying({ method: "readFileSync", suffix: "a.mjs", code: "EACCES" }, () => {
       const result = resultOf(root, "lib");
       assert.deepEqual(result.hits, ["lib/b.mjs"]);
       assert.deepEqual(result.problems, ["cannot read lib/a.mjs: EACCES"]);
@@ -98,7 +99,7 @@ test("an unreadable file is reported and the search still returns", () =>
 
 test("an unreadable directory is reported and the search still returns", () =>
   withDirs(({ root }) =>
-    denying("readdirSync", "lib", "EPERM", () => {
+    denying({ method: "readdirSync", suffix: "lib", code: "EPERM" }, () => {
       const result = resultOf(root, "lib");
       assert.deepEqual([result.searched, result.hits], [0, []]);
       assert.deepEqual(result.problems, ["cannot read directory lib: EPERM"]);

@@ -8,6 +8,11 @@ import { fixture, run, usage, withTempFile } from "./testing/handoff-proof-harne
 const CORRECTED = fixture("issue-855-shape-corrected-body.md");
 const PLAN = (files) =>
   `## Step plan: T1\n\nCommit: fix: plan T1\n\n\`\`\`text\n${files}\nProxy check: alpha in lib\n\`\`\`\n`;
+const FENCE = "```";
+const MOVE_PLAN = (files) => {
+  const lines = ["## Step plan: T1", "", "Commit: refactor: move a (#1)", "", files, ""];
+  return [...lines, `${FENCE}bash`, "git mv lib/a.mjs lib/c.mjs", FENCE, ""].join("\n");
+};
 
 async function withRoot(use) {
   const root = await mkdtemp(path.join(tmpdir(), "handoff-proof-root-"));
@@ -39,6 +44,26 @@ test("fails the refinement proof for a proxy hit that no File line names", () =>
 test("verifies the same plan once every hit is a File line", () =>
   withRoot((root) =>
     withTempFile("plans.md", PLAN("File: lib/a.mjs\nFile: lib/b.mjs"), (plans) => {
+      assert.deepEqual(refine(plans, root), { status: 0, json: { outcome: "verified", remainder: [] } });
+    }),
+  ));
+
+test("fails the refinement proof for a git mv whose new path no File line names", () =>
+  withRoot((root) =>
+    withTempFile("plans.md", MOVE_PLAN("File: lib/a.mjs"), (plans) => {
+      assert.deepEqual(refine(plans, root), {
+        status: 1,
+        json: {
+          outcome: "actionable remainder",
+          remainder: ["step plan T1 moves lib/a.mjs to lib/c.mjs with git mv, but no File line names lib/c.mjs"],
+        },
+      });
+    }),
+  ));
+
+test("verifies the plan once both sides have a File line", () =>
+  withRoot((root) =>
+    withTempFile("plans.md", MOVE_PLAN("File: lib/a.mjs\nFile: lib/c.mjs"), (plans) => {
       assert.deepEqual(refine(plans, root), { status: 0, json: { outcome: "verified", remainder: [] } });
     }),
   ));
