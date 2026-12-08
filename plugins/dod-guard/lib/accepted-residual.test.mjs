@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { validateAcceptanceMatrix } from "./acceptance-matrix.mjs";
 import { joinPlannedRows, readHandoffMatrix } from "./handoff-matrix.mjs";
-import { ACCEPTANCE_MATRIX_PATHS } from "./matrix-path-coverage.mjs";
+import { matrixRows } from "./harness/matrix-rows.mjs";
 
 const HEAD_SHA = "abc1234";
 const ISSUE = 1055;
@@ -12,33 +12,15 @@ const NOT_ISSUES = "row-1 deferredTo must be a non-empty list of issue numbers";
 const NOT_PASS = "row-1 defers residuals, so its status must be pass";
 const NOT_ACCEPTED = "row-1 defers residuals, but its planned row does not accept them";
 
-function rows(status, first = {}) {
-  return ACCEPTANCE_MATRIX_PATHS.map((path, index) => {
-    const n = index + 1;
-    const row = {
-      id: `row-${n}`,
-      contract: `AC-${n}`,
-      path,
-      proof: `proof-${n}`,
-      expected: `expected-${n}`,
-      observed: `observed-${n}`,
-      status,
-      evidence: `ev-${n}`,
-      headSha: HEAD_SHA,
-    };
-    if (n === 1) {
-      return { ...row, ...first };
-    }
-    return row;
-  });
-}
-
 function observed(first) {
-  return validateAcceptanceMatrix({ matrix: rows("pass", first), headSha: HEAD_SHA }).errors;
+  return validateAcceptanceMatrix({ matrix: matrixRows({ headSha: HEAD_SHA, first }), headSha: HEAD_SHA }).errors;
 }
 
 function planned(first) {
-  return validateAcceptanceMatrix({ matrix: rows("pending", first), mode: "planned" }).errors;
+  return validateAcceptanceMatrix({
+    matrix: matrixRows({ status: "pending", headSha: HEAD_SHA, first }),
+    mode: "planned",
+  }).errors;
 }
 
 test("a planned row may accept residuals", () => {

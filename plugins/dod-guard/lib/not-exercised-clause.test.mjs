@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { validateAcceptanceMatrix } from "./acceptance-matrix.mjs";
-import { ACCEPTANCE_MATRIX_PATHS } from "./matrix-path-coverage.mjs";
+import { matrixRows } from "./harness/matrix-rows.mjs";
 
 const HEAD = "abc1234";
 const CLAUSE = "the 120-second stop was reached";
@@ -12,29 +12,8 @@ function refusal(status) {
   return `row-1 records a clause that was not exercised, so its status cannot be ${status}; write unverified`;
 }
 
-function rows(first) {
-  return ACCEPTANCE_MATRIX_PATHS.map((path, index) => {
-    const n = index + 1;
-    const row = {
-      id: `row-${n}`,
-      contract: `AC-${n}`,
-      path,
-      proof: `proof-${n}`,
-      expected: `expected-${n}`,
-      observed: `observed-${n}`,
-      status: "pass",
-      evidence: `ev-${n}`,
-      headSha: HEAD,
-    };
-    if (n === 1) {
-      return { ...row, ...first };
-    }
-    return row;
-  });
-}
-
 function observed(first) {
-  return validateAcceptanceMatrix({ matrix: rows(first), headSha: HEAD }).errors;
+  return validateAcceptanceMatrix({ matrix: matrixRows({ headSha: HEAD, first }), headSha: HEAD }).errors;
 }
 
 test("a fully observed pass row has no error", () => {
@@ -63,6 +42,6 @@ test("the list must be non-empty text", () => {
 });
 
 test("validation keeps the list on the normalized row", () => {
-  const matrix = rows({ status: "unverified", notExercised: [CLAUSE] });
+  const matrix = matrixRows({ headSha: HEAD, first: { status: "unverified", notExercised: [CLAUSE] } });
   assert.deepEqual(validateAcceptanceMatrix({ matrix, headSha: HEAD }).rows[0].notExercised, [CLAUSE]);
 });
