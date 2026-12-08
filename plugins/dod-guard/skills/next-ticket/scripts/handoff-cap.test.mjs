@@ -13,7 +13,8 @@ import { commentText, staleCheckpointNote } from "./handoff-comment-text.mjs";
 // refused, every row still open so the remainder names them all, a carried
 // checkpoint at its limit, the remainder's stale checkpoint note with the
 // checkpoint's character limit as its row count (no checkpoint can hold more
-// rows than characters), and the largest conflict triage record.
+// rows than characters), pending exact-head CI entries at their limit, and the
+// largest conflict triage record.
 
 const SHA_LENGTH = 40;
 const HEAD = "f".repeat(SHA_LENGTH);
@@ -100,7 +101,7 @@ test("the largest handoff comment the limits allow fits the handoff cap", () => 
     lines: largestTaskLines(),
     rows: largestRows(),
     headSha: HEAD,
-    notes: [staleCheckpointNote(HANDOFF_LIMITS.checkpoint)],
+    notes: [staleCheckpointNote(HANDOFF_LIMITS.checkpoint), "y".repeat(HANDOFF_LIMITS.pendingCi)],
   });
   const checkpoint = largestCheckpoint();
   assert.equal(checkpoint.length, HANDOFF_LIMITS.checkpoint);

@@ -30,6 +30,10 @@ const HANDOFF_LIMITS = Object.freeze({
   // The whole `## Preflight checkpoint` section, heading included. The rows
   // are one per required check, so this holds about eleven of them.
   checkpoint: 3000,
+  // ASSUMPTION: all the pending exact-head CI entries of the remainder line
+  // together. Set on 2026-12-08 from 18 issue bodies, 17 of whose pending lines
+  // had at most 299 characters; the other was a paragraph of 1158.
+  pendingCi: 1000,
 });
 
 // ASSUMPTION: the one real triage had 1 conflict, 1 basis, 4 answers of about
@@ -79,9 +83,16 @@ function idProblems(label, entries, field) {
     .map((id) => `${label} ${field} ${id} is longer than ${HANDOFF_LIMITS.id} characters`);
 }
 
-// The body-side limits on the parsed issue body records, one message each.
-// The refinement proof and handoff-build.mjs both apply them.
-function bodyLimitProblems(input) {
+// Measured as the remainder line joins them.
+function pendingCiProblem(entries = []) {
+  const label = "the Pending exact-head CI text under ## Verification";
+  return lineProblem(label, entries.join(", "), HANDOFF_LIMITS.pendingCi);
+}
+
+// The body-side limits on the parsed issue body records and pending CI
+// entries, one message each. The refinement proof and handoff-build.mjs both
+// apply them.
+function bodyLimitProblems(input, pendingCi) {
   const tasks = input?.tasks;
   const rows = input?.plannedAcceptanceMatrix;
   return [
@@ -90,6 +101,7 @@ function bodyLimitProblems(input) {
     ...idProblems("task", tasks, "id"),
     ...idProblems("planned row", rows, "id"),
     ...idProblems("planned row", rows, "contract"),
+    pendingCiProblem(pendingCi),
   ].filter(Boolean);
 }
 

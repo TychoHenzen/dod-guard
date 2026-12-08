@@ -36,7 +36,7 @@ function refinementProof({ body, children, plans = [], godot = false, pbiFormat 
     ...parsed.requirementRemainder,
     ...parsed.lensHeadRemainder,
     ...independentTaskRemainder(parsed.input.tasks),
-    ...bodyLimitProblems(parsed.input),
+    ...bodyLimitProblems(parsed.input, parsed.pendingCi),
     ...convergence.remainder,
     ...proxyRemainder(plans),
     ...(godot ? godotWindowRemainder(parsed.input.plannedAcceptanceMatrix) : []),

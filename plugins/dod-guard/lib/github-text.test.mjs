@@ -23,7 +23,7 @@ test("every cap sits far below GitHub's 65536-character limit", () => {
     stepPlan: 6000,
     issueBody: 8000,
     prBody: 4000,
-    handoff: 17_000,
+    handoff: 18_000,
   });
   // The handoff comment holds three records, and its cap is the largest comment
   // the limits in handoff-limits.mjs allow (handoff-cap.test.mjs), so it
