@@ -1,5 +1,5 @@
-// package.json overrides minimatch past the ranges that c8's test-exclude and Stryker declare, and CI runs neither
-// tool, so only these tests notice when the two stop selecting the same files.
+// package.json overrides minimatch past the ranges that c8's test-exclude and Stryker declare. CI runs c8 only as a
+// report-only coverage diagnostic and never runs Stryker, so only these tests fail when either selects other files.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import fs from "node:fs/promises";
@@ -27,6 +27,9 @@ test("c8 instruments fossil's sources and none of its test files", () => {
     "dist-test/src/nested/deep.js",
     "dist-test/src/index.test.js",
     "dist-test/tests/index.test.js",
+    // No exclude pattern covers these two, so they stay out only while the include pattern still applies.
+    "dist-test/tests/helper.js",
+    "dist/index.js",
     "../knowledge-base/dist-test/src/index.js",
   ].filter((file) => selector.shouldInstrument(path.join(fossil, file)));
 
@@ -41,7 +44,7 @@ async function loadProjectReader() {
   return (await import(new URL("./fs/project-reader.js", entry).href)).ProjectReader;
 }
 
-async function filesStrykerMutates(directory, { mutate, tempDirName }) {
+async function filesStrykerSelects(directory, { mutate, tempDirName }) {
   const ProjectReader = await loadProjectReader();
   const previous = process.cwd();
   // The reader crawls the current directory.
@@ -58,9 +61,9 @@ async function filesStrykerMutates(directory, { mutate, tempDirName }) {
       incrementalFile: "reports/stryker-incremental.json",
     });
     const project = await reader.read();
-    return [...project.filesToMutate.keys()]
-      .map((file) => path.relative(process.cwd(), file).replaceAll("\\", "/"))
-      .sort();
+    const relative = (files) =>
+      [...files.keys()].map((file) => path.relative(process.cwd(), file).replaceAll("\\", "/")).sort();
+    return { read: relative(project.files), mutated: relative(project.filesToMutate) };
   } finally {
     process.chdir(previous);
   }
@@ -86,7 +89,16 @@ test("Stryker mutates the configured sources and skips the negated and ignored o
       `${config.tempDirName}/packages/fossil/dist-test/src/copy.js`,
     ]);
 
-    assert.deepEqual(await filesStrykerMutates(fixture, config), [
+    const { read, mutated } = await filesStrykerSelects(fixture, config);
+
+    // The mutate pattern rejects the temp directory's copy by itself, so only the read list shows the ignore rule.
+    assert.deepEqual(read, [
+      "packages/code-explorer/dist-test/src/browser/app.js",
+      "packages/code-explorer/dist-test/src/browser/client.js",
+      "packages/fossil/dist-test/src/nested/deep.js",
+      "packages/fossil/dist-test/tests/index.test.js",
+    ]);
+    assert.deepEqual(mutated, [
       "packages/code-explorer/dist-test/src/browser/app.js",
       "packages/fossil/dist-test/src/nested/deep.js",
     ]);
