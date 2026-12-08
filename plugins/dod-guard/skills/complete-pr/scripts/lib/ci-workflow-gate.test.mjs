@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createCiRecovery, ensureCiWorkflowRun } from "./ci-workflow-gate.mjs";
 import { completePullRequest } from "./complete-pr.mjs";
-import { FixtureClient, immediateOptions, pull, restChecksReader } from "./complete-pr.test-support.mjs";
-import { mergingPulls } from "./complete-pr-flows.test-support.mjs";
+import { FixtureClient, immediateOptions, pull } from "./complete-pr.test-support.mjs";
+import { mergingPulls, restChecksReader } from "./complete-pr-flows.test-support.mjs";
 import { actionsCheckRun, okResponse, workflowRun } from "./github-client.test-support.mjs";
 
 // biome-ignore lint/security/noSecrets: Client method name, not a credential.

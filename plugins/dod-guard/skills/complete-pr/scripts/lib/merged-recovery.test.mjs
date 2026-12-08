@@ -6,13 +6,15 @@ import {
   createFixtureLocalGit,
   FixtureClient,
   immediateOptions,
-  newestRunFailsPerCheck,
   pendingChecks,
   pull,
   sequenceCases,
-  twoPassingRunsPerCheck,
 } from "./complete-pr.test-support.mjs";
-import { protectedRestReader } from "./complete-pr-flows.test-support.mjs";
+import {
+  newestRunFailsPerCheck,
+  protectedRestReader,
+  twoPassingRunsPerCheck,
+} from "./complete-pr-flows.test-support.mjs";
 import { recoverMergedPullRequest } from "./merged-recovery.mjs";
 
 const closesRemedyPattern = /Add "Closes #<parent>"/;
