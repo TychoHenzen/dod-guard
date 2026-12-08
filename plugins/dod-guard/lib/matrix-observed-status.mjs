@@ -1,5 +1,6 @@
 import { observedResidualErrors } from "./accepted-residual.mjs";
 import { carryForwardErrors } from "./carry-forward-record.mjs";
+import { notExercisedErrors } from "./not-exercised-clause.mjs";
 
 const ACCEPTANCE_MATRIX_STATUSES = Object.freeze(["pass", "unverified", "failed", "blocked", "inapplicable"]);
 
@@ -39,6 +40,7 @@ function observedStatusErrors(row, label, expectedHeadSha) {
     ...carryForwardErrors(row, label),
     ...inapplicableReasonErrors(row, label),
     ...observedResidualErrors(row, label),
+    ...notExercisedErrors(row, label),
     ...nonPassingStatusErrors(row, label),
   ];
 }
