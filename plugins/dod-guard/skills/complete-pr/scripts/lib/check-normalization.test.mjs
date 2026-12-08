@@ -6,6 +6,11 @@ import { normalizeCheckRun, normalizeRequiredChecks } from "./check-normalizatio
 import { GitHubClient } from "./github-client.mjs";
 import { headShaField } from "./github-client.test-support.mjs";
 
+// Check-run ids in the order GitHub created the runs.
+const OLDER_ID = 101;
+const NEWER_ID = 102;
+const NEWEST_ID = 103;
+
 function protectedRun(id, conclusion, { status = "completed", appId = 15_368 } = {}) {
   const run = { app: { id: appId }, conclusion, head_sha: "head-1", name: "build-test", status };
   return id === undefined ? run : { id, ...run };
@@ -111,6 +116,28 @@ test("settles repeated exact-head runs of one required check by the newest check
     settle(expectedApp, [protectedRun(101, "success"), protectedRun(102, "success"), protectedRun(103, "cancelled")]),
     [{ bucket: "fail", name: "build-test", state: "CANCELLED" }],
   );
+});
+
+test("lets a skipped run decide a check only when every run of it was skipped", () => {
+  // biome-ignore lint/style/useNamingConvention: object keys mirror the GitHub REST field names.
+  const expectedApp = { checks: [{ context: "build-test", app_id: 15_368 }] };
+  const running = protectedRun(OLDER_ID, null, { status: "in_progress" });
+  const cases = [
+    [[protectedRun(OLDER_ID, "failure"), protectedRun(NEWER_ID, "skipped")], "fail", "FAILURE"],
+    [[running, protectedRun(NEWER_ID, "skipped")], "pending", "IN_PROGRESS"],
+    [[protectedRun(OLDER_ID, "success"), protectedRun(NEWER_ID, "skipped")], "pass", "SUCCESS"],
+    [
+      [protectedRun(OLDER_ID, "success"), protectedRun(NEWER_ID, "failure"), protectedRun(NEWEST_ID, "skipped")],
+      "fail",
+      "FAILURE",
+    ],
+    [[protectedRun(undefined, "failure"), protectedRun(undefined, "skipped")], "fail", "FAILURE"],
+    [[protectedRun(OLDER_ID, "skipped"), protectedRun(NEWER_ID, "skipped")], "pass", "SKIPPED"],
+  ];
+
+  for (const [checkRuns, bucket, state] of cases) {
+    assert.deepEqual(settle(expectedApp, checkRuns), [{ bucket, name: "build-test", state }]);
+  }
 });
 
 test("settles unordered repeated runs only when they agree", () => {
