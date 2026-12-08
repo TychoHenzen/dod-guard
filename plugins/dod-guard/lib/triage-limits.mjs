@@ -1,6 +1,7 @@
 // The size limits of the `## Conflict triage` record that complete-pr appends to
 // the `## Implementation handoff` comment. lib/handoff-limits.mjs limits the
 // rest of that comment.
+import { lineProblem } from "./handoff-limits.mjs";
 
 // ASSUMPTION: the one real triage had 1 conflict, 1 basis, 4 answers of about
 // 230 characters and 7 checks of about 120; these limits ask for each line to
@@ -23,4 +24,15 @@ const TRIAGE_LIMITS = Object.freeze({
   line: 240,
 });
 
-export { TRIAGE_LIMITS };
+// A problem names a line by its first characters, enough to find it in the record.
+const LINE_NAME_LENGTH = 40;
+
+// One problem for each line over the limit. The record's writer and the handoff rebuild that carries
+// the record share it, so both refuse the same lines.
+function triageLineProblems(label, lines) {
+  return lines
+    .map((line) => lineProblem(`${label} "${line.slice(0, LINE_NAME_LENGTH)}"`, line, TRIAGE_LIMITS.line))
+    .filter(Boolean);
+}
+
+export { TRIAGE_LIMITS, triageLineProblems };

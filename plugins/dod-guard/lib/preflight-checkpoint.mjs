@@ -2,7 +2,8 @@
 // handoff. The record is one JSON array of required-context rows in a fenced
 // json block under the heading, the same shape as the acceptance matrix. Every
 // function is pure; fetching the handoff comment belongs to the callers.
-import { lines, markdownSection, markedLines } from "./acceptance-criteria.mjs";
+import { lines, markdownSection } from "./acceptance-criteria.mjs";
+import { handoffSection } from "./handoff-section.mjs";
 import { jsonBlock } from "./record-readers.mjs";
 
 const CHECKPOINT_HEADING = "## Preflight checkpoint";
@@ -11,19 +12,15 @@ const CHECKPOINT_HEADING = "## Preflight checkpoint";
 const PASSING_STATES = new Set(["present", "skipped"]);
 const KNOWN_STATES = new Set(["present", "pending", "failed", "skipped", "unavailable"]);
 
-// A second heading would be a second record, and the proof would read only the
-// first, so two headings are refused instead of one being silently ignored.
-function checkpointHeadingCount(text) {
-  return markedLines(text).filter((line) => !line.fenced && line.text.trimEnd() === CHECKPOINT_HEADING).length;
-}
-
 // Returns { absent: true } when the handoff has no record, { rows } with the
 // rows, else { error } naming what is wrong.
 function readPreflightCheckpoint(text) {
-  const count = checkpointHeadingCount(text);
+  const { count } = handoffSection(text, CHECKPOINT_HEADING);
   if (count === 0) {
     return { absent: true };
   }
+  // A second heading would be a second record, and the proof would read only the
+  // first, so two headings are refused instead of one being silently ignored.
   if (count > 1) {
     return { error: `handoff has more than one ${CHECKPOINT_HEADING} section` };
   }
@@ -37,17 +34,8 @@ function readPreflightCheckpoint(text) {
   return { rows: block.value };
 }
 
-function untilNextHeading(entries) {
-  const end = entries.findIndex((line) => !line.fenced && line.text.startsWith("## "));
-  if (end < 0) {
-    return entries;
-  }
-  return entries.slice(0, end);
-}
-
 // Returns { absent: true } when the handoff has no record, { error } for a record the reader refuses,
-// else { section } with the heading line and everything under it up to the next level-two heading
-// outside a fence, trailing blank lines dropped, ending in one newline. handoff-build copies it.
+// else { section } with the section's text as lib/handoff-section.mjs cuts it. handoff-build copies it.
 function checkpointSection(text) {
   const read = readPreflightCheckpoint(text);
   if (read.absent) {
@@ -56,10 +44,7 @@ function checkpointSection(text) {
   if (read.error) {
     return { error: read.error };
   }
-  const marked = markedLines(text);
-  const start = marked.findIndex((line) => !line.fenced && line.text.trimEnd() === CHECKPOINT_HEADING);
-  const body = untilNextHeading(marked.slice(start + 1)).map((line) => line.text);
-  return { section: `${[CHECKPOINT_HEADING, ...body].join("\n").trimEnd()}\n` };
+  return { section: handoffSection(text, CHECKPOINT_HEADING).section };
 }
 
 function isPlainObject(value) {

@@ -3,11 +3,7 @@
 // design: the judge states each basis once and every decision cites it by id,
 // each conflicted path is one line, and lib/triage-limits.mjs bounds every
 // count and line. A record over a limit is refused with the problems, never cut.
-import { lineProblem } from "../../../../lib/handoff-limits.mjs";
-import { TRIAGE_LIMITS } from "../../../../lib/triage-limits.mjs";
-
-// A problem names a line by its first characters, enough to find it in the record.
-const LINE_NAME_LENGTH = 40;
+import { TRIAGE_LIMITS, triageLineProblems } from "../../../../lib/triage-limits.mjs";
 
 function oneLine(value) {
   return String(value ?? "")
@@ -16,7 +12,24 @@ function oneLine(value) {
 }
 
 function listOrNone(items, render) {
-  return items.length === 0 ? ["- none"] : items.map(render);
+  if (items.length === 0) {
+    return ["- none"];
+  }
+  return items.map(render);
+}
+
+function mergeText(mergeSha) {
+  if (!mergeSha) {
+    return "none";
+  }
+  return `\`${mergeSha}\``;
+}
+
+function stopText(stop) {
+  if (!stop) {
+    return "none";
+  }
+  return `${stop.stop}: ${oneLine(stop.reason)}`;
 }
 
 function summaryLines({ trustedHead, recordedBase, mergeSha, stop }) {
@@ -25,8 +38,8 @@ function summaryLines({ trustedHead, recordedBase, mergeSha, stop }) {
     "",
     `- Base: \`${recordedBase}\``,
     `- Trusted head: \`${trustedHead}\``,
-    `- Merge: ${mergeSha ? `\`${mergeSha}\`` : "none"}`,
-    `- Stop: ${stop ? `${stop.stop}: ${oneLine(stop.reason)}` : "none"}`,
+    `- Merge: ${mergeText(mergeSha)}`,
+    `- Stop: ${stopText(stop)}`,
   ];
   if (stop?.decisionNeeded) {
     lines.push(`- Decision needed: ${oneLine(stop.decisionNeeded)}`);
@@ -101,12 +114,7 @@ export function buildTriageRecord({
 }) {
   const input = { trustedHead, recordedBase, mergeSha, conflicts, bases, decisions, answers, verification, stop };
   const lines = recordLines(input);
-  const problems = [
-    ...countProblems(input),
-    ...lines.map((line) =>
-      lineProblem(`the record line "${line.slice(0, LINE_NAME_LENGTH)}"`, line, TRIAGE_LIMITS.line),
-    ),
-  ].filter(Boolean);
+  const problems = [...countProblems(input), ...triageLineProblems("the record line", lines)];
   if (problems.length > 0) {
     return { ok: false, problems };
   }
