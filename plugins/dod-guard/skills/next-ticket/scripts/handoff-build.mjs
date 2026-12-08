@@ -8,7 +8,8 @@
 //
 // handoff-comment.mjs builds the text, and handoff-evidence-problems.mjs and
 // handoff-task-problems.mjs define the evidence file.
-// --previous-handoff-file copies that handoff's ## Preflight checkpoint section into the new comment.
+// --previous-handoff-file copies that handoff's ## Preflight checkpoint and ## Conflict triage sections
+// into the new comment.
 // --root names the checkout that an evidence carryForward is verified against.
 // stdout is the comment text, which post-push reads as the handoff file. stderr
 // lists each problem, one per line, and nothing is printed on stdout then. Exit
