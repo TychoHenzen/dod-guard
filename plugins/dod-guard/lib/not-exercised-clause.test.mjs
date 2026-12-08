@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { validateAcceptanceMatrix } from "./acceptance-matrix.mjs";
+import { matrixRows } from "./harness/matrix-rows.mjs";
+
+const HEAD = "abc1234";
+const CLAUSE = "the 120-second stop was reached";
+const SHAPE = "row-1 notExercised must be a non-empty list of clause texts";
+const NOT_TEXT = 3;
+
+function refusal(status) {
+  return `row-1 records a clause that was not exercised, so its status cannot be ${status}; write unverified`;
+}
+
+function observed(first) {
+  return validateAcceptanceMatrix({ matrix: matrixRows({ headSha: HEAD, first }), headSha: HEAD }).errors;
+}
+
+test("a fully observed pass row has no error", () => {
+  assert.deepEqual(observed({}), []);
+});
+
+test("a pass row that records an unexercised clause is refused", () => {
+  assert.deepEqual(observed({ notExercised: [CLAUSE] }), [refusal("pass")]);
+});
+
+test("an inapplicable row cannot record one", () => {
+  const row = { status: "inapplicable", reason: "none", notExercised: [CLAUSE] };
+  assert.deepEqual(observed(row), [refusal("inapplicable")]);
+});
+
+test("an unverified or failed row may record one and stops on its status only", () => {
+  for (const status of ["unverified", "failed"]) {
+    assert.deepEqual(observed({ status, notExercised: [CLAUSE] }), [`row-1 has non-passing status ${status}`]);
+  }
+});
+
+test("the list must be non-empty text", () => {
+  for (const value of [[], [""], ["  "], [NOT_TEXT], "text", null, {}]) {
+    assert.deepEqual(observed({ notExercised: value }), [SHAPE]);
+  }
+});
+
+test("validation keeps the list on the normalized row", () => {
+  const matrix = matrixRows({ headSha: HEAD, first: { status: "unverified", notExercised: [CLAUSE] } });
+  assert.deepEqual(validateAcceptanceMatrix({ matrix, headSha: HEAD }).rows[0].notExercised, [CLAUSE]);
+});

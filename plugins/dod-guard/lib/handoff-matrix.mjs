@@ -6,8 +6,8 @@
 //
 // Two shapes are read. handoff-build.mjs writes an object { headSha, rows }:
 // the head is stated once, and each row holds only what the work observed (id,
-// contract, status, observed, and reason, carryForward or deferredTo when they
-// apply).
+// contract, status, observed, and reason, carryForward, deferredTo or
+// notExercised when they apply).
 // The issue body's planned matrix owns the rest of each row, and
 // joinPlannedRows puts it back by row id. Handoffs posted before 2026-11-27
 // hold the older shape, a JSON array of full rows that each copied the planned
@@ -19,13 +19,22 @@ import { isPlainObject, presentFields } from "./handoff-values.mjs";
 import { jsonBlock } from "./record-readers.mjs";
 
 const MATRIX_HEADING = "## Acceptance matrix";
-const ROW_FIELDS = new Set(["id", "contract", "status", "observed", "reason", "carryForward", "deferredTo"]);
+const ROW_FIELDS = new Set([
+  "id",
+  "contract",
+  "status",
+  "observed",
+  "reason",
+  "carryForward",
+  "deferredTo",
+  "notExercised",
+]);
 const CARRY_FIELDS = new Set(["fromHead", "paths"]);
 // The fields a full row takes from its planned row, in the order a full row lists them.
 const PLANNED_FIELDS = ["path", "proof", "expected"];
 // The optional fields a full row keeps only when its observed or planned row
 // supplies them, in the order a full row lists them.
-const OBSERVED_OPTIONAL = ["carryForward", "reason", "deferredTo"];
+const OBSERVED_OPTIONAL = ["carryForward", "reason", "deferredTo", "notExercised"];
 const PLANNED_OPTIONAL = ["acceptsResiduals"];
 
 // A second heading would be a second matrix, and the proof would read only the

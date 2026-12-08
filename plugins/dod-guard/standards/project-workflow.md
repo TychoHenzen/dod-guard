@@ -125,7 +125,7 @@ with one row per line; it replaces any markdown table, and a second matrix
 heading is refused. The head is stated once. Each row names its planned row and
 criterion by `id` and `contract` and holds only what the work observed:
 `status`, `observed`, plus `reason` on an `inapplicable` row,
-`carryForward` on a carried row, and `deferredTo` on a row with accepted residuals. The issue body owns the rest: the proofs join
+`carryForward` on a carried row, `deferredTo` on a row with accepted residuals, and `notExercised` on an `unverified` row. The issue body owns the rest: the proofs join
 each row back to its planned row by id (`lib/handoff-matrix.mjs`) to read its
 `path`, `proof`, `expected` and `evidence`, and report a row with no planned
 row, a planned row with no row, and a contract that disagrees. Each task line
@@ -133,7 +133,7 @@ is `- <id>: commit <sha>. <result>`; the body holds the task's slice and
 evidence ids, and the commit names its files. `handoff-build.mjs` prints the
 comment from the issue body's records and an evidence file, so the matrix JSON
 is never hand-written. The evidence file supplies only `observed`, `status`
-and `reason` per row, the optional `carryForward` and `deferredTo` per row, and `commit` and
+and `reason` per row, the optional `carryForward`, `deferredTo` and `notExercised` per row, and `commit` and
 `result` per task, and the builder rejects any other field. An `inapplicable`
 entry that states no `reason` takes its planned row's reason, and the builder
 refuses the row when the plan states none. When the handoff
@@ -144,6 +144,17 @@ head until they are rewritten. The new comment's `Remainder:` line
 names the checkpoint as stale until then, and the edit that rewrites the rows
 also removes that entry, as step 2 of "Early preflight checkpoint" in
 `skills/submit-draft-pr/SKILL.md` says.
+
+A row is `pass` only when every clause of its planned `expected` result was observed at the pushed
+head. A clause the work did not exercise (a command that never ran, a state the run never reached, a
+case that was skipped) goes in the row's `notExercised`, a list with one short text per clause, and
+the row's status is `unverified`. The builder refuses `notExercised` on a `pass` or `inapplicable`
+row, and the proofs report it on a handoff written by hand, as they do a list that is empty or holds
+blank text. An `unverified` row stops the handoff: exercise the clause and rebuild the row as `pass`
+without the list. When the clause cannot be exercised, stop and name it; the implementing session
+never rewords `expected` or the criterion. The proofs read no prose, so a gap that `observed` admits
+but `notExercised` does not record is invisible to them: compare `observed` with every clause of
+`expected` before writing `pass`.
 
 The handoff is short by design. `lib/handoff-limits.mjs` limits the task and
 planned-row counts and id lengths (the refinement proof checks them in the

@@ -12,7 +12,8 @@ import { parseIssueBodyRecords } from "../../../lib/issue-body-records.mjs";
 import { checkpointSection } from "../../../lib/preflight-checkpoint.mjs";
 import { carryProblems, refuseCarry } from "./handoff-carry.mjs";
 import { render } from "./handoff-comment-render.mjs";
-import { rowSetProblems, taskProblems } from "./handoff-evidence-problems.mjs";
+import { rowSetProblems } from "./handoff-evidence-problems.mjs";
+import { taskProblems } from "./handoff-task-problems.mjs";
 
 function carriedProblems(carried) {
   if (carried.error) {
