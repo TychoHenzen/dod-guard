@@ -4,6 +4,7 @@
 // entry owns only what was observed. This module checks the records and the size of a carried
 // ## Preflight checkpoint section, and handoff-comment-render.mjs turns them into the text, copying
 // that section through and calling its rows stale on the remainder line when they name an old head.
+// That line also names the body's pending exact-head CI checks (lib/pending-ci-lines.mjs).
 // The comment is short by design: lib/handoff-limits.mjs bounds every part of it, and a comment with
 // any part over its limit, or over the handoff cap as a whole, is refused, never cut.
 
@@ -28,10 +29,10 @@ function carriedProblems(carried) {
 }
 
 // Carry checks read fields the earlier checks validate, so they run only when those pass.
-function buildProblems({ input, evidence, headSha, carried, carryCheck }) {
+function buildProblems({ input, evidence, headSha, carried, carryCheck, pendingCi }) {
   const planned = input.plannedAcceptanceMatrix;
   const problems = [
-    ...bodyLimitProblems(input),
+    ...bodyLimitProblems(input, pendingCi),
     ...taskProblems(input.tasks, evidence.tasks),
     ...rowSetProblems(planned, evidence.rows),
     ...carriedProblems(carried),
@@ -47,16 +48,16 @@ function buildProblems({ input, evidence, headSha, carried, carryCheck }) {
 // A previousHandoff that carries a ## Preflight checkpoint section has it copied unchanged to the
 // end of the text; one whose section the reader refuses, or that is over its limit, builds nothing.
 function build({ body, evidence, headSha, previousHandoff = "", carryCheck = refuseCarry }) {
-  const { input, errors } = parseIssueBodyRecords(body);
+  const { input, errors, pendingCi } = parseIssueBodyRecords(body);
   if (errors.length > 0) {
     return { errors };
   }
   const carried = checkpointSection(previousHandoff);
-  const problems = buildProblems({ input, evidence, headSha, carried, carryCheck });
+  const problems = buildProblems({ input, evidence, headSha, carried, carryCheck, pendingCi });
   if (problems.length > 0) {
     return { errors: problems };
   }
-  return render({ input, evidence, headSha, carried, previousHandoff });
+  return render({ input, evidence, headSha, carried, previousHandoff, pendingCi });
 }
 
 export { build };

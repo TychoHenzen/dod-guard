@@ -2,7 +2,8 @@
 // from that file to keep each one under the quality scan's file length limit. A previous handoff's
 // ## Preflight checkpoint section is copied through, so a rebuild never drops it. Copied rows can still
 // name an old head, so the remainder line then calls the checkpoint stale: "none" there would claim the
-// new head is proven.
+// new head is proven. For the same reason it ends with each check the issue body lists as pending
+// exact-head CI.
 
 import { capProblem } from "../../../lib/github-text.mjs";
 import { HANDOFF_LIMITS, lineProblem } from "../../../lib/handoff-limits.mjs";
@@ -53,7 +54,7 @@ function checkpointNotes(previousHandoff, headSha) {
 }
 
 // Sizes are checked here because only the rendered lines have a length to check.
-function render({ input, evidence, headSha, carried, previousHandoff }) {
+function render({ input, evidence, headSha, carried, previousHandoff, pendingCi }) {
   const rows = input.plannedAcceptanceMatrix.map((row) => matrixRow(row, evidence.rows[row.id]));
   const entries = new Map(evidence.tasks.map((entry) => [entry.id, entry]));
   const lines = input.tasks.map((task) => taskLine(task, entries.get(task.id)));
@@ -61,7 +62,7 @@ function render({ input, evidence, headSha, carried, previousHandoff }) {
   if (sizes.length > 0) {
     return { errors: sizes };
   }
-  const notes = checkpointNotes(previousHandoff, headSha);
+  const notes = [...checkpointNotes(previousHandoff, headSha), ...pendingCi];
   const text = `${commentText({ lines, rows, headSha, notes })}${carriedText(carried)}`;
   const cap = capProblem("handoff", text, "the handoff comment");
   if (cap !== null) {

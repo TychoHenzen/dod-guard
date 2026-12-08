@@ -1,9 +1,10 @@
 // Renders the "## Conflict triage" record the command posts for a run. It reads
 // only the values the run already holds and runs no git. The record is short by
 // design: the judge states each basis once and every decision cites it by id,
-// each conflicted path is one line, and lib/handoff-limits.mjs bounds every
+// each conflicted path is one line, and lib/triage-limits.mjs bounds every
 // count and line. A record over a limit is refused with the problems, never cut.
-import { lineProblem, TRIAGE_LIMITS } from "../../../../lib/handoff-limits.mjs";
+import { lineProblem } from "../../../../lib/handoff-limits.mjs";
+import { TRIAGE_LIMITS } from "../../../../lib/triage-limits.mjs";
 
 // A problem names a line by its first characters, enough to find it in the record.
 const LINE_NAME_LENGTH = 40;

@@ -166,7 +166,7 @@ start; never write it long and then cut it.
   `node <plugin-root>/lib/github-text-check.mjs --kind=<kind> --file=<path>`.
   The kinds and their caps are `comment` 3000, `issueBody` 8000, `stepPlan`
   6000, `prBody` 4000, `reviewBody` 8000, `reviewComment` 2000 for a review
-  thread or a reply in one, and `handoff` 17000 for the whole
+  thread or a reply in one, and `handoff` 18000 for the whole
   `## Implementation handoff` comment. Post only on exit 0. Exit 1 means
   nothing was posted: write the text again shorter, never cut it off.
 - The check also refuses text that holds UTF-8 read as cp1252 (a misread
