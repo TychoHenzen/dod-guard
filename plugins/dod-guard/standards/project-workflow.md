@@ -145,6 +145,13 @@ names the checkpoint as stale until then, and the edit that rewrites the rows
 also removes that entry, as step 2 of "Early preflight checkpoint" in
 `skills/submit-draft-pr/SKILL.md` says.
 
+The `Remainder:` line also names each check that only the pull request's own CI
+can run. The builder reads the lines under the issue body's `## Verification`
+that start `Pending exact-head CI`, with or without a list dash, and writes each
+as `pending exact-head CI: <check>`, where `<check>` is the text after the colon.
+These entries follow the open row ids and the stale checkpoint note, in body
+order, and a line outside Verification or inside a code fence adds none.
+
 A row is `pass` only when every clause of its planned `expected` result was observed at the pushed
 head. A clause the work did not exercise (a command that never ran, a state the run never reached, a
 case that was skipped) goes in the row's `notExercised`, a list with one short text per clause, and
@@ -157,10 +164,11 @@ but `notExercised` does not record is invisible to them: compare `observed` with
 `expected` before writing `pass`.
 
 The handoff is short by design. `lib/handoff-limits.mjs` limits the task and
-planned-row counts and id lengths (the refinement proof checks them in the
-body), each task line and row line, the checkpoint section, and each count and
-line of the conflict triage record. The builder and the triage `record`
-command refuse a part over its limit and ask for it shorter, never cut. The
+planned-row counts, id lengths and pending exact-head CI text (the refinement
+proof checks these in the body), each task line and row line, the checkpoint
+section, and each count and line of the conflict triage record. The builder and
+the triage `record` command refuse a part over its limit and ask for it shorter,
+never cut. The
 whole comment has the `handoff` cap in `lib/github-text.mjs`, which is the
 largest comment those limits allow. Handoffs posted before 2026-11-27 hold the
 older matrix shape, a JSON array of full rows; the readers still read it as it
