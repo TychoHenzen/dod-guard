@@ -2,7 +2,8 @@
 // holds three records: the task lines and acceptance matrix that next-ticket
 // builds, the `## Preflight checkpoint` that submit-draft-pr writes, and the
 // `## Conflict triage` that complete-pr appends. Every part that can vary has a
-// limit here, so the largest comment the format allows is known, and
+// limit, here or for the triage record in lib/triage-limits.mjs, so the largest
+// comment the format allows is known, and
 // skills/next-ticket/scripts/handoff-cap.test.mjs builds that comment and
 // checks it fits CAPS.handoff.
 // Counts and ids come from the issue body, so the refinement proof applies them
@@ -34,27 +35,6 @@ const HANDOFF_LIMITS = Object.freeze({
   // together. Set on 2026-12-08 from 18 issue bodies, 17 of whose pending lines
   // had at most 299 characters; the other was a paragraph of 1158.
   pendingCi: 1000,
-});
-
-// ASSUMPTION: the one real triage had 1 conflict, 1 basis, 4 answers of about
-// 230 characters and 7 checks of about 120; these limits ask for each line to
-// cite path:line instead of quoting, as the other GitHub texts do.
-const TRIAGE_LIMITS = Object.freeze({
-  // Conflicted paths one triage takes, one line each. A merge with more stops
-  // when it starts, before any work, since git names the paths.
-  conflicts: 8,
-  // One conflicted path, checked when the merge starts for the same reason.
-  path: 160,
-  // Distinct bases the judge states, each once.
-  bases: 3,
-  // Investigator answer lines.
-  answers: 4,
-  // Verification result lines.
-  verification: 5,
-  // Any one line of the record: a conflict (a path of at most 160 characters
-  // with its class, decision, basis id and question ids), a basis, an answer,
-  // a check, or the stop and decision-needed lines.
-  line: 240,
 });
 
 // Returns null when text fits, else a sentence naming its size and the limit.
@@ -105,4 +85,4 @@ function bodyLimitProblems(input, pendingCi) {
   ].filter(Boolean);
 }
 
-export { bodyLimitProblems, HANDOFF_LIMITS, lineProblem, TRIAGE_LIMITS };
+export { bodyLimitProblems, HANDOFF_LIMITS, lineProblem };

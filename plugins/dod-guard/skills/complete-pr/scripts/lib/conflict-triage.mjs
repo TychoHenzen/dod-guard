@@ -1,4 +1,4 @@
-import { TRIAGE_LIMITS } from "../../../../lib/handoff-limits.mjs";
+import { TRIAGE_LIMITS } from "../../../../lib/triage-limits.mjs";
 import { listConflicts, readMergeHead } from "./conflict-triage-checkout.mjs";
 import { classifyConflicts } from "./conflict-triage-classify.mjs";
 import { validateGenerators } from "./conflict-triage-generators.mjs";
@@ -17,7 +17,7 @@ const OVERSIZED_DECISION =
   `of ${TRIAGE_LIMITS.path} characters at most.`;
 
 // The record lists each conflicted path on one line and holds a fixed number of
-// them (lib/handoff-limits.mjs), so a merge with more paths, or a longer one,
+// them (lib/triage-limits.mjs), so a merge with more paths, or a longer one,
 // stops before any stage. Its paths go to the caller, never to the record.
 function oversizedStop(git, listed, { recordedBase, trustedHead }) {
   const long = listed.filter((conflict) => conflict.path.length > TRIAGE_LIMITS.path).map((conflict) => conflict.path);

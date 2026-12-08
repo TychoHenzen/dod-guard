@@ -190,7 +190,7 @@ handoff` comment, rendered by `record`. It lists the base SHA, the merge SHA,
 the stop reason when there is one, each basis once, one line per conflicted
 path with its class, decision, basis id and question ids, the investigator
 answers used, and the verification results. Each count and line has a limit in
-`TRIAGE_LIMITS` (`lib/handoff-limits.mjs`): 3 bases, 4 answers, 5 verification
+`TRIAGE_LIMITS` (`lib/triage-limits.mjs`): 3 bases, 4 answers, 5 verification
 results, and 240 characters per line. `record` refuses a record over any limit
 with exit 1 and prints the problems: write the named parts shorter and rerun
 it, never cut them. Append the section, check the whole comment with
