@@ -117,9 +117,8 @@ const REQUIRED_CHECKS = [
 const TRAILING_COMMA = /,$/;
 const contextOf = (line) => JSON.parse(line.replace(TRAILING_COMMA, "")).context;
 
-// A long branch name, written as a full ref the way write-off's checkpoints write it.
 const BRANCH_LENGTH = 50;
-const LONG_REF = `refs/heads/${"codex/23-turn-dependabot-nuget-updates-back-on".padEnd(BRANCH_LENGTH, "x")}`;
+const LONG_BRANCH = "codex/23-turn-dependabot-nuget-updates-back-on".padEnd(BRANCH_LENGTH, "x");
 const FIRST_RUN_ID = 46_617_941_025;
 const SIZE_LINE = /^the ## Preflight checkpoint section is \d+ characters, over the 3000-character limit/;
 const VERIFIED = { status: 0, json: { outcome: "verified", remainder: [] } };
@@ -131,7 +130,7 @@ const tenRuns = () =>
     workflow: "codeql.yml",
     runId: FIRST_RUN_ID + at,
     event: "pull_request",
-    ref: LONG_REF,
+    ref: LONG_BRANCH,
     headSha: HEAD_904,
     state: "present",
   }));
