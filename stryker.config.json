@@ -2,12 +2,13 @@
   "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-js/master/packages/api/schema/stryker-core.json",
   "testRunner": "tap",
   "tap": {
-    "testFiles": ["packages/*/dist/*.test.js"],
+    "testFiles": ["packages/*/dist-test/tests/**/*.test.js"],
     "nodeArgs": ["--experimental-test-module-mocks"],
     "forceBail": false
   },
-  "mutate": ["packages/*/dist/**/*.js", "!packages/*/dist/**/*.test.js", "!packages/*/dist/bundle.js"],
+  "mutate": ["packages/*/dist-test/src/**/*.js", "!packages/code-explorer/dist-test/src/browser/client.js"],
   "coverageAnalysis": "perTest",
+  "dryRunTimeoutMinutes": 15,
   "timeoutMS": 10000,
   "concurrency": 2,
   "reporters": ["clear-text", "progress"],
