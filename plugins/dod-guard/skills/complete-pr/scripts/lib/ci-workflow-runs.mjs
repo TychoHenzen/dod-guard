@@ -78,4 +78,4 @@ function requireCiWorkflowPath(run) {
   }
 }
 
-export { requireCiWorkflowRun };
+export { isCiWorkflowPath, requireCiWorkflowRun };

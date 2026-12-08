@@ -76,6 +76,7 @@ const OPTIONAL_LISTS = ["baseRefs", "pullRefs", "sourceRefs"];
 
 // Options a test sets to make one call fail or to replace one reader.
 const PASS_THROUGH_OPTIONS = [
+  "ciCheckRunsReader",
   "deleteBranchError",
   "enableRepositoryError",
   "projectStatusReader",
@@ -162,6 +163,12 @@ export class FixtureClient {
     }
     const runs = nextValue(this.workflowRuns);
     return typeof runs === "function" ? runs(headSha) : runs;
+  }
+
+  hasCiCheckRuns(headSha) {
+    // biome-ignore lint/security/noSecrets: Client method name, not a credential.
+    this.calls.push(["hasCiCheckRuns", headSha]);
+    return this.ciCheckRunsReader?.(headSha) ?? false;
   }
 
   dispatchCiWorkflow(branchName) {

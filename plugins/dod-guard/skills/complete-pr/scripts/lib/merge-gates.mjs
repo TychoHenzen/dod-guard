@@ -13,16 +13,20 @@ function requireTrustedHead(pullRequest, trustedHead) {
   }
 }
 
-function inspectRequiredChecks(checks) {
-  if (checks.length === 0) {
-    stop("missing_required_checks", "The base branch reports no required checks for this pull request.");
-  }
-
+function requireNoFailedChecks(checks) {
   const failed = checks.filter((check) => FAILED_CHECK_BUCKETS.has(check.bucket));
   if (failed.length > 0) {
     const summary = failed.map((check) => `${check.name}=${check.state}`).join(", ");
     stop("required_check_failed", `Required checks did not pass: ${summary}.`);
   }
+}
+
+function inspectRequiredChecks(checks) {
+  if (checks.length === 0) {
+    stop("missing_required_checks", "The base branch reports no required checks for this pull request.");
+  }
+
+  requireNoFailedChecks(checks);
 
   const unknown = checks.filter((check) => !PASSING_CHECK_BUCKETS.has(check.bucket) && check.bucket !== "pending");
   if (unknown.length > 0) {
@@ -87,6 +91,7 @@ export {
   inspectRequiredChecks,
   readTrustedPullRequest,
   requireDefaultBase,
+  requireNoFailedChecks,
   requireNoUnresolvedThreads,
   requireOwnRepositoryHead,
   validateInitialState,

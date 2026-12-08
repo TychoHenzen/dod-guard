@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createCiRecovery, ensureCiWorkflowRun } from "./ci-workflow-gate.mjs";
 import { completePullRequest } from "./complete-pr.mjs";
-import { FixtureClient, immediateOptions, pull } from "./complete-pr.test-support.mjs";
+import { FixtureClient, immediateOptions, pull, restChecksReader } from "./complete-pr.test-support.mjs";
 import { mergingPulls } from "./complete-pr-flows.test-support.mjs";
-import { workflowRun } from "./github-client.test-support.mjs";
+import { actionsCheckRun, okResponse, workflowRun } from "./github-client.test-support.mjs";
 
 // biome-ignore lint/security/noSecrets: Client method name, not a credential.
 const WORKFLOW_RUNS_CALL = "getCiWorkflowRuns";
@@ -14,6 +14,7 @@ const PENDING_POLL_READS = 4;
 const PENDING_POLL_WAITS = 3;
 const REMAINED_PENDING = /remained pending/;
 const RERUN_RECOVERY = /gh run rerun .* --failed/;
+const QUALITY_GUARD_FAILED = /quality-guard=FAILURE/;
 
 test("accepts one exact-head ci.yml run for each trigger event", async () => {
   const client = new FixtureClient({
@@ -173,6 +174,34 @@ test("ensureCiWorkflowRun stops with missing_pull_request_head before reading an
     );
     assert.equal(
       client.calls.some(([name]) => name === WORKFLOW_RUNS_CALL),
+      false,
+    );
+  }
+});
+
+test("reports a failed quality-guard that a later run skipped, and does not merge", async () => {
+  const requiredChecksReader = restChecksReader({
+    // biome-ignore lint/style/useNamingConvention: object keys mirror the GitHub REST field names.
+    protection: okResponse(JSON.stringify({ checks: [{ app_id: 15_368, context: "quality-guard" }] })),
+    checkRuns: [
+      actionsCheckRun(1, { conclusion: "failure", id: 101, name: "quality-guard" }),
+      actionsCheckRun(2, { conclusion: "skipped", id: 102, name: "quality-guard" }),
+    ],
+  });
+  const failedRun = workflowRun("head-1", { conclusion: "failure", event: "pull_request", id: 1 });
+  const dispatchedRun = workflowRun("head-1", { event: "workflow_dispatch", id: 2 });
+
+  // The second list leaves the failed run out, so only the required check can stop the merge.
+  for (const runs of [[failedRun, dispatchedRun], [dispatchedRun]]) {
+    const client = new FixtureClient({ pulls: mergingPulls("MERGED"), requiredChecksReader, workflowRuns: [runs] });
+
+    // biome-ignore lint/performance/noAwaitInLoops: Each case must finish its own fixture before the next starts.
+    await assert.rejects(completePullRequest(client, immediateOptions), {
+      code: "required_check_failed",
+      message: QUALITY_GUARD_FAILED,
+    });
+    assert.equal(
+      client.calls.some(([name]) => name === "mergePullRequest"),
       false,
     );
   }

@@ -4,7 +4,23 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { completePullRequest } from "./complete-pr.mjs";
 import { FixtureClient, immediateOptions, passingChecks, pull } from "./complete-pr.test-support.mjs";
-import { workflowRun } from "./github-client.test-support.mjs";
+import { mergingPulls } from "./complete-pr-flows.test-support.mjs";
+import {
+  actionsCheckRun,
+  ciCheckRunsReader,
+  ciWorkflowPath,
+  codeqlWorkflowPath,
+  workflowRun,
+} from "./github-client.test-support.mjs";
+
+const UNLISTED_MESSAGE = /head-1 already has ci\.yml check runs that the ci\.yml run list does not show yet/;
+const RUN_LATER_RECOVERY = /Run complete-pr again later/;
+const LINKED_RUN = 7;
+
+// head-1 carries one job's check run, from a run of the workflow at workflowPath.
+function headWithCheckRunOf(workflowPath) {
+  return ciCheckRunsReader({ checkRuns: [actionsCheckRun(LINKED_RUN)], runPaths: { [LINKED_RUN]: workflowPath } });
+}
 
 test("recovers missing ci.yml and completes after exact-head checks pass", async () => {
   const client = new FixtureClient({
@@ -177,4 +193,55 @@ test("completePullRequest stops with ci_workflow_dispatch_ambiguous when dispatc
     code: "ci_workflow_dispatch_ambiguous",
     message: /Dispatch failed \(HTTP 403: dispatch rejected\); readback failed \(HTTP 502: readback failed\)/,
   });
+});
+
+test("starts no run while the run list lags, and merges once the list shows the passed run", async () => {
+  const client = new FixtureClient({
+    ciCheckRunsReader: headWithCheckRunOf(ciWorkflowPath),
+    pulls: mergingPulls("MERGED"),
+    workflowRuns: [[], [workflowRun("head-1", { event: "pull_request" })]],
+  });
+
+  const result = await completePullRequest(client, immediateOptions);
+
+  assert.equal(result.mergeCommitSha, "merge-1");
+  assert.equal(
+    client.calls.some(([name]) => name === "dispatch"),
+    false,
+  );
+  assert.ok(client.calls.some(([name]) => name === "mergePullRequest"));
+});
+
+test("stops without starting a run when the run list never shows the head's ci.yml run", async () => {
+  const client = new FixtureClient({
+    ciCheckRunsReader: headWithCheckRunOf(ciWorkflowPath),
+    pulls: [pull(), pull({ isDraft: false })],
+    workflowRuns: [[]],
+  });
+
+  await assert.rejects(completePullRequest(client, immediateOptions), {
+    code: "ci_workflow_run_timeout",
+    message: UNLISTED_MESSAGE,
+    recovery: RUN_LATER_RECOVERY,
+  });
+  assert.equal(
+    client.calls.some(([name]) => name === "dispatch" || name === "mergePullRequest"),
+    false,
+  );
+});
+
+test("starts exactly one run for a head whose check runs all come from other workflows", async () => {
+  const client = new FixtureClient({
+    ciCheckRunsReader: headWithCheckRunOf(codeqlWorkflowPath),
+    pulls: mergingPulls("MERGED"),
+    workflowRuns: [[], [workflowRun("head-1", { event: "workflow_dispatch" })]],
+  });
+
+  const result = await completePullRequest(client, immediateOptions);
+
+  assert.equal(result.mergeCommitSha, "merge-1");
+  assert.deepEqual(
+    client.calls.filter(([name]) => name === "dispatch"),
+    [["dispatch", "codex/24-complete-pr"]],
+  );
 });
