@@ -1,9 +1,11 @@
 // Reads the named records under an issue body's `## Implementation notes`
 // (`### <name>` subsections, standards/project-workflow.md) into the input
-// that the next-ticket convergence proof evaluates. Every function is pure;
+// that the next-ticket convergence proof evaluates, and the pending CI lines
+// under `## Verification` that the handoff names. Every function is pure;
 // reading the issue from GitHub belongs to the callers.
 import { lines, markdownSection } from "./acceptance-criteria.mjs";
 import { lensHeadRemainder } from "./lens-head-remainder.mjs";
+import { pendingCiEntries } from "./pending-ci-lines.mjs";
 import { acceptanceIdRemainder, requirementIdRemainder } from "./record-id-remainders.mjs";
 import { JSON_RECORDS, jsonRecord, TEXT_RECORDS, textRecord } from "./record-readers.mjs";
 
@@ -30,12 +32,13 @@ function readRecords(notes, errors) {
   return records;
 }
 
-// Returns { input, errors, remainder, requirementRemainder, lensHeadRemainder }:
-// the evaluateConvergence input, one error per record that cannot be read, one
-// remainder entry per acceptance-evidence id that disagrees with the Acceptance
-// criteria checkboxes, one requirementRemainder entry per requirement-id
-// disagreement, and one lensHeadRemainder entry per head that a lens-ownership
-// entry stores. The refinement proof applies those last two lists only.
+// Returns { input, errors, remainder, requirementRemainder, lensHeadRemainder,
+// pendingCi }: the evaluateConvergence input, one error per record that cannot be
+// read, one remainder entry per acceptance-evidence id that disagrees with the
+// Acceptance criteria checkboxes, one requirementRemainder entry per
+// requirement-id disagreement, one lensHeadRemainder entry per head that a
+// lens-ownership entry stores, and one pendingCi entry per pending CI line. The
+// refinement proof alone applies requirementRemainder and lensHeadRemainder.
 function parseIssueBodyRecords(body) {
   const text = lines(body);
   const notes = markdownSection(text, "Implementation notes");
@@ -48,6 +51,7 @@ function parseIssueBodyRecords(body) {
     remainder: acceptance ? acceptanceIdRemainder(text, acceptance) : [],
     requirementRemainder: records.requirements ? requirementIdRemainder(text, records.requirements) : [],
     lensHeadRemainder: lensHeadRemainder(records["lens-ownership"]),
+    pendingCi: pendingCiEntries(text),
   };
 }
 

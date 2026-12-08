@@ -3,17 +3,19 @@ import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { CAPS } from "../../../lib/github-text.mjs";
-import { HANDOFF_LIMITS, TRIAGE_LIMITS } from "../../../lib/handoff-limits.mjs";
-import { buildTriageRecord } from "../../complete-pr/scripts/lib/triage-record.mjs";
+import { HANDOFF_LIMITS } from "../../../lib/handoff-limits.mjs";
+import { TRIAGE_LIMITS } from "../../../lib/triage-limits.mjs";
 import { commentText, staleCheckpointNote } from "./handoff-comment-text.mjs";
+import { filled, largestTriage } from "./testing/largest-triage.mjs";
 
 // Builds the largest `## Implementation handoff` comment that the limits in
-// lib/handoff-limits.mjs let through, from the real renderers: every count at
+// lib/handoff-limits.mjs and lib/triage-limits.mjs let through, from the real renderers: every count at
 // its limit, every id at its longest, every line one character short of being
 // refused, every row still open so the remainder names them all, a carried
 // checkpoint at its limit, the remainder's stale checkpoint note with the
 // checkpoint's character limit as its row count (no checkpoint can hold more
-// rows than characters), and the largest conflict triage record.
+// rows than characters), pending exact-head CI entries at their limit, and the
+// largest conflict triage record.
 
 const SHA_LENGTH = 40;
 const HEAD = "f".repeat(SHA_LENGTH);
@@ -22,11 +24,6 @@ const CAP_STEP = 1000;
 
 function id(prefix, at) {
   return `${prefix}${at}`.padEnd(HANDOFF_LIMITS.id, "x");
-}
-
-// A string of the length that makes render(fill) exactly limit characters long.
-function filled(limit, render) {
-  return "y".repeat(limit - render("").length);
 }
 
 function largestTaskLines() {
@@ -48,44 +45,6 @@ function largestCheckpoint() {
   return `${heading}${filled(HANDOFF_LIMITS.checkpoint - 1, (text) => `${heading}${text}`)}\n`;
 }
 
-function many(count, make) {
-  return Array.from({ length: count }, (_, at) => make(at));
-}
-
-function largestTriage() {
-  const { line } = TRIAGE_LIMITS;
-  const path = (at) => `${at}`.padEnd(TRIAGE_LIMITS.path, "p");
-  const conflictLine = (at, questions) => `- \`${path(at)}\` (source): take-branch, basis B1, questions ${questions}`;
-  const stop = { stop: "unresolvable_paths" };
-  return buildTriageRecord({
-    answers: many(TRIAGE_LIMITS.answers, (at) => ({
-      citation: "a:1",
-      fact: filled(line, (text) => `- Q${at}: ${text} (a:1)`),
-      id: `Q${at}`,
-    })),
-    bases: many(TRIAGE_LIMITS.bases, (at) => ({ id: `B${at}`, text: filled(line, (text) => `- B${at}: ${text}`) })),
-    conflicts: many(TRIAGE_LIMITS.conflicts, (at) => ({ class: "source", code: "UU", path: path(at) })),
-    decisions: many(TRIAGE_LIMITS.conflicts, (at) => ({
-      basis: "B1",
-      decision: "take-branch",
-      path: path(at),
-      questionIds: [filled(line, (text) => conflictLine(at, text))],
-    })),
-    mergeSha: HEAD,
-    recordedBase: HEAD,
-    stop: {
-      ...stop,
-      decisionNeeded: filled(line, (text) => `- Decision needed: ${text}`),
-      reason: filled(line, (text) => `- Stop: ${stop.stop}: ${text}`),
-    },
-    trustedHead: HEAD,
-    verification: many(TRIAGE_LIMITS.verification, (at) => ({
-      name: `c${at}`,
-      result: filled(line, (text) => `- c${at}: ${text}`),
-    })),
-  });
-}
-
 test("builds the largest triage record the limits allow, with every varying line at its limit", () => {
   const triage = largestTriage();
   assert.equal(triage.problems, undefined, JSON.stringify(triage.problems));
@@ -100,7 +59,7 @@ test("the largest handoff comment the limits allow fits the handoff cap", () => 
     lines: largestTaskLines(),
     rows: largestRows(),
     headSha: HEAD,
-    notes: [staleCheckpointNote(HANDOFF_LIMITS.checkpoint)],
+    notes: [staleCheckpointNote(HANDOFF_LIMITS.checkpoint), "y".repeat(HANDOFF_LIMITS.pendingCi)],
   });
   const checkpoint = largestCheckpoint();
   assert.equal(checkpoint.length, HANDOFF_LIMITS.checkpoint);
