@@ -28,11 +28,15 @@
     "acorn": "8.19.0"
   },
   "overrides": {
+    "@stryker-mutator/core": {
+      "minimatch": "^11.0.8"
+    },
     "@stryker-mutator/tap-runner": {
       "glob": "^14.0.6"
     },
     "test-exclude": {
-      "glob": "^14.0.6"
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.8"
     },
     "typed-rest-client": {
       "qs": "^6.16.1"
