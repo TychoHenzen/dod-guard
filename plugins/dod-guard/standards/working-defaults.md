@@ -22,9 +22,11 @@ destructive action.
   blocker, recorded with the exact call, error, and what was checked. On a
   branch behind the fetched default, reclassify a failure only after the
   branch is current. Before a pull request exists, merge the fetched default
-  into the branch, and stop with the conflicted paths on a merge conflict.
-  Once one exists, use complete-pr's bounded branch synchronization, with
-  merge conflicts going to `standards/conflict-triage.md`. Never rebase or
+  into the branch. A merge conflict there is not a stop: run
+  `git merge --abort` and take the route in `standards/conflict-triage.md`
+  under "Before the draft exists". Once one exists, use complete-pr's bounded
+  branch synchronization, with merge conflicts going to
+  `standards/conflict-triage.md`. Never rebase or
   force-push. Use the smallest reversible repair and its narrow proof, then
   resume that checkpoint.
   Retry an identical transient failure at most once. Do not retry a mutation
