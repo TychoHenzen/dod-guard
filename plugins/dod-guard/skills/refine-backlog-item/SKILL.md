@@ -169,7 +169,8 @@ Per step, give the file, the edit (symbol and intent), the test to add or change
 - A step that moves a file, by git mv, a script or a loop, needs a File line for each side: the old path
   and the new path, and a moved folder by its files. The build refuses a changed path no File line names
   and counts both sides of a rename. The refinement proof reports a literal git mv in a shell fence whose
-  old or new path has no File line; it cannot read a move a script or loop makes, so check those sides yourself.
+  old or new path has no File line. It cannot read a move a script or loop makes, one after a cd in the same
+  fence, or one whose path holds a space or a variable, so check those sides yourself.
 - A step that adds a service names its DI key and the file that registers it.
 - Every new test case gets exact assertions, and every step states which tests fail before it and which pass after it.
 - A test value shaped like a secret (a token, a password, a credential inside a URL) is built from parts in the plan, such as `["not", "a", "real", "token"].join("-")`, so a secret scanner does not flag the commit.

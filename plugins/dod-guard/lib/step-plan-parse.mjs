@@ -52,7 +52,7 @@ function setCommit(plan, message) {
   plan.commit = message;
 }
 
-function readFencedCommand(plan, line) {
+function readFencedCommand(plan, line, fence) {
   const write = GIT_WRITE.exec(line);
   if (write) {
     plan.errors.push(
@@ -60,7 +60,7 @@ function readFencedCommand(plan, line) {
         `and put the message on the plan's Commit line: ${line.trim()}`,
     );
   }
-  plan.moves.push(...movesOf(line).map(({ from, to }) => ({ from: normalize(from), to: normalize(to) })));
+  plan.moves.push(...movesOf(line, fence).map(({ from, to }) => ({ from: normalize(from), to: normalize(to) })));
 }
 
 // The reason a line that looks like a plan record cannot be read, or "" for any other line.
@@ -70,7 +70,7 @@ function malformedLine(line) {
   return "";
 }
 
-// fence is null outside a fenced block, else { shell } for the block the line sits in.
+// fence is null outside a fenced block, else the line's block: { shell } and what movesOf carries down it.
 function readLine(plan, line, fence) {
   const file = FILE_LINE.exec(line);
   if (file) {
@@ -93,7 +93,7 @@ function readLine(plan, line, fence) {
     return;
   }
   if (fence?.shell) {
-    readFencedCommand(plan, line);
+    readFencedCommand(plan, line, fence);
   }
 }
 

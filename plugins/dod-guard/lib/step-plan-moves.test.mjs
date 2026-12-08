@@ -13,9 +13,10 @@ test("reads the old and new path of a git mv in command position", () => {
   const cases = [
     ["git mv lib/a.mjs lib/b.mjs", [move("lib/a.mjs", "lib/b.mjs")]],
     ["$ git mv -v -f a.mjs b.mjs && git status", [move("a.mjs", "b.mjs")]],
-    ["cd repo; git mv -- a.mjs b.mjs # note", [move("a.mjs", "b.mjs")]],
+    ["ls repo; git mv -- a.mjs b.mjs # note", [move("a.mjs", "b.mjs")]],
     ["git mv -f -- -n.mjs b.mjs", [move("-n.mjs", "b.mjs")]],
-    ["git mv \"a b.mjs\" 'c d.mjs'", [move("a b.mjs", "c d.mjs")]],
+    ["git mv \"app/(site)/a.mjs\" 'b.mjs'", [move("app/(site)/a.mjs", "b.mjs")]],
+    ['echo "a # b" && git mv a.mjs b#1.mjs', [move("a.mjs", "b#1.mjs")]],
     ["git mv a.mjs b.mjs && git mv c.mjs d.mjs", [move("a.mjs", "b.mjs"), move("c.mjs", "d.mjs")]],
     ["git mv a.mjs b.mjs 2>/dev/null || true", [move("a.mjs", "b.mjs")]],
     ["git mv a.mjs b.mjs > move.log 2>&1", [move("a.mjs", "b.mjs")]],
@@ -24,11 +25,12 @@ test("reads the old and new path of a git mv in command position", () => {
   assert.deepEqual(readAll(cases), cases);
 });
 
-test("moves several sources into a folder, and a trailing slash makes the destination a folder", () => {
+test("moves into a folder given several sources, a trailing slash or a dot", () => {
   const cases = [
     ["git mv a.mjs b.mjs dest/", [move("a.mjs", "dest/a.mjs"), move("b.mjs", "dest/b.mjs")]],
     ["git mv a.mjs dest/", [move("a.mjs", "dest/a.mjs")]],
     ["git mv src\\a.mjs dest\\", [move("src\\a.mjs", "dest/a.mjs")]],
+    ["git mv sub/a.mjs .", [move("sub/a.mjs", "./a.mjs")]],
   ];
 
   assert.deepEqual(readAll(cases), cases);

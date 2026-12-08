@@ -41,12 +41,22 @@ test("checks each source moved into a folder", () => {
   ]);
 });
 
-test("names the root folder . only by a File line at the root", () => {
-  const command = "git mv sub/a.mjs .";
-  assert.deepEqual(remainder(["File: sub/a.mjs", "File: a.mjs"], command), []);
-  assert.deepEqual(remainder(["File: sub/a.mjs"], command), [
-    "step plan T1 moves sub/a.mjs to . with git mv, but no File line names .",
+test("asks for the file inside the folder when one file moves into an existing folder", () => {
+  const files = ["File: src/a.mjs", "File: lib/index.mjs"];
+  const command = "git mv src/a.mjs lib";
+  assert.deepEqual(remainder(files, command), [
+    "step plan T1 moves src/a.mjs to lib with git mv, but no File line names lib/a.mjs",
   ]);
+  assert.deepEqual(remainder([...files, "File: lib/a.mjs"], command), []);
+});
+
+test("asks for the file at the root when one file moves to .", () => {
+  const files = ["File: sub/a.mjs", "File: package.json"];
+  const command = "git mv sub/a.mjs .";
+  assert.deepEqual(remainder(files, command), [
+    "step plan T1 moves sub/a.mjs to a.mjs with git mv, but no File line names a.mjs",
+  ]);
+  assert.deepEqual(remainder([...files, "File: a.mjs"], command), []);
 });
 
 test("adds nothing for a created file or a move it cannot read", () => {
