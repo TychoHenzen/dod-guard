@@ -8,18 +8,20 @@ tier each stage uses. `dod-guard:complete-pr` owns the trigger.
 
 ## Trigger and owner
 
-The triage runs when the `dod-guard:complete-pr` helper stops with `merge_conflict` on
-an open pull request whose head is the trusted PBI head. It also runs when
-`dod-guard:fix-pr-review` stops with `merge_conflict` before its first edit.
-The trusted head is the head that run revalidated, and the run's dispatcher
-runs the triage as its own stage. It never runs for a
-fork head, a base other than the default branch, or a pull request that is not
-open. The thread that runs `dod-guard:complete-pr` owns the triage, unless that run is
-on the cheap model: a cheap-model `dod-guard:complete-pr` run stops at `merge_conflict`
-and reports the stop to its dispatcher, which runs the triage as its own stage.
-When `dod-guard:goal-sdlc` runs it, that thread is the `dod-guard:stage-standard`
-stage worker at the standard tier, as "Who dispatches" in
-`standards/model-routing.md` says.
+The triage runs when the `dod-guard:complete-pr` helper stops with
+`merge_conflict` on an open pull request whose head is the trusted PBI head.
+It also runs when `dod-guard:fix-pr-review` stops with `merge_conflict` before
+its first edit. It also runs on the draft that `dod-guard:submit-draft-pr`
+reports with `merge_conflict`, as "Before the draft exists" says. The trusted
+head is the head that run revalidated, and the run's dispatcher runs the
+triage as its own stage. It never runs for a fork head, a base other than the
+default branch, or a pull request that is not open. The thread that runs
+`dod-guard:complete-pr` owns the triage, unless that run is on the cheap
+model: a cheap-model `dod-guard:complete-pr` run stops at `merge_conflict` and
+reports the stop to its dispatcher, which runs the triage as its own stage.
+When `dod-guard:goal-sdlc` runs it, that thread is the
+`dod-guard:stage-standard` stage worker at the standard tier, as
+"Who dispatches" in `standards/model-routing.md` says.
 
 The git steps run through `scripts/conflict-triage.mjs` in the complete-pr
 skill directory. Keep its state file and every input file in the caller's
@@ -39,6 +41,30 @@ A result with a `stop` field is a stop under "Stop rules" below. `start`
 writes the state file before it merges and saves its own stop there, so
 `abort` and `record` work after any `start` stop. `record` takes the stop and
 the merge SHA from the state file unless `--stop` or `--merge` names them.
+
+## Before the draft exists
+
+A branch that conflicts with the default branch before its draft exists is
+not a stop. The triage needs an open pull request, so the draft comes first.
+
+- A stage that merges the fetched default into the branch before any pull
+  request exists runs `git merge --abort` on a conflict, checks that
+  `git status --porcelain` is empty and the head is unchanged, and carries on
+  to `dod-guard:submit-draft-pr`.
+- `dod-guard:submit-draft-pr` finds the conflict with
+  `git merge-tree --write-tree --name-only`, opens the draft on the unmerged
+  head, writes no `## Preflight checkpoint`, names the conflict under
+  `Remainder`, and ends with `merge_conflict`, which reports the pull request,
+  the head and the conflicted paths. It runs on the cheap tier, so its
+  dispatcher runs the triage on that draft as its own stage.
+- After the push, a structured PBI's handoff is rebuilt at the new head as
+  "After a push" says. Then the draft goes through `dod-guard:submit-draft-pr`
+  update mode, which writes the checkpoint there.
+- A failure that keeps the draft from being opened stays that stage's own
+  stop, and its report adds the conflicted paths. When the triage stops, the
+  repository owner decides as "Stop rules" says, the draft stays open and
+  unmerged, and the run resumes as the bullet above says once a merge commit is
+  pushed.
 
 ## Preconditions
 
@@ -201,8 +227,13 @@ says, and only then update the comment. Write no local ledger.
 
 After a verified push, `dod-guard:complete-pr` ends with `conflict-triaged` and does not
 merge. The acceptance matrix and required checks are not current at the new
-head. The PBI re-enters `dod-guard:submit-draft-pr` convergence on the new head,
-then `dod-guard:fix-pr-review` again when its stop started the triage, else
-`dod-guard:complete-pr`. A pull request gets one review: the merge commit
-gets fresh checks, never a second `dod-guard:review-pr`. The triage posts no
-review request to Codex.
+head. For a structured PBI, the thread that ran the triage first rebuilds the
+handoff at the new head by step 1 of "Rebind the handoff" in
+`skills/fix-pr-review/SKILL.md`, observing every row again there and keeping the
+`## Conflict triage` section, because update mode's post-push proof stops on
+rows bound to the old head. The PBI then re-enters `dod-guard:submit-draft-pr`
+convergence on the new head. Its next owner is `dod-guard:fix-pr-review` again
+when its stop started the triage, `dod-guard:review-pr` when the pull request
+has no review yet, else `dod-guard:complete-pr`. A pull request gets one review:
+a merge commit on a reviewed pull request gets fresh checks, never a second
+`dod-guard:review-pr`. The triage posts no review request to Codex.
