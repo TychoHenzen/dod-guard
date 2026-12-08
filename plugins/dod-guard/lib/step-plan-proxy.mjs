@@ -42,6 +42,34 @@ function sizeProblems(plan) {
   ];
 }
 
+const TRAILING_SLASHES = /\/+$/u;
+
+// git mv takes a folder as `old/`, and no File line is spelled that way.
+function isNamed(plan, file) {
+  const path = file.replace(TRAILING_SLASHES, "");
+  return plan.files.some((named) => named === path || named.startsWith(`${path}/`));
+}
+
+// git mv puts a file inside an existing folder. A File line equal to the old path marks a file move, and one
+// under the destination shows that it is a folder, so the new path is the file inside it.
+function newPathOf(plan, { from, to }) {
+  const intoFolder = plan.files.includes(from) && plan.files.some((named) => named.startsWith(`${to}/`));
+  if (intoFolder) {
+    return `${to}/${from.split("/").at(-1)}`;
+  }
+  return to;
+}
+
+// The build refuses every changed path no File line names, and a rename changes both sides.
+function moveProblems(plan) {
+  return plan.moves.flatMap((move) => {
+    const { from, to } = move;
+    return [from, newPathOf(plan, move)]
+      .filter((file) => !isNamed(plan, file))
+      .map((file) => `step plan ${plan.task} moves ${from} to ${to} with git mv, but no File line names ${file}`);
+  });
+}
+
 function planProblems(plan) {
   const problems = [...plan.errors, ...sizeProblems(plan)];
   if (plan.files.length === 0) {
@@ -50,7 +78,7 @@ function planProblems(plan) {
   if (plan.commit === "") {
     problems.push(`step plan ${plan.task} has no 'Commit: <subject>' line`);
   }
-  return [...problems, ...plan.proxies.flatMap((proxy) => proxyProblems(plan, proxy))];
+  return [...problems, ...moveProblems(plan), ...plan.proxies.flatMap((proxy) => proxyProblems(plan, proxy))];
 }
 
 function duplicateMessage(task) {
