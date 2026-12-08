@@ -24,6 +24,9 @@ function matrixRow(row, entry) {
   if (Object.hasOwn(entry, "deferredTo")) {
     out.deferredTo = entry.deferredTo;
   }
+  if (Object.hasOwn(entry, "notExercised")) {
+    out.notExercised = entry.notExercised;
+  }
   return out;
 }
 
