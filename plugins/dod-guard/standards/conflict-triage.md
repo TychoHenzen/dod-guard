@@ -212,14 +212,18 @@ the expected and observed SHAs.
 ## Record
 
 Add one `## Conflict triage` section to the PBI's single `## Implementation
-handoff` comment, rendered by `record`. It lists the base SHA, the merge SHA,
+handoff` comment, rendered by `record`. When the comment already holds one,
+replace it and never add a second: a second conflict merge's record replaces the
+first, whose merge commit stays in the branch history. A handoff rebuild copies
+the section and the `## Preflight checkpoint` unchanged, and refuses two triage
+sections. The section lists the base SHA, the merge SHA,
 the stop reason when there is one, each basis once, one line per conflicted
 path with its class, decision, basis id and question ids, the investigator
 answers used, and the verification results. Each count and line has a limit in
 `TRIAGE_LIMITS` (`lib/triage-limits.mjs`): 3 bases, 4 answers, 5 verification
 results, and 240 characters per line. `record` refuses a record over any limit
 with exit 1 and prints the problems: write the named parts shorter and rerun
-it, never cut them. Append the section, check the whole comment with
+it, never cut them. Write the section into the comment, check the whole comment with
 `github-text-check --kind=handoff` as `standards/github-request-discipline.md`
 says, and only then update the comment. Write no local ledger.
 
@@ -229,9 +233,9 @@ After a verified push, `dod-guard:complete-pr` ends with `conflict-triaged` and 
 merge. The acceptance matrix and required checks are not current at the new
 head. For a structured PBI, the thread that ran the triage first rebuilds the
 handoff at the new head by step 1 of "Rebind the handoff" in
-`skills/fix-pr-review/SKILL.md`, observing every row again there and keeping the
-`## Conflict triage` section, because update mode's post-push proof stops on
-rows bound to the old head. The PBI then re-enters `dod-guard:submit-draft-pr`
+`skills/fix-pr-review/SKILL.md`, observing every row again there, because update
+mode's post-push proof stops on rows bound to the old head. That step's rebuild
+carries both the `## Preflight checkpoint` and the `## Conflict triage` section. The PBI then re-enters `dod-guard:submit-draft-pr`
 convergence on the new head. Its next owner is `dod-guard:fix-pr-review` again
 when its stop started the triage, `dod-guard:review-pr` when the pull request
 has no review yet, else `dod-guard:complete-pr`. A pull request gets one review:

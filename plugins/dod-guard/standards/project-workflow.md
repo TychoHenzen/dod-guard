@@ -137,10 +137,12 @@ and `reason` per row, the optional `carryForward`, `deferredTo` and `notExercise
 `result` per task, and the builder rejects any other field. An `inapplicable`
 entry that states no `reason` takes its planned row's reason, and the builder
 refuses the row when the plan states none. When the handoff
-already carries a `## Preflight checkpoint`, a rebuild passes the old comment
-with `--previous-handoff-file=<handoff.md>` and the builder copies that section,
-rows unchanged, to the end of the new comment; the rows stay bound to their old
-head until they are rewritten. The new comment's `Remainder:` line
+already carries a `## Preflight checkpoint` or a `## Conflict triage` section, a
+rebuild passes the old comment with `--previous-handoff-file=<handoff.md>` and
+the builder copies both unchanged to the end of the new comment, checkpoint
+first. It refuses a second triage section, because a second conflict merge's
+record replaces the earlier one, and a triage line over its limit. Checkpoint
+rows stay bound to their old head until they are rewritten. The new comment's `Remainder:` line
 names the checkpoint as stale until then, and the edit that rewrites the rows
 also removes that entry, as step 2 of "Early preflight checkpoint" in
 `skills/submit-draft-pr/SKILL.md` says.
