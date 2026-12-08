@@ -1,20 +1,22 @@
 // The checks handoff-build.mjs runs on the evidence file, which supplies only
 // what was observed: tasks[] of { id, commit, result } and rows{} keyed
-// by row id of { observed, status, reason?, carryForward?, deferredTo? } where carryForward is
-// { fromHead, paths } (handoff-build.mjs --root checks it) and deferredTo is a list of issue
-// numbers. An inapplicable entry may leave reason out when its planned row states one. Every
-// planned task and row needs exactly one entry, and no entry may name a task or row the body
-// does not plan or carry another field. Each check returns one message per problem.
+// by row id of { observed, status, reason?, carryForward?, deferredTo?, notExercised? } where
+// carryForward is { fromHead, paths } (handoff-build.mjs --root checks it), deferredTo is a list
+// of issue numbers and notExercised is a list of the expected clauses not exercised. An
+// inapplicable entry may leave reason out when its planned row states one. Every planned task and
+// row needs exactly one entry, and no entry may name a task or row the body does not plan or
+// carry another field. Each check returns one message per problem.
 // The checks of the tasks list live in handoff-task-problems.mjs.
 
 import { observedResidualErrors } from "../../../lib/accepted-residual.mjs";
 import { isPlainObject, isText } from "../../../lib/handoff-values.mjs";
 import { ACCEPTANCE_MATRIX_STATUSES } from "../../../lib/matrix-observed-status.mjs";
 import { statedReason } from "../../../lib/matrix-row-normalize.mjs";
+import { notExercisedErrors } from "../../../lib/not-exercised-clause.mjs";
 import { carryEntryProblems } from "./handoff-carry-shape.mjs";
 
 const STATUSES = new Set(ACCEPTANCE_MATRIX_STATUSES);
-const ROW_FIELDS = new Set(["observed", "status", "reason", "carryForward", "deferredTo"]);
+const ROW_FIELDS = new Set(["observed", "status", "reason", "carryForward", "deferredTo", "notExercised"]);
 
 // ASSUMPTION: an entry that is not a JSON object counts as missing, since the
 // plan names no error for it and reading its fields would throw.
@@ -49,10 +51,12 @@ function rowProblems(id, entry) {
 }
 
 // The builder applies the proofs' own residual rule to the entry with its planned
-// row's opt-in, so a handoff it prints never fails post-push on that rule.
+// row's opt-in, and their notExercised rule, so a handoff it prints never fails
+// post-push on either rule.
 function entryProblems(row, entry) {
-  const residual = observedResidualErrors({ ...entry, acceptsResiduals: row.acceptsResiduals }, `row ${row.id} entry`);
-  return [...rowProblems(row.id, entry), ...residual];
+  const label = `row ${row.id} entry`;
+  const residual = observedResidualErrors({ ...entry, acceptsResiduals: row.acceptsResiduals }, label);
+  return [...rowProblems(row.id, entry), ...residual, ...notExercisedErrors(entry, label)];
 }
 
 // An inapplicable row says why. Without a reason of its own the builder takes the planned row's.
