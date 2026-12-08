@@ -57,12 +57,14 @@ not a stop. The triage needs an open pull request, so the draft comes first.
   `Remainder`, and ends with `merge_conflict`, which reports the pull request,
   the head and the conflicted paths. It runs on the cheap tier, so its
   dispatcher runs the triage on that draft as its own stage.
-- After the push, the draft goes through `dod-guard:submit-draft-pr` update
-  mode, which writes the checkpoint at the new head.
+- After the push, a structured PBI's handoff is rebuilt at the new head as
+  "After a push" says. Then the draft goes through `dod-guard:submit-draft-pr`
+  update mode, which writes the checkpoint there.
 - A failure that keeps the draft from being opened stays that stage's own
   stop, and its report adds the conflicted paths. When the triage stops, the
   repository owner decides as "Stop rules" says, the draft stays open and
-  unmerged, and the run resumes in update mode once a merge commit is pushed.
+  unmerged, and the run resumes as the bullet above says once a merge commit is
+  pushed.
 
 ## Preconditions
 
@@ -225,8 +227,13 @@ says, and only then update the comment. Write no local ledger.
 
 After a verified push, `dod-guard:complete-pr` ends with `conflict-triaged` and does not
 merge. The acceptance matrix and required checks are not current at the new
-head. The PBI re-enters `dod-guard:submit-draft-pr` convergence on the new head,
-then `dod-guard:fix-pr-review` again when its stop started the triage, else
-`dod-guard:complete-pr`. A pull request gets one review: the merge commit
-gets fresh checks, never a second `dod-guard:review-pr`. The triage posts no
-review request to Codex.
+head. For a structured PBI, the thread that ran the triage first rebuilds the
+handoff at the new head by step 1 of "Rebind the handoff" in
+`skills/fix-pr-review/SKILL.md`, observing every row again there and keeping the
+`## Conflict triage` section, because update mode's post-push proof stops on
+rows bound to the old head. The PBI then re-enters `dod-guard:submit-draft-pr`
+convergence on the new head. Its next owner is `dod-guard:fix-pr-review` again
+when its stop started the triage, `dod-guard:review-pr` when the pull request
+has no review yet, else `dod-guard:complete-pr`. A pull request gets one review:
+a merge commit on a reviewed pull request gets fresh checks, never a second
+`dod-guard:review-pr`. The triage posts no review request to Codex.
