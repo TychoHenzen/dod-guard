@@ -3,6 +3,7 @@
 // - structured (--handoff-file): one completion record on every linked closing issue and every
 //   --children issue, whose pendingRows list the handoff matrix rows that have not passed. The
 //   handoff is read when the recorder is built, so an unreadable handoff stops before the merge.
+//   This route alone also corrects the pull request description before the merge, from that matrix.
 // - ordinary (--ordinary): one ordinary completion record on every linked closing issue, with no
 //   pending rows, after the ordinary-path refusals pass.
 // - no linked issue (--no-linked-issue): no record, so no recorder.
@@ -11,6 +12,8 @@ import { readTextFile } from "../../../../lib/read-text.mjs";
 import { recordCompletion } from "./closure-completion.mjs";
 import { recordOrdinaryDelivery } from "./closure-legacy.mjs";
 import { stop } from "./completion-error.mjs";
+import { descriptionApi } from "./description-api.mjs";
+import { syncDescription } from "./description-sync.mjs";
 import { runGh } from "./gh-runner.mjs";
 
 function readHandoffText(path) {
@@ -21,18 +24,22 @@ function readHandoffText(path) {
   }
 }
 
-function readMatrixRows(path) {
+function readMatrix(path) {
   const read = readHandoffMatrix(readHandoffText(path));
   if (read.error) {
     stop("handoff_unreadable", `Handoff file ${path}: ${read.error}`);
   }
-  return read.rows;
+  return read;
 }
 
 function structuredRecorder(request, runner) {
   const { children, handoffFile, repository } = request;
-  const matrix = readMatrixRows(handoffFile);
-  return { record: (merge) => recordCompletion({ repository, result: merge, matrix, children, runner }) };
+  const handoff = readMatrix(handoffFile);
+  const api = descriptionApi(repository, runner);
+  return {
+    correctDescription: (merge) => syncDescription({ api, children, handoff, merge, repository }),
+    record: (merge) => recordCompletion({ repository, result: merge, matrix: handoff.rows, children, runner }),
+  };
 }
 
 function ordinaryRecord(repository, merge, runner) {
