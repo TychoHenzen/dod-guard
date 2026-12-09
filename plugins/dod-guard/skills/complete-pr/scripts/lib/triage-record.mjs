@@ -3,54 +3,8 @@
 // design: the judge states each basis once and every decision cites it by id,
 // each conflicted path is one line, and lib/triage-limits.mjs bounds every
 // count and line. A record over a limit is refused with the problems, never cut.
-import { lineProblem } from "../../../../lib/handoff-limits.mjs";
-import { TRIAGE_LIMITS } from "../../../../lib/triage-limits.mjs";
-
-// A problem names a line by its first characters, enough to find it in the record.
-const LINE_NAME_LENGTH = 40;
-
-function oneLine(value) {
-  return String(value ?? "")
-    .replace(/\s+/gu, " ")
-    .trim();
-}
-
-function listOrNone(items, render) {
-  return items.length === 0 ? ["- none"] : items.map(render);
-}
-
-function summaryLines({ trustedHead, recordedBase, mergeSha, stop }) {
-  const lines = [
-    "## Conflict triage",
-    "",
-    `- Base: \`${recordedBase}\``,
-    `- Trusted head: \`${trustedHead}\``,
-    `- Merge: ${mergeSha ? `\`${mergeSha}\`` : "none"}`,
-    `- Stop: ${stop ? `${stop.stop}: ${oneLine(stop.reason)}` : "none"}`,
-  ];
-  if (stop?.decisionNeeded) {
-    lines.push(`- Decision needed: ${oneLine(stop.decisionNeeded)}`);
-  }
-  return lines;
-}
-
-function basisLine(basis) {
-  return `- ${oneLine(basis.id)}: ${oneLine(basis.text)}`;
-}
-
-function conflictLine(conflict, decision = {}) {
-  const questions = (decision.questionIds ?? []).map(oneLine).join(", ") || "none";
-  const judged = `${oneLine(decision.decision ?? "none")}, basis ${oneLine(decision.basis ?? "none")}`;
-  return `- \`${oneLine(conflict.path)}\` (${oneLine(conflict.class)}): ${judged}, questions ${questions}`;
-}
-
-function answerLine(answer) {
-  return `- ${oneLine(answer.id)}: ${oneLine(answer.fact)} (${oneLine(answer.citation)})`;
-}
-
-function verificationLine(entry) {
-  return `- ${oneLine(entry.name)}: ${oneLine(entry.result)}`;
-}
+import { TRIAGE_LIMITS, triageLineProblems } from "../../../../lib/triage-limits.mjs";
+import { recordLines } from "./triage-record-lines.mjs";
 
 function countProblems({ conflicts, bases, answers, verification }) {
   return [
@@ -64,26 +18,6 @@ function countProblems({ conflicts, bases, answers, verification }) {
       ([label, items, limit]) =>
         `the record has ${items.length} ${label}, over the ${limit} it holds; keep only what the decisions rest on`,
     );
-}
-
-function recordLines(input) {
-  const { conflicts, bases, decisions, answers, verification } = input;
-  const decisionByPath = new Map(decisions.map((decision) => [decision.path, decision]));
-  return [
-    ...summaryLines(input),
-    "",
-    "Bases:",
-    ...listOrNone(bases, basisLine),
-    "",
-    "Conflicts:",
-    ...listOrNone(conflicts, (conflict) => conflictLine(conflict, decisionByPath.get(conflict.path))),
-    "",
-    "Investigator answers used:",
-    ...listOrNone(answers, answerLine),
-    "",
-    "Verification:",
-    ...listOrNone(verification, verificationLine),
-  ];
 }
 
 // Returns { text } with the record, else { ok: false, problems } naming each
@@ -101,12 +35,7 @@ export function buildTriageRecord({
 }) {
   const input = { trustedHead, recordedBase, mergeSha, conflicts, bases, decisions, answers, verification, stop };
   const lines = recordLines(input);
-  const problems = [
-    ...countProblems(input),
-    ...lines.map((line) =>
-      lineProblem(`the record line "${line.slice(0, LINE_NAME_LENGTH)}"`, line, TRIAGE_LIMITS.line),
-    ),
-  ].filter(Boolean);
+  const problems = [...countProblems(input), ...triageLineProblems("the record line", lines)];
   if (problems.length > 0) {
     return { ok: false, problems };
   }
