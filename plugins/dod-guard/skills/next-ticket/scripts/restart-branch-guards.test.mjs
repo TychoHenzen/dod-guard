@@ -1,3 +1,4 @@
+// biome-ignore-all lint/correctness/noNodejsModules: node:test is the harness and the CLI runs as a Node.js process
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
@@ -14,6 +15,8 @@ const NO_ISSUE = /--issue=<n> is required/u;
 const BAD_ISSUE = /--issue must be an issue number/u;
 const UNKNOWN_OPTION = /unknown option --force/u;
 const BARE_WORD = /--name=value flags/u;
+const BARE_ATTRIBUTION = /--attribution=<line> needs a value/u;
+const WRONG_BRANCH = /is not the issue branch codex\/645-<slug>/u;
 
 test("a restore that leaves a difference from master stops with restart-not-clean and commits nothing", async () => {
   await withDatedRepo((root) => {
@@ -24,6 +27,26 @@ test("a restore that leaves a difference from master stops with restart-not-clea
     assert.equal(result.status, 1, result.stderr);
     assert.equal(JSON.parse(result.stdout).outcome, "restart-not-clean");
     assert.equal(git(root, ["rev-parse", "HEAD"]), oldTip);
+    // Master's docs/SHOP_ORDERING.md and docs/DEPENDENCY_GATE.md must not stay staged over the old tip.
+    assert.equal(git(root, ["status", "--porcelain"]), "");
+  });
+});
+
+test("a checked-out branch other than the issue's own is refused before anything is restored", async () => {
+  await withDatedRepo((root) => {
+    const { master } = makeScenario(root);
+    git(root, ["checkout", "-q", "master"]);
+    const onMaster = runRestart(root);
+    assert.equal(onMaster.status, 2);
+    assert.match(onMaster.stderr, WRONG_BRANCH);
+    assert.equal(git(root, ["rev-parse", "HEAD"]), master);
+    // Issue 6450's branch also starts with codex/645, so only the full codex/645- prefix tells the two apart.
+    git(root, ["checkout", "-q", "-b", "codex/6450-other-work"]);
+    const onOtherIssue = runRestart(root);
+    assert.equal(onOtherIssue.status, 2);
+    assert.match(onOtherIssue.stderr, WRONG_BRANCH);
+    assert.equal(git(root, ["rev-parse", "HEAD"]), master);
+    assert.equal(git(root, ["status", "--porcelain"]), "");
   });
 });
 
@@ -85,5 +108,15 @@ test("missing, malformed or unknown options are usage errors", async () => {
     assert.match(runRestart(root, ["--issue=abc"]).stderr, BAD_ISSUE);
     assert.match(runRestart(root, ["--force"]).stderr, UNKNOWN_OPTION);
     assert.match(runCli(["restart"]).stderr, BARE_WORD);
+  });
+});
+
+test("a bare --attribution flag is a usage error, not a message line that reads true", async () => {
+  await withDatedRepo((root) => {
+    const { oldTip } = makeScenario(root);
+    const result = runRestart(root, ["--attribution"]);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, BARE_ATTRIBUTION);
+    assert.equal(git(root, ["rev-parse", "HEAD"]), oldTip);
   });
 });

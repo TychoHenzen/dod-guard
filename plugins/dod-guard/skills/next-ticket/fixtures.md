@@ -29,7 +29,8 @@ skill passes the local tip, its date and ahead count, plus the unpushed count
 | Diverged branch | The local branch holds unpushed commits and lacks commits that origin has. | exit 2, `have diverged` | Report the failure. Do not guess a tip. |
 | Replacement by a stranger | The newer plan comes from a login with association NONE. | `resumable` | Continue. Only the author or an OWNER, MEMBER, or COLLABORATOR counts. |
 | Restart rerun | The superseded case, after the restart commit is pushed. | `resumable` | Continue. The restart commit postdates every plan, so the next resume does not restart again. |
-| Dirty restart | The restore leaves a difference from the default branch. | not applicable | `restart-branch.mjs` exits 1 with `restart-not-clean`. Stop and report. Commit nothing. |
+| Dirty restart | The restore leaves a difference from the default branch. | not applicable | `restart-branch.mjs` exits 1 with `restart-not-clean` after it restores the superseded tip's files, so `git status --porcelain` is empty. Stop and report. Commit nothing. |
+| Restart on another branch | The checked-out branch is the default branch or another issue's `codex/` branch. | not applicable | `restart-branch.mjs` exits 2 before it restores anything. Report it. Commit nothing. |
 | Usage error | `--ahead=-1`, or a comments file that is not a JSON array. | exit 2 with the usage line | Report the failure. Do not guess a state. |
 
 ## Plan drift

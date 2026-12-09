@@ -8,11 +8,13 @@
 // A one-parent restart commit with the same tree leaves the merge base where the branch first began.
 //
 // Usage: node restart-branch.mjs --root=<dir> --issue=<n> --default=<branch> [--attribution=<line>]
-// --root is the repository checkout, with the issue branch checked out and a clean tree. --attribution is a trailer
-// line for the commit message. The command does not fetch and does not push.
+// --root is the repository checkout, with the issue branch codex/<issue>-<slug> checked out and a clean tree; any
+// other branch is refused. --attribution is a trailer line for the commit message. The command does not fetch and
+// does not push.
 // stdout is one JSON line. {outcome: "restarted", branch, previousTip, base, commit} on success, and
 // {outcome: "restart-not-clean", remainder} when the restored tree differs from origin/<default>, in which case
-// nothing is committed. Exit status: 0 restarted, 1 restart-not-clean, 2 usage error or failed git call.
+// nothing is committed and the old tip's files are restored again, so the branch is left clean as it was given.
+// Exit status: 0 restarted, 1 restart-not-clean, 2 usage error, wrong branch or failed git call.
 // biome-ignore lint/correctness/noNodejsModules: This CLI drives the local Git CLI from Node.js.
 import { spawnSync } from "node:child_process";
 // biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
@@ -23,8 +25,8 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 
-const REQUIRED = Object.freeze({ root: "dir", issue: "n", default: "branch" });
-const OPTIONAL = Object.freeze(["attribution"]);
+const FLAGS = Object.freeze({ root: "dir", issue: "n", default: "branch", attribution: "line" });
+const REQUIRED = Object.freeze(["root", "issue", "default"]);
 const ISSUE_NUMBER = /^[1-9]\d*$/u;
 const EXIT_CODES = Object.freeze({ restarted: 0, "restart-not-clean": 1 });
 
@@ -46,12 +48,16 @@ function optionsOf(argv) {
   if (options === null) {
     throw new RestartError("options must be --name=value flags");
   }
-  const unknown = Object.keys(options).find((name) => !(Object.hasOwn(REQUIRED, name) || OPTIONAL.includes(name)));
+  const unknown = Object.keys(options).find((name) => !Object.hasOwn(FLAGS, name));
   if (unknown) {
     throw new RestartError(`unknown option --${unknown}`);
   }
-  for (const [name, placeholder] of Object.entries(REQUIRED)) {
-    if (!options[name] || options[name] === "true") {
+  for (const [name, placeholder] of Object.entries(FLAGS)) {
+    // No flag here is a switch, and parseArgs reads a bare flag as "true", so a bare flag has lost its value.
+    if (options[name] === "true") {
+      throw new RestartError(`--${name}=<${placeholder}> needs a value`);
+    }
+    if (REQUIRED.includes(name) && !options[name]) {
       throw new RestartError(`--${name}=<${placeholder}> is required`);
     }
   }
@@ -61,9 +67,11 @@ function optionsOf(argv) {
   return options;
 }
 
+const restoreFrom = (root, source) => git(root, ["restore", `--source=${source}`, "--staged", "--worktree", "--", "."]);
+
 // The restore leaves the index and the working tree equal to the default branch, or the restart stops.
 function restoredDifference(root, { upstream, base }) {
-  git(root, ["restore", `--source=${upstream}`, "--staged", "--worktree", "--", "."]);
+  restoreFrom(root, upstream);
   const treeDiffers = git(root, ["diff", "--quiet", upstream], [0, 1]).status !== 0;
   const indexDiffers = read(root, ["write-tree"]) !== read(root, ["rev-parse", `${upstream}^{tree}`]);
   if (treeDiffers || indexDiffers) {
@@ -78,12 +86,18 @@ function restart({ root, issue, default: base, attribution }) {
   if (branch === "") {
     throw new RestartError("HEAD is detached; check out the issue branch first");
   }
+  const prefix = `codex/${issue}-`;
+  if (!branch.startsWith(prefix) || branch.length === prefix.length) {
+    throw new RestartError(`the checked-out branch ${branch} is not the issue branch ${prefix}<slug>`);
+  }
   if (read(root, ["status", "--porcelain"]) !== "") {
     throw new RestartError("the working tree is not clean; restart only a clean branch");
   }
   const previousTip = read(root, ["rev-parse", "--verify", "HEAD"]);
   const difference = restoredDifference(root, { upstream, base });
   if (difference !== null) {
+    // The tree was clean before the restore, so restoring the old tip over the same paths loses nothing.
+    restoreFrom(root, previousTip);
     return { outcome: "restart-not-clean", remainder: [difference] };
   }
   const title = `chore: restart #${issue} from ${base} after a superseded design`;
