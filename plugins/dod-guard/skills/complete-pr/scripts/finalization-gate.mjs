@@ -2,9 +2,10 @@ import { evaluateConvergence } from "../../next-ticket/scripts/structured-workfl
 
 const hasText = (value) => typeof value === "string" && value.trim().length > 0;
 
-// Finalization runs after the merge, so it is always post-push convergence:
-// the lens-row rules come from evaluateConvergence on the observed matrix at
-// the exact pushed head. A planned matrix from the issue body is not
+// Finalization runs after the push and before the pull request is readied or
+// merged, so it can stop a merge and is always post-push convergence: the
+// lens-row rules come from evaluateConvergence on the observed matrix at the
+// exact pushed head. A planned matrix from the issue body is not
 // acceptance evidence here, and a missing head stops instead of falling back
 // to the pre-push checks.
 export function evaluateStructuredFinalization(handoff) {
