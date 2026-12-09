@@ -394,7 +394,10 @@ After review, explicitly accept and complete the current pull request:
 accepted head first and marks a draft ready only when needed. It then enables
 guarded REST merge, updates a stale base only from the accepted head, waits for
 required checks, confirms the merge and linked issue state, and deletes the
-unchanged remote head branch. A merge conflict on the PBI head is triaged as
+unchanged remote head branch. On a structured pull request it first corrects the
+description to the accepted head, checking each criterion the handoff passes
+there, and stops before the merge if it cannot write that description and read
+it back. A merge conflict on the PBI head is triaged as
 `standards/conflict-triage.md` says: a verified merge commit is pushed and the
 command ends with `conflict-triaged`, so the new head goes back through
 `/submit-draft-pr` and `/review-pr`. Unresolvable conflicts, failed checks,

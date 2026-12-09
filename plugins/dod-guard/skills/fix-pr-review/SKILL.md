@@ -124,7 +124,7 @@ Apply this section only when a fix was pushed and the parent is structured, or w
    - Exit 2 (a body or handoff that cannot be read or parsed): report the printed error and claim no verified handoff.
    - A checkpoint section missing from the rebuilt comment, or a wait that stops non-terminal under "Wait for required checks": stop, report it, and leave the comment as last read back.
 
-   Do not resubmit the draft pull request.
+   Do not resubmit the draft pull request: `dod-guard:complete-pr` corrects its description before it merges.
 
 ## Route a partial or out-of-slice finding
 
