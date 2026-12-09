@@ -55,6 +55,8 @@ test("GitHubClient forwards every method to its resource with the injected runne
       () => client.getCiWorkflowRuns("head-1"),
       "repos/owner/repo/actions/workflows/ci.yml/runs?head_sha=head-1&per_page=100",
     ],
+    // biome-ignore lint/security/noSecrets: Client method name, not a credential.
+    ["hasCiCheckRuns", () => client.hasCiCheckRuns("head-1"), "repos/owner/repo/commits/head-1/check-runs"],
     [
       "dispatchCiWorkflow",
       () => client.dispatchCiWorkflow("codex/24-x"),
@@ -93,6 +95,8 @@ test("GitHubClient forwards every method to its resource with the injected runne
     "getRepository",
     "getRequiredChecks",
     "getUnresolvedReviewThreads",
+    // biome-ignore lint/security/noSecrets: Client method name, not a credential.
+    "hasCiCheckRuns",
     "markReady",
     "mergePullRequest",
     "updateBranch",

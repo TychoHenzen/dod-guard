@@ -71,3 +71,5 @@ export function readRequiredChecks(repository, pullRequest, commandRunner) {
 export function readMergedRequiredChecks(repository, pullRequest, commandRunner) {
   return readRequiredChecks(repository, pullRequest, commandRunner).filter((check) => check.state !== "MISSING");
 }
+
+export { readExactHeadCheckRuns };

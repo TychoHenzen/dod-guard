@@ -87,10 +87,25 @@ function sameVerdict(runs, headSha) {
   return rest.every((result) => result.bucket === first.bucket && result.state === first.state);
 }
 
+function isSkipped(run) {
+  return normalizeState(run.status) === "COMPLETED" && normalizeState(run.conclusion) === "SKIPPED";
+}
+
+// A skipped run has no result, so it decides a check only when every run of that check was skipped.
+// A dispatched ci.yml run skips a pull_request-only job and must not hide how that job ended.
+function runsWithResults(runs) {
+  const reporting = runs.filter((run) => !isSkipped(run));
+  if (reporting.length === 0) {
+    return runs;
+  }
+  return reporting;
+}
+
 // A check can run more than once on one head, for example from a pull_request event and a
-// workflow_dispatch event. The newest run decides, so an older pass never hides a newer failure
-// or a run that is still in progress. Runs that cannot be ordered count only when they agree.
-function settleRepeatedRuns(name, runs, headSha) {
+// workflow_dispatch event. The newest run that was not skipped decides, so an older pass never hides
+// a newer failure or a run that is still in progress. Runs that cannot be ordered count only when they agree.
+function settleRepeatedRuns(name, exactRuns, headSha) {
+  const runs = runsWithResults(exactRuns);
   if (runs.length < 2) {
     return { runs };
   }
