@@ -1,9 +1,9 @@
 // Writes the ## Convergence block of a pull request description for the head being merged, in the
 // form "Create or update the draft" in skills/submit-draft-pr/SKILL.md gives it. Pure.
-import { markedLines } from "../../../../lib/acceptance-criteria.mjs";
-import { sectionBounds } from "./description-sections.mjs";
+import { markedLines, sectionBounds } from "../../../../lib/acceptance-criteria.mjs";
 
-const HEADING = "## Convergence";
+const TITLE = "Convergence";
+const HEADING = `## ${TITLE}`;
 const HEAD_CLAIM = /\(head ([0-9a-f]{7,40})\)/gi;
 const HEAD_SUFFIX = /\s*\(head [^()]*\)\s*$/;
 const BLOCK_ITEM = /^- (?:Handoff|Preflight checkpoint|Checks at|Remainder)\b/;
@@ -20,7 +20,7 @@ function namesHead(line, headSha) {
 // The older heads the block names: the commits the description's checks ran on.
 function staleHeads(body, headSha) {
   const marked = markedLines(body);
-  const bounds = sectionBounds(marked, HEADING);
+  const bounds = sectionBounds(marked, TITLE);
   if (bounds === null) {
     return [];
   }
@@ -77,7 +77,7 @@ function blockItems(old, { headSha, issueNumber, checks }) {
 // facts: { headSha, issueNumber, checks }. Text around the block, such as a closing keyword, stays.
 function bindConvergence(body, facts) {
   const marked = markedLines(body);
-  const bounds = sectionBounds(marked, HEADING);
+  const bounds = sectionBounds(marked, TITLE);
   if (bounds === null) {
     return `${body.trimEnd()}\n\n${HEADING}\n${blockItems([], facts).join("\n")}\n`;
   }

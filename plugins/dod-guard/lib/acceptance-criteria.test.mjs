@@ -1,6 +1,11 @@
+// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import test from "node:test";
-import { acceptanceCriteria, markdownSection } from "./acceptance-criteria.mjs";
+import { acceptanceCriteria, markdownSection, markedLines, sectionBounds } from "./acceptance-criteria.mjs";
+
+// The one trailing character that String.trimEnd strips and a space-or-tab rule does not.
+const NBSP_CODE_POINT = 0xa0;
+const NBSP = String.fromCodePoint(NBSP_CODE_POINT);
 
 test("markdownSection returns one heading's text and matches the heading literally", () => {
   const body = [
@@ -24,6 +29,30 @@ test("markdownSection returns one heading's text and matches the heading literal
   assert.equal(markdownSection(body, "Missing"), "");
   assert.equal(markdownSection("## Last\r\n\r\nTail.\r\n", "Last"), "\nTail.\n");
   assert.equal(markdownSection("Preamble\n## Last", "Last"), "");
+});
+
+test("sectionBounds returns the heading line and the line after the section", () => {
+  const body = ["intro", "## One", "a", "```", "## fenced", "```", "b", "## Two", "c"].join("\n");
+
+  assert.deepEqual(sectionBounds(markedLines(body), "One"), { start: 1, end: 7 });
+  assert.deepEqual(sectionBounds(markedLines(body), "Two"), { start: 7, end: 9 });
+  assert.equal(sectionBounds(markedLines(body), "fenced"), null);
+  assert.equal(sectionBounds(markedLines(body), "Missing"), null);
+});
+
+test("sectionBounds and markdownSection take the same headings", () => {
+  const cases = [
+    ["trailing spaces and tabs", "## Notes \t\ntext\n## Next\n"],
+    ["a trailing non-breaking space", `## Notes${NBSP}\ntext\n## Next\n`],
+    ["a trailing carriage return", "## Notes\r\ntext\r\n## Next\r\n"],
+    ["a leading space", " ## Notes\ntext\n## Next\n"],
+  ];
+  for (const [name, body] of cases) {
+    const found = sectionBounds(markedLines(body), "Notes") !== null;
+    assert.equal(found, markdownSection(body, "Notes") !== "", name);
+  }
+  assert.notEqual(sectionBounds(markedLines("## Notes \t\ntext\n"), "Notes"), null);
+  assert.equal(sectionBounds(markedLines(`## Notes${NBSP}\ntext\n`), "Notes"), null);
 });
 
 const CRITERIA_BODY = [

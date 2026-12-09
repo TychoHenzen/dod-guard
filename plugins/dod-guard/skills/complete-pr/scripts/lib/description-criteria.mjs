@@ -1,11 +1,11 @@
 // Sets the ## Acceptance criteria boxes of a pull request description from the handoff matrix, and
 // adds each criterion of the issue's checklist that the description lacks, in the issue's words.
 // An item that stands for no issue criterion keeps its box. Pure.
-import { acceptanceCriteria, markedLines } from "../../../../lib/acceptance-criteria.mjs";
+import { acceptanceCriteria, markedLines, sectionBounds } from "../../../../lib/acceptance-criteria.mjs";
 import { criterionLabel } from "../../../../lib/record-id-remainders.mjs";
-import { sectionBounds } from "./description-sections.mjs";
 
-const CRITERIA_HEADING = "## Acceptance criteria";
+const CRITERIA_TITLE = "Acceptance criteria";
+const CRITERIA_HEADING = `## ${CRITERIA_TITLE}`;
 const CHECKBOX = /^(\s*- \[)[ xX](\].*)$/;
 const WRAPPED = /^[ \t]+\S/;
 
@@ -59,7 +59,7 @@ function newItems(criteria, facts) {
 // facts: { criteria, rows, headSha }. The description's items and its checkbox lines are in one order.
 function markCriteria(body, facts) {
   const marked = markedLines(body);
-  const bounds = sectionBounds(marked, CRITERIA_HEADING);
+  const bounds = sectionBounds(marked, CRITERIA_TITLE);
   if (bounds === null) {
     return `${body.trimEnd()}\n\n${CRITERIA_HEADING}\n${newItems(facts.criteria, facts).join("\n")}\n`;
   }

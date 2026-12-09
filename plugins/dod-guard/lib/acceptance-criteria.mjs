@@ -1,6 +1,7 @@
 // Reads the `## Acceptance criteria` checklist of an issue body. complete-pr
 // closure and review-pr slots both read criteria, so one parser owns the rule.
-// issue-body-records, record-readers, and closure-records share its line and fence readers.
+// issue-body-records, record-readers, and closure-records share its line and fence readers, and the
+// description writers of complete-pr share its section bounds.
 // Every function is pure.
 
 function lines(text) {
@@ -36,27 +37,43 @@ function markedLines(text) {
     });
 }
 
+const TRAILING_BLANKS = /[ \t]+$/;
+
 function isHeading(line, title) {
-  return !line.fenced && line.text.replace(/[ \t]+$/, "") === title;
+  return !line.fenced && line.text.replace(TRAILING_BLANKS, "") === title;
+}
+
+// Returns { start, end }, the index of the `## <heading>` line and of the line after the section's
+// last one (the next level-two heading outside a fence, else the end), or null when no unfenced line
+// is that heading. Only a trailing space or tab is ignored, so a heading ending in a non-breaking
+// space is not one. marked comes from markedLines. markdownSection, which gives the text, and the
+// complete-pr description writers, which edit lines in place, both go through here, so they cannot
+// disagree on where a section is.
+function sectionBounds(marked, heading) {
+  const start = marked.findIndex((line) => isHeading(line, `## ${heading}`));
+  if (start < 0) {
+    return null;
+  }
+  const next = marked.findIndex((line, at) => at > start && !line.fenced && line.text.startsWith("## "));
+  if (next < 0) {
+    return { start, end: marked.length };
+  }
+  return { start, end: next };
 }
 
 // Returns the text under one level-two heading, up to the next level-two
 // heading. Headings inside fenced code blocks are examples, not structure.
 function markdownSection(body, heading) {
   const marked = markedLines(body);
-  const start = marked.findIndex((line) => isHeading(line, `## ${heading}`));
-  if (start < 0) {
+  const bounds = sectionBounds(marked, heading);
+  if (bounds === null) {
     return "";
   }
-  const rest = marked.slice(start + 1);
-  const end = rest.findIndex((line) => !line.fenced && line.text.startsWith("## "));
-  if (end < 0) {
-    return rest.map((line) => line.text).join("\n");
+  const rest = marked.slice(bounds.start + 1, bounds.end).map((line) => line.text);
+  if (bounds.end === marked.length) {
+    return rest.join("\n");
   }
-  return rest
-    .slice(0, end)
-    .map((line) => `${line.text}\n`)
-    .join("");
+  return rest.map((text) => `${text}\n`).join("");
 }
 
 // A checkbox item at any indent, checked ([x] or [X]) or not ([ ]).
@@ -87,4 +104,4 @@ function acceptanceCriteria(body) {
   return items.map(({ first, rest, checked }) => ({ text: [first, ...rest].join("\n"), checked }));
 }
 
-export { acceptanceCriteria, lines, markdownSection, markedLines };
+export { acceptanceCriteria, lines, markdownSection, markedLines, sectionBounds };
