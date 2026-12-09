@@ -15,7 +15,7 @@ function restartWithOneParent(root) {
   git(root, ["commit", "-q", "-m", "chore: restart #645 from master after a superseded design"]);
 }
 
-test("a one-parent restart keeps the old merge base and conflicts once new work edits a file master added", async () => {
+test("a one-parent restart keeps the old merge base and conflicts on a file master added", async () => {
   await withDatedRepo((root) => {
     makeScenario(root);
     restartWithOneParent(root);
@@ -38,7 +38,7 @@ test("E1: a restarted branch contains master and its files equal master's", asyn
   });
 });
 
-test("E2: new work after a restart merges into master with no conflict and the pull request lists only that file", async () => {
+test("E2: new work after a restart merges into master with no conflict and lists only that file", async () => {
   await withDatedRepo((root) => {
     makeScenario(root);
     assert.equal(runRestart(root).status, 0);
