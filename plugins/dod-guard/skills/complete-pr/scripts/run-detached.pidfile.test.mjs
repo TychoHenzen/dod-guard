@@ -13,11 +13,15 @@ import { setImmediate as tick } from "node:timers/promises";
 import { launch, launchAsync, SLEEP_SCRIPT, tempStateDir } from "./run-detached.test-support.mjs";
 
 const RUNS = 30;
-// How long the supervisor gets to write exit-code once the launcher has exited.
-const GUARD_MS = 10_000;
+// How long the supervisor gets to write exit-code once the launcher has exited. On 16 logical CPUs at
+// 100% load, that took up to 27.9 s, nearly all of it the startup of the supervisor's Node process and of
+// its child's. The supervisor's own log open, temp write and rename took under 0.5 s. So the window is
+// about twice the worst measured.
+const GUARD_MS = 60_000;
 // A cap for a launcher that hangs, counted from the call.
 const LAUNCH_GUARD_MS = 60_000;
 const MISSING = "unreadable ENOENT";
+const NO_EXIT_CODE = "no exit-code";
 // After start returns: the launcher's claim line, then the supervisor's line.
 const CLAIM_AND_SUPERVISOR = /^\d+\n\d+\n$/;
 // While start runs: at least the launcher's whole claim line.
@@ -109,9 +113,15 @@ async function badPidReads(stateDir, shape, launcherExit) {
     await tick();
   }
   if (!fs.existsSync(exitFile)) {
-    bad.push(`no exit-code: ${describeStall(stateDir)}`);
+    bad.push(`${NO_EXIT_CODE}: ${describeStall(stateDir)}`);
   }
   return bad;
+}
+
+// A run that never wrote exit-code already fails the test. Stopping there keeps a broken supervisor from
+// holding the tier for RUNS full windows, which is 30 minutes at GUARD_MS.
+function stalled(reads) {
+  return reads.at(-1)?.startsWith(NO_EXIT_CODE) === true;
 }
 
 test("never exposes an empty or partial pid file while the supervisor boots", async () => {
@@ -121,7 +131,11 @@ test("never exposes an empty or partial pid file while the supervisor boots", as
     const started = launch(["start", stateDir, "--", "node", "-e", "0"]);
     assert.equal(started.status, 0, started.stdout);
     // biome-ignore lint/performance/noAwaitInLoops: Each run must finish before the next one starts.
-    bad.push(...(await badPidReads(stateDir, CLAIM_AND_SUPERVISOR, Promise.resolve())));
+    const reads = await badPidReads(stateDir, CLAIM_AND_SUPERVISOR, Promise.resolve());
+    bad.push(...reads);
+    if (stalled(reads)) {
+      break;
+    }
   }
   assert.equal(bad.length, 0, `${bad.length} bad pid reads, first: ${JSON.stringify(bad[0])}`);
 });
@@ -132,8 +146,12 @@ test("never exposes a pid file without a whole claim line while start runs", asy
     const stateDir = tempStateDir();
     const exited = launchAsync(["start", stateDir, "--", "node", "-e", "0"]);
     // biome-ignore lint/performance/noAwaitInLoops: Each start must finish before the next one runs.
-    bad.push(...(await badPidReads(stateDir, WHOLE_CLAIM, exited)));
+    const reads = await badPidReads(stateDir, WHOLE_CLAIM, exited);
+    bad.push(...reads);
     assert.equal(await exited, 0);
+    if (stalled(reads)) {
+      break;
+    }
   }
   assert.equal(bad.length, 0, `${bad.length} bad pid reads, first: ${JSON.stringify(bad[0])}`);
 });
