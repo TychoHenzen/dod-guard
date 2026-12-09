@@ -4,6 +4,7 @@
 // function is pure; fetching the handoff comment belongs to the callers.
 import { lines, markdownSection } from "./acceptance-criteria.mjs";
 import { handoffSection } from "./handoff-section.mjs";
+import { isPlainObject } from "./handoff-values.mjs";
 import { jsonBlock } from "./record-readers.mjs";
 
 const CHECKPOINT_HEADING = "## Preflight checkpoint";
@@ -38,17 +39,10 @@ function readPreflightCheckpoint(text) {
 // else { section } with the section's text as lib/handoff-section.mjs cuts it. handoff-build copies it.
 function checkpointSection(text) {
   const read = readPreflightCheckpoint(text);
-  if (read.absent) {
-    return { absent: true };
-  }
-  if (read.error) {
-    return { error: read.error };
+  if (read.rows === undefined) {
+    return read;
   }
   return { section: handoffSection(text, CHECKPOINT_HEADING).section };
-}
-
-function isPlainObject(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function hasContextName(row) {
