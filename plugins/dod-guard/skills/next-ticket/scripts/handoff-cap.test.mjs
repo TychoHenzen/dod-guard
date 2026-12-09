@@ -63,8 +63,8 @@ test("the largest handoff comment the limits allow fits the handoff cap", () => 
   });
   const checkpoint = largestCheckpoint();
   assert.equal(checkpoint.length, HANDOFF_LIMITS.checkpoint);
-  // handoff-comment.mjs appends the carried checkpoint after a blank line, and
-  // complete-pr appends the triage record the same way.
+  // handoff-carried-sections.mjs appends each carried section after a blank line,
+  // and complete-pr appends the triage record the same way.
   const largest = `${builder}\n${checkpoint}\n${largestTriage().text}`;
   assert.ok(
     largest.length <= CAPS.handoff,

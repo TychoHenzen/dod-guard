@@ -1,6 +1,6 @@
 // Renders the handoff comment once build() in handoff-comment.mjs has checked the records. It is split
 // from that file to keep each one under the quality scan's file length limit. A previous handoff's
-// ## Preflight checkpoint section is copied through, so a rebuild never drops it. Copied rows can still
+// carried sections end the text, so a rebuild never drops them. Copied checkpoint rows can still
 // name an old head, so the remainder line then calls the checkpoint stale: "none" there would claim the
 // new head is proven. For the same reason it ends with each check the issue body lists as pending
 // exact-head CI.
@@ -37,13 +37,6 @@ function sizeProblems(lines, tasks, rows) {
   return [...taskSizes, ...rowSizes].filter(Boolean);
 }
 
-function carriedText(carried) {
-  if (carried.section) {
-    return `\n${carried.section}`;
-  }
-  return "";
-}
-
 function checkpointNotes(previousHandoff, headSha) {
   const { rows = [] } = readPreflightCheckpoint(previousHandoff);
   const stale = staleCheckpointRows(rows, headSha);
@@ -63,7 +56,7 @@ function render({ input, evidence, headSha, carried, previousHandoff, pendingCi 
     return { errors: sizes };
   }
   const notes = [...checkpointNotes(previousHandoff, headSha), ...pendingCi];
-  const text = `${commentText({ lines, rows, headSha, notes })}${carriedText(carried)}`;
+  const text = `${commentText({ lines, rows, headSha, notes })}${carried.text}`;
   const cap = capProblem("handoff", text, "the handoff comment");
   if (cap !== null) {
     return { errors: [cap] };
