@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { lineIndex } from "../../../../../skills/quality-refactor/scripts/lib/offsets.mjs";
-import {
-  findNestedTypes,
-  findTypes,
-} from "../../../../../skills/quality-refactor/scripts/lib/parse-types.mjs";
 
-const nestedNames = (code, lang = "cs") =>
-  findNestedTypes(code, lang, lineIndex(code)).map((type) => type.name);
+const LIB = "../../../../../skills/quality-refactor/scripts/lib";
+const { lineIndex } = await import(`${LIB}/offsets.mjs`);
+const { findNestedTypes } = await import(`${LIB}/parse-nested-types.mjs`);
+const { findTypes } = await import(`${LIB}/parse-types.mjs`);
 
-test("findNestedTypes: a type declared in another type is found", () => {
+const nested = (code, lang = "cs") =>
+  findNestedTypes(code, lang, lineIndex(code));
+
+test("a type declared in another type is found with its line", () => {
   const code = [
     "namespace Demo;",
     "public class Rig",
@@ -22,19 +22,26 @@ test("findNestedTypes: a type declared in another type is found", () => {
     "    internal static partial class Helpers { }",
     "}",
   ].join("\n");
-  assert.deepEqual(nestedNames(code), ["Spawner", "Pose", "Helpers"]);
+  assert.deepEqual(
+    nested(code).map((type) => [type.name, type.line]),
+    [
+      ["Spawner", 4],
+      ["Pose", 6],
+      ["Helpers", 9],
+    ],
+  );
 });
 
-test("findNestedTypes: a top-level type is left to findTypes", () => {
+test("a top-level type is left to findTypes", () => {
   const code = "public class Rig { }\npublic enum Mode { A }";
-  assert.deepEqual(nestedNames(code), []);
+  assert.deepEqual(nested(code), []);
   assert.deepEqual(
     findTypes(code, "cs", lineIndex(code)).map((type) => type.name),
     ["Rig", "Mode"],
   );
 });
 
-test("findNestedTypes: a constraint or a loop variable is not a type", () => {
+test("a constraint or a loop variable is not a type", () => {
   const code = [
     "public class Rig",
     "{",
@@ -45,11 +52,11 @@ test("findNestedTypes: a constraint or a loop variable is not a type", () => {
     "    }",
     "}",
   ].join("\n");
-  assert.deepEqual(nestedNames(code), []);
+  assert.deepEqual(nested(code), []);
 });
 
-test("findNestedTypes: other languages have none", () => {
+test("other languages have no nested types", () => {
   const code = "class Rig {\n  class Inner {}\n}";
-  assert.deepEqual(nestedNames(code, "java"), []);
-  assert.deepEqual(nestedNames(code, "ts"), []);
+  assert.deepEqual(nested(code, "java"), []);
+  assert.deepEqual(nested(code, "ts"), []);
 });
