@@ -1,9 +1,10 @@
 // The merge loop around a structured pull request for the description tests: the recorder the helper
 // builds from --handoff-file, a gh runner that holds the description, and a client that merges.
 // biome-ignore-all lint/correctness/noNodejsModules: temp files are part of the test harness
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { after } from "node:test";
 import { completePullRequest } from "../complete-pr.mjs";
 import { FixtureClient, immediateOptions, pull } from "../complete-pr.test-support.mjs";
 import { createCompletionRecorder } from "../completion-recorder.mjs";
@@ -11,6 +12,14 @@ import { ISSUE_BODY, ISSUE_NUMBER, MERGED_HEAD, matrixRows } from "./described-p
 
 const PATCH_BODY = "body=";
 const ISSUE_PATH = /issues\/(\d+)$/;
+// One folder per test file holds every handoff file it writes. The test run fails on any temp
+// folder left behind, so the folder is removed once the file's tests finish.
+const handoffDirectory = mkdtempSync(join(tmpdir(), "described-merge-"));
+let handoffCount = 0;
+
+after(() => {
+  rmSync(handoffDirectory, { force: true, recursive: true });
+});
 
 // A gh runner for the pull request and its issue. state.body is the stored description, and write
 // replaces the update, so a test can refuse it or change what is stored.
@@ -38,7 +47,8 @@ export function describedRunner({ body, issues = { [ISSUE_NUMBER]: ISSUE_BODY },
 
 // The structured recorder, with the completion record it would post after the merge stubbed out.
 export function structuredCompletion({ head = MERGED_HEAD, rows = matrixRows(), children = [], runner }) {
-  const path = join(mkdtempSync(join(tmpdir(), "described-merge-")), "handoff.md");
+  handoffCount += 1;
+  const path = join(handoffDirectory, `handoff-${handoffCount}.md`);
   const matrix = JSON.stringify({ headSha: head, rows });
   writeFileSync(path, `## Implementation handoff\n\n## Acceptance matrix\n\n\`\`\`json\n${matrix}\n\`\`\`\n`, "utf8");
   const request = { children, handoffFile: path, ordinary: false, repository: "owner/repo" };
