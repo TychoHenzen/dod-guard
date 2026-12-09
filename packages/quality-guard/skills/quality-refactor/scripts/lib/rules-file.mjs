@@ -1,9 +1,9 @@
 import { lineIndex } from "./offsets.mjs";
 import { stampSymbols } from "./finding-symbol.mjs";
-import { findTypes } from "./parse-types.mjs";
+import { findNestedTypes, findTypes } from "./parse-types.mjs";
 import { findFunctions } from "./parse.mjs";
 import { checkComments } from "./rules-comments.mjs";
-import { classSpans } from "./rules-file-spans.mjs";
+import { classSpans, ownerSpans } from "./rules-file-spans.mjs";
 import { checkFunction } from "./rules-file-state.mjs";
 import { checkTypes } from "./rules-file-checks.mjs";
 import { checkTuples } from "./rules-file-tuples.mjs";
@@ -25,6 +25,8 @@ export function scanFile(file, config, widthFor) {
   const functions = findFunctions(stripped, file.lang, file.source);
   const types = findTypes(code, file.lang, starts);
   const spans = file.lang === "py" ? [] : classSpans(code, types, file.lang);
+  const nested = findNestedTypes(code, file.lang, starts);
+  const owners = ownerSpans(code, spans, nested, file.lang);
   const testRegions = file.lang === "rs" ? findRustTestRegions(code) : [];
   const out = [];
   checkLines({ file, config, out, widthFor });
@@ -32,7 +34,7 @@ export function scanFile(file, config, widthFor) {
   checkPartialTypes({ file, config, code, types, out });
   checkTuples({ file, config, code, starts, out });
   checkComments({ file, config, comments, codeLines: code.split("\n"), out });
-  const context = { file, starts, spans, code, interpolations, functions };
+  const context = { file, starts, owners, code, interpolations, functions };
   for (const fn of functions) {
     if (inTestRegion(testRegions, fn.headerStart)) continue;
     checkFunction({ file, config, fn, context, out });

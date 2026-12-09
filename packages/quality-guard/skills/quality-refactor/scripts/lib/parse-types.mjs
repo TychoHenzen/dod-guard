@@ -59,14 +59,16 @@ function typeName(lang, isPy, match) {
 function typeKind(lang, isPy, match) {
   return isPy ? "class" : lang === "go" ? match[2] : match[1];
 }
-function collectTypes({ code, lang, starts, pattern }) {
+const topLevel = (depth) => depth === 0;
+
+function collectTypes({ code, lang, starts, pattern, keep = topLevel }) {
   const isPy = lang === "py";
   const depthAt = depthTracker(code);
   const found = [];
   pattern.lastIndex = 0;
   let match = pattern.exec(code);
   while (match !== null) {
-    if (isPy || depthAt(match.index) === 0) {
+    if (isPy || keep(depthAt(match.index), match.index)) {
       found.push({
         name: typeName(lang, isPy, match),
         kind: typeKind(lang, isPy, match),
@@ -82,6 +84,35 @@ function collectTypes({ code, lang, starts, pattern }) {
 export function findTypes(code, lang, starts) {
   const pattern = TYPE_KEYWORDS[lang];
   return pattern ? collectTypes({ code, lang, starts, pattern }) : [];
+}
+
+const CS_TYPE_MODIFIERS = new RegExp(
+  String.raw`^(?:\s|\[[^\]]*\]|\b(?:public|private|protected|internal|static|` +
+    String.raw`sealed|abstract|partial|readonly|ref|unsafe|new|file)\b)*$`,
+);
+
+// `class` after `where T :` and `record` as a loop variable are not types:
+// a declaration has only modifiers and attributes between the previous
+// member boundary and its keyword.
+function startsCsDeclaration(code, offset) {
+  const boundary = Math.max(
+    code.lastIndexOf(";", offset),
+    code.lastIndexOf("{", offset),
+    code.lastIndexOf("}", offset),
+  );
+  return CS_TYPE_MODIFIERS.test(code.slice(boundary + 1, offset));
+}
+
+/**
+ * C# types declared inside another type, which findTypes leaves out because
+ * the type-level rules measure top-level types. Their methods still need
+ * their own type to be judged against.
+ */
+export function findNestedTypes(code, lang, starts) {
+  if (lang !== "cs") return [];
+  const keep = (depth, offset) =>
+    depth > 0 && startsCsDeclaration(code, offset);
+  return collectTypes({ code, lang, starts, pattern: TYPE_KEYWORDS.cs, keep });
 }
 
 export function findRustImpls(code) {

@@ -4,6 +4,7 @@ import { findRustImpls } from "./parse-types.mjs";
 import { fieldsFor } from "./rules-file-members.mjs";
 import {
   derivesFromClass,
+  hasBaseList,
   splitTypeHeader,
 } from "./rules-file/type-header.mjs";
 
@@ -64,9 +65,25 @@ function typeSpans(code, types, lang) {
       fields,
       body: span.body,
       derives: derivesFromClass(header, type, lang),
+      hasBaseList: hasBaseList(header, type, lang),
     });
   }
   return { spans, fieldsByType };
+}
+
+// ASSUMPTION: a nested type's methods are judged against the nested type, yet
+// a name an enclosing type declares still counts as its state. The scan reads
+// names as text, so an outer static, or an outer instance reached through a
+// reference, looks the same as the nested type's own field. Judging by the
+// innermost type must not make a method that reads one a new finding.
+function takeEnclosingFields(owners) {
+  for (const owner of owners) {
+    for (const outer of owners) {
+      if (outer.open < owner.open && owner.close < outer.close) {
+        for (const name of outer.fields) owner.fields.add(name);
+      }
+    }
+  }
 }
 
 function implSpans(code, fieldsByType) {
@@ -89,4 +106,17 @@ function implSpans(code, fieldsByType) {
 export function classSpans(code, types, lang) {
   const { spans, fieldsByType } = typeSpans(code, types, lang);
   return lang === "rs" ? [...spans, ...implSpans(code, fieldsByType)] : spans;
+}
+
+/**
+ * The types that own a method, outermost first. A nested type owns its own
+ * methods, so its base list and primary-constructor parameters apply to them
+ * and not the enclosing type's. Without nested types the owners are the spans.
+ */
+export function ownerSpans(code, spans, nested, lang) {
+  if (nested.length === 0) return spans;
+  const inner = typeSpans(code, nested, lang).spans;
+  const owners = [...spans, ...inner].sort((a, b) => a.open - b.open);
+  takeEnclosingFields(owners);
+  return owners;
 }
