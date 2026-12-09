@@ -55,6 +55,24 @@ test("a constraint or a loop variable is not a type", () => {
   assert.deepEqual(nested(code), []);
 });
 
+test("a directive line before a nested type does not hide it", () => {
+  const code = [
+    "public class Rig",
+    "{",
+    "    #region Test doubles",
+    "    private sealed class Spawner : ISpawner { }",
+    "    #endregion",
+    "#if DEBUG",
+    "    internal class Probe { }",
+    "#endif",
+    "}",
+  ].join("\n");
+  assert.deepEqual(
+    nested(code).map((type) => type.name),
+    ["Spawner", "Probe"],
+  );
+});
+
 test("other languages have no nested types", () => {
   const code = "class Rig {\n  class Inner {}\n}";
   assert.deepEqual(nested(code, "java"), []);

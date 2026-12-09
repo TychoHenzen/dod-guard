@@ -1,5 +1,5 @@
-import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
-import { scanFile } from "../../../../../skills/quality-refactor/scripts/lib/rules-file.mjs";
+import { buildConfig } from "#quality-guard-config";
+import { scanFile } from "#quality-guard-rules-file";
 
 export function rustFile(rel, code) {
   return {
@@ -39,6 +39,17 @@ export function tupleViolations(file) {
   return scanViolations(file).filter(
     (violation) => violation.rule === "unnamed-tuple",
   );
+}
+
+/** The method name of each stateless-method finding in the file. */
+export function statelessNames(file) {
+  return scanViolations(file)
+    .filter((violation) => violation.rule === "stateless-method")
+    .map((violation) => violation.message.split("(")[0]);
+}
+
+export function parsedNames(file) {
+  return scanFile(file, buildConfig()).functions.map((fn) => fn.name);
 }
 
 export function statelessViolations(code) {

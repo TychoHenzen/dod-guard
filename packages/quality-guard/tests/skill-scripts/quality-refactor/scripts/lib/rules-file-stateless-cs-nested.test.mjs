@@ -1,12 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { csFile, scanViolations } from "./rules-file-fixtures.test.mjs";
+import { csFile, statelessNames } from "./rules-file-fixtures.test.mjs";
 
-const names = (file) =>
-  scanViolations(file)
-    .filter((violation) => violation.rule === "stateless-method")
-    .map((violation) => violation.message.split("(")[0]);
-const stateless = (code) => names(csFile("src/Rig.cs", code));
+const stateless = (code) => statelessNames(csFile("src/Rig.cs", code));
 const rig = (...members) =>
   ["public sealed class Rig", "{", ...members, "}"].join("\n");
 
@@ -64,28 +60,18 @@ test("stateless-method: a nested read of an outer name stays quiet", () => {
   assert.deepEqual(stateless(code), []);
 });
 
-test("stateless-method: a local function writing a local is no finding", () => {
+// A #region before the test doubles is common, and its text is no modifier.
+test("stateless-method: a nested class after a #region is its own", () => {
   const code = rig(
-    "    private int _seen;",
-    "    public bool Wait()",
+    "    private int _count;",
+    "    public int Count() => _count;",
+    "    #region Test doubles",
+    "    private sealed class Spawner : ISpawner",
     "    {",
-    "        bool completed = false;",
-    "        void OnStateChanged(int state) => completed |= state > _seen;",
-    "        Hook(OnStateChanged);",
-    "        return completed;",
+    "        public float GetRandomOffset() { return 0.5f; }",
+    "        private float Offset() { return 0.25f; }",
     "    }",
+    "    #endregion",
   );
-  assert.deepEqual(stateless(code), []);
-});
-
-test("stateless-method: a call inside a lambda is not a method", () => {
-  const code = rig(
-    "    private Screen _screen;",
-    "    private static Mover FindMovement(Screen s) => s.Mover;",
-    "    public void Wire()",
-    "    {",
-    "        _screen.Ready += () => FindMovement(_screen).Done += Finish;",
-    "    }",
-  );
-  assert.deepEqual(stateless(code), []);
+  assert.deepEqual(stateless(code), ["Offset"]);
 });

@@ -1,3 +1,4 @@
+import { blankDirectives } from "./parse-csharp.mjs";
 import { CS_TYPE } from "./parse-csharp-type.mjs";
 import { collectTypes } from "./parse-types.mjs";
 
@@ -21,10 +22,13 @@ function startsDeclaration(code, offset) {
 /**
  * C# types declared inside another type, which findTypes leaves out because
  * the type-level rules measure top-level types. Their methods still need
- * their own type to be judged against.
+ * their own type to be judged against. A `#region` or `#if` line before a
+ * type is not part of its declaration, so directive lines are blanked first.
  */
 export function findNestedTypes(code, lang, starts) {
   if (lang !== "cs") return [];
-  const keep = (depth, offset) => depth > 0 && startsDeclaration(code, offset);
-  return collectTypes({ code, lang, starts, pattern: CS_TYPE, keep });
+  const blanked = blankDirectives(code);
+  const keep = (depth, offset) =>
+    depth > 0 && startsDeclaration(blanked, offset);
+  return collectTypes({ code: blanked, lang, starts, pattern: CS_TYPE, keep });
 }

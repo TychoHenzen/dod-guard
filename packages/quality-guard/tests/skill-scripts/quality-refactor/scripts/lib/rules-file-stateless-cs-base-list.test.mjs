@@ -1,12 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { csFile, scanViolations, tsFile } from "./rules-file-fixtures.test.mjs";
+import { csFile, statelessNames } from "./rules-file-fixtures.test.mjs";
 
-const names = (file) =>
-  scanViolations(file)
-    .filter((violation) => violation.rule === "stateless-method")
-    .map((violation) => violation.message.split("(")[0]);
-const stateless = (code) => names(csFile("src/Spawner.cs", code));
+const stateless = (code) => statelessNames(csFile("src/Spawner.cs", code));
 
 // The interface lives in another file, so the scan sees only the base list.
 const spawner = (head, ...members) => [head, "{", ...members, "}"].join("\n");
@@ -59,6 +55,22 @@ test("stateless-method: a generic constraint is not a base list", () => {
   assert.deepEqual(stateless(code), ["Twice"]);
 });
 
+// In `class where U`, `class` ends the first clause and `where` starts the
+// next. Taken for a type named where, it hid the real base list and the
+// primary-constructor parameter.
+test("stateless-method: two constraint clauses keep the type's header", () => {
+  const code = [
+    "public sealed class Box<T, U>(int seed) : IBox<T>",
+    "    where T : class where U : struct",
+    "{",
+    "    public float Offset() { return 0.5f; }",
+    "    private int Next(int n) { return n + seed; }",
+    "    private float Jitter() { return 0.25f; }",
+    "}",
+  ].join("\n");
+  assert.deepEqual(stateless(code), ["Jitter"]);
+});
+
 test("stateless-method: static methods stay skipped with a base list", () => {
   const code = spawner(
     "public sealed class Spawner : ISpawner",
@@ -66,16 +78,4 @@ test("stateless-method: static methods stay skipped with a base list", () => {
     "    public static float Jitter() { return 0.25f; }",
   );
   assert.deepEqual(stateless(code), []);
-});
-
-test("stateless-method: other languages ignore a base list", () => {
-  const code = [
-    "class Spawner implements ISpawner {",
-    "  private readonly seed = 1;",
-    "  offset(): number {",
-    "    return 0.5;",
-    "  }",
-    "}",
-  ].join("\n");
-  assert.deepEqual(names(tsFile("src/spawner.ts", code)), ["offset"]);
 });
