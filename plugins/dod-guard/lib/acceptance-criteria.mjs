@@ -12,6 +12,7 @@ function lines(text) {
 // info string cannot contain a backtick, so "```x```" does not open one.
 const FENCE_OPEN = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/;
 const FENCE_CLOSE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
+const TRAILING_BLANKS = /[ \t]+$/;
 
 function closesFence(text, open) {
   const fence = FENCE_CLOSE.exec(text)?.[1];
@@ -37,26 +38,34 @@ function markedLines(text) {
 }
 
 function isHeading(line, title) {
-  return !line.fenced && line.text.replace(/[ \t]+$/, "") === title;
+  return !line.fenced && line.text.replace(TRAILING_BLANKS, "") === title;
+}
+
+// Returns { start, end }, the `## <heading>` line and the line after its section, or null when no
+// unfenced line is that heading. Only a trailing space or tab is ignored. markdownSection and the
+// complete-pr description writers both read bounds here, so they cannot disagree on a heading.
+function sectionBounds(marked, heading) {
+  const start = marked.findIndex((line) => isHeading(line, `## ${heading}`));
+  if (start < 0) {
+    return null;
+  }
+  const next = [...marked.keys()].find((at) => at > start && !marked[at].fenced && marked[at].text.startsWith("## "));
+  return { start, end: next ?? marked.length };
 }
 
 // Returns the text under one level-two heading, up to the next level-two
 // heading. Headings inside fenced code blocks are examples, not structure.
 function markdownSection(body, heading) {
   const marked = markedLines(body);
-  const start = marked.findIndex((line) => isHeading(line, `## ${heading}`));
-  if (start < 0) {
+  const bounds = sectionBounds(marked, heading);
+  if (bounds === null) {
     return "";
   }
-  const rest = marked.slice(start + 1);
-  const end = rest.findIndex((line) => !line.fenced && line.text.startsWith("## "));
-  if (end < 0) {
-    return rest.map((line) => line.text).join("\n");
+  const rest = marked.slice(bounds.start + 1, bounds.end).map((line) => line.text);
+  if (bounds.end === marked.length) {
+    return rest.join("\n");
   }
-  return rest
-    .slice(0, end)
-    .map((line) => `${line.text}\n`)
-    .join("");
+  return rest.map((text) => `${text}\n`).join("");
 }
 
 // A checkbox item at any indent, checked ([x] or [X]) or not ([ ]).
@@ -87,4 +96,4 @@ function acceptanceCriteria(body) {
   return items.map(({ first, rest, checked }) => ({ text: [first, ...rest].join("\n"), checked }));
 }
 
-export { acceptanceCriteria, lines, markdownSection, markedLines };
+export { acceptanceCriteria, lines, markdownSection, markedLines, sectionBounds };

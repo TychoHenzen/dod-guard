@@ -1,3 +1,4 @@
+// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import test from "node:test";
 import { acceptanceCriteria, markdownSection } from "./acceptance-criteria.mjs";
@@ -65,6 +66,9 @@ test("acceptanceCriteria returns no items without the section or without checkbo
   assert.deepEqual(acceptanceCriteria(undefined), []);
 });
 
+// The Verification section that closes two fixtures: its checkbox is a decoy, not a criterion.
+const DECOY_TAIL = ["", "## Verification", "", "- [ ] not a criterion"];
+
 test("acceptanceCriteria skips a fenced example above the heading", () => {
   const body = [
     "## Outcome",
@@ -78,10 +82,7 @@ test("acceptanceCriteria skips a fenced example above the heading", () => {
     "",
     "- [ ] AC-01 first",
     "- [x] AC-02 second",
-    "",
-    "## Verification",
-    "",
-    "- [ ] not a criterion",
+    ...DECOY_TAIL,
   ].join("\n");
   assert.deepEqual(acceptanceCriteria(body), [
     { text: "AC-01 first", checked: false },
@@ -102,10 +103,7 @@ test("acceptanceCriteria skips a fenced checkbox inside the section", () => {
     "```",
     "",
     "- [x] AC-02 second",
-    "",
-    "## Verification",
-    "",
-    "- [ ] not a criterion",
+    ...DECOY_TAIL,
   ].join("\n");
   assert.deepEqual(acceptanceCriteria(body), [
     { text: "AC-01 first", checked: false },

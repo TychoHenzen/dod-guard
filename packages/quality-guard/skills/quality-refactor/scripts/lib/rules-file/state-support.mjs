@@ -3,6 +3,7 @@ const STATIC_OR_CONST = /\bconst\b|(?<!')\bstatic\b/;
 // implementation, whose head ends with the interface name and a dot.
 const OVERRIDE_HEAD = /\boverride\b|@Override\b|\.\s*$/;
 const OVERRIDABLE_HEAD = /\b(?:virtual|abstract)\b/;
+const PUBLIC_HEAD = /\bpublic\b/;
 
 export const MODULE_SCOPED_LANGS = new Set(["ts", "rs"]);
 export const EXPORT_KEYWORD = /\b(export|pub)\b/;
@@ -41,4 +42,9 @@ export function encloses(outer, inner) {
 /** A `virtual` or `abstract` member exists to be overridden. */
 export function isOverridable(fn) {
   return OVERRIDABLE_HEAD.test(fn.head ?? "");
+}
+
+/** C# makes an implicit interface member public, and nothing less. */
+export function isPublic(fn) {
+  return PUBLIC_HEAD.test(fn.head ?? "");
 }

@@ -42717,7 +42717,7 @@ function goFunctions(code, starts) {
 
 // skills/quality-refactor/scripts/lib/parse-csharp-type.mjs
 var CS_TYPE = new RegExp(
-  String.raw`\b(class|interface|struct|enum|record)\s+` + String.raw`(?:(?:struct|class)\s+)?([A-Za-z_]\w*)`,
+  String.raw`\b(class|interface|struct|enum|record)\s+` + String.raw`(?:(?:struct|class)\s+)?(?!where\b)([A-Za-z_]\w*)`,
   "g"
 );
 var NAME = /[A-Za-z_]\w*/y;
@@ -42914,11 +42914,11 @@ function declaresMethod({ code, nameStart, name, typeNames: typeNames2 }) {
 
 // skills/quality-refactor/scripts/lib/parse-csharp.mjs
 var DIRECTIVE = /^[ \t]*#[^\n]*/gm;
-function blankDirectives(code) {
-  return code.replace(DIRECTIVE, (line) => " ".repeat(line.length));
-}
 function declaredTypeNames(code) {
   return new Set([...code.matchAll(CS_TYPE)].map((m) => m[2]));
+}
+function blankDirectives(code) {
+  return code.replace(DIRECTIVE, (line) => " ".repeat(line.length));
 }
 function csFunctions(code, starts) {
   const blanked = blankDirectives(code);

@@ -32,6 +32,11 @@ export function splitTypeHeader(header, name) {
   return { params, rest: header.slice(close + 1) };
 }
 
+function firstBase(header, type) {
+  const { rest } = splitTypeHeader(header, type.name);
+  return rest.match(BASE_ENTRY)?.[1].split(/\.|::/).pop();
+}
+
 /**
  * Whether a C# class or record names a base class, whose members its methods
  * reach through the implicit this. A struct only implements interfaces.
@@ -39,7 +44,14 @@ export function splitTypeHeader(header, name) {
 export function derivesFromClass(header, type, lang) {
   if (lang !== "cs" || !CLASS_KINDS.has(type.kind)) return false;
   if (/^record\s+struct\b/.test(header)) return false;
-  const { rest } = splitTypeHeader(header, type.name);
-  const base = rest.match(BASE_ENTRY)?.[1].split(/\.|::/).pop();
+  const base = firstBase(header, type);
   return base !== undefined && !INTERFACE_NAME.test(base);
+}
+
+/**
+ * Whether a C# type lists a base class or an interface after its name. One
+ * file cannot tell the two apart, and it cannot see the interface's members.
+ */
+export function hasBaseList(header, type, lang) {
+  return lang === "cs" && firstBase(header, type) !== undefined;
 }

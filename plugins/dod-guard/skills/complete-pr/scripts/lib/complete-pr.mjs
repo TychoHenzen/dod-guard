@@ -34,7 +34,7 @@ function requireOpenMergeable(pullRequest, pullNumber) {
 
 // Returns the head the next poll must trust.
 async function advanceOpenPullRequest(client, step) {
-  const { checksPassed, completion, pullRequest, trustedHead } = step;
+  const { checks, checksPassed, completion, pullRequest, trustedHead } = step;
   const { defaultBranch, options, pullNumber, repository } = completion;
   if (pullRequest.mergeState === "BEHIND") {
     await syncBehindBranch(client, { defaultBranch, options, pullNumber, repository, trustedHead });
@@ -43,6 +43,8 @@ async function advanceOpenPullRequest(client, step) {
     await client.wait(options.pollMs);
     return trustedHead;
   }
+  // Only the structured route has this step. It stops the run rather than merge a stale description.
+  await options.completion?.correctDescription?.({ checks, headSha: trustedHead, pullNumber });
   await requireNoUnresolvedThreads(client, pullNumber);
   await client.mergePullRequest(pullNumber, trustedHead);
   return trustedHead;
@@ -55,7 +57,8 @@ async function waitForMerge(client, completion) {
     // biome-ignore lint/performance/noAwaitInLoops: Merge completion requires ordered polling and guarded mutations.
     const pullRequest = await readTrustedPullRequest(client, { defaultBranch, pullNumber, trustedHead });
     await ensureCiWorkflowRun(client, pullRequest, ciRecovery);
-    const checksPassed = inspectRequiredChecks(await client.getRequiredChecks(pullRequest));
+    const checks = await client.getRequiredChecks(pullRequest);
+    const checksPassed = inspectRequiredChecks(checks);
 
     if (pullRequest.state === "MERGED") {
       const merged = { acceptedHead, checksPassed, defaultBranch, options, pullNumber, pullRequest, trustedHead };
@@ -63,7 +66,8 @@ async function waitForMerge(client, completion) {
     }
 
     requireOpenMergeable(pullRequest, pullNumber);
-    trustedHead = await advanceOpenPullRequest(client, { checksPassed, completion, pullRequest, trustedHead });
+    const step = { checks, checksPassed, completion, pullRequest, trustedHead };
+    trustedHead = await advanceOpenPullRequest(client, step);
   }
 
   stop("merge_timeout", `Pull request #${pullNumber} did not merge within the bounded wait.`);

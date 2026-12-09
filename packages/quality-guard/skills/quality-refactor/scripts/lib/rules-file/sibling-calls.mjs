@@ -1,11 +1,12 @@
 import { encloses, isStatic } from "./state-support.mjs";
 
-// Spans are top-level types only, so a nested type's methods belong to the
-// outer type.
-export function enclosingClass(spans, fn) {
+// Owners run outermost first, so the last one around a member is its own
+// type: a C# nested type cannot reach an enclosing instance by bare name.
+export function enclosingClass(owners, fn) {
   return (
-    spans.find((span) => fn.headerStart > span.open && fn.end < span.close) ??
-    null
+    owners.findLast(
+      (owner) => fn.headerStart > owner.open && fn.end < owner.close,
+    ) ?? null
   );
 }
 
@@ -23,17 +24,17 @@ function bareCall(name) {
 }
 
 // Another instance method of the same type, not a local function of fn.
-function isSibling({ fn, other, owner, spans }) {
+function isSibling({ fn, other, owner, owners }) {
   if (other.name === fn.name || isStatic(other)) return false;
-  return !encloses(fn, other) && enclosingClass(spans, other) === owner;
+  return !encloses(fn, other) && enclosingClass(owners, other) === owner;
 }
 
 export function callsSiblingMethod(fn, owner, context) {
   if (!IMPLICIT_THIS.has(context.file.lang)) return false;
-  const { spans } = context;
+  const { owners } = context;
   return context.functions.some(
     (other) =>
-      isSibling({ fn, other, owner, spans }) &&
+      isSibling({ fn, other, owner, owners }) &&
       bareCall(other.name).test(fn.body),
   );
 }
