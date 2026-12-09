@@ -142,10 +142,10 @@ rebuild passes the old comment with `--previous-handoff-file=<handoff.md>` and
 the builder copies both unchanged to the end of the new comment, checkpoint
 first. It refuses a second triage section, because a second conflict merge's
 record replaces the earlier one, and a triage line over its limit. Checkpoint
-rows stay bound to their old head until they are rewritten. The new comment's `Remainder:` line
-names the checkpoint as stale until then, and the edit that rewrites the rows
-also removes that entry, as step 2 of "Early preflight checkpoint" in
-`skills/submit-draft-pr/SKILL.md` says.
+rows stay bound to their old head until they are rewritten. The new comment's
+`Remainder:` line names the checkpoint as stale until then, and the edit that
+rewrites the rows also removes that entry, as step 2 of "Early preflight
+checkpoint" in `skills/submit-draft-pr/SKILL.md` says.
 
 The `Remainder:` line also names each check that only the pull request's own CI
 can run. The builder reads the lines under the issue body's `## Verification`
