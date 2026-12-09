@@ -1,4 +1,4 @@
-import { dispatchCiWorkflow, readCiWorkflowRuns } from "./ci-workflow.mjs";
+import { dispatchCiWorkflow, readCiWorkflowRuns, readHasCiCheckRuns } from "./ci-workflow.mjs";
 import { runGh } from "./gh-runner.mjs";
 import { deleteBranchRef, readBranchRef, readCommit } from "./git-refs.mjs";
 import { readLinkedIssues } from "./linked-issues.mjs";
@@ -51,6 +51,10 @@ export class GitHubClient {
 
   getCiWorkflowRuns(headSha) {
     return readCiWorkflowRuns(this.repository, headSha, this.#commandRunner);
+  }
+
+  hasCiCheckRuns(headSha) {
+    return readHasCiCheckRuns(this.repository, headSha, this.#commandRunner);
   }
 
   dispatchCiWorkflow(branchName) {

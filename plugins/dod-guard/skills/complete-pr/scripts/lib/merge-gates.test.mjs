@@ -12,9 +12,8 @@ import {
   protectionEndpoint,
   pull,
   requiredCheckNames,
-  restChecksReader,
 } from "./complete-pr.test-support.mjs";
-import { mergingPulls } from "./complete-pr-flows.test-support.mjs";
+import { mergingPulls, restChecksReader } from "./complete-pr-flows.test-support.mjs";
 import { normalizePullRequest } from "./pull-requests.mjs";
 
 test("waits for required checks, confirms merge, and deletes the trusted remote branch", async () => {

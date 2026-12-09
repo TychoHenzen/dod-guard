@@ -1,6 +1,5 @@
 // Fixtures shared by the complete-pr orchestration tests: the GitHub client double and its helpers.
-import { GitHubClient } from "./github-client.mjs";
-import { headShaField, workflowRun } from "./github-client.test-support.mjs";
+import { workflowRun } from "./github-client.test-support.mjs";
 
 export const pendingChecks = [{ bucket: "pending", name: "build-test", state: "IN_PROGRESS" }];
 export const passingChecks = [{ bucket: "pass", name: "build-test", state: "SUCCESS" }];
@@ -76,6 +75,7 @@ const OPTIONAL_LISTS = ["baseRefs", "pullRefs", "sourceRefs"];
 
 // Options a test sets to make one call fail or to replace one reader.
 const PASS_THROUGH_OPTIONS = [
+  "ciCheckRunsReader",
   "deleteBranchError",
   "enableRepositoryError",
   "projectStatusReader",
@@ -164,6 +164,12 @@ export class FixtureClient {
     return typeof runs === "function" ? runs(headSha) : runs;
   }
 
+  hasCiCheckRuns(headSha) {
+    // biome-ignore lint/security/noSecrets: Client method name, not a credential.
+    this.calls.push(["hasCiCheckRuns", headSha]);
+    return this.ciCheckRunsReader?.(headSha) ?? false;
+  }
+
   dispatchCiWorkflow(branchName) {
     this.calls.push(["dispatch", branchName]);
     if (this.workflowDispatchError) {
@@ -246,51 +252,4 @@ export function createFixtureLocalGit(result = { branch: "deleted", currentCheck
       return result;
     },
   };
-}
-
-// Answers the REST required-check reads for head-1 and fails any other command, including gh pr checks.
-function restChecksRunner({ protection, checkRuns = [] }) {
-  return (args) => {
-    const endpoint = args.find((value) => typeof value === "string" && value.startsWith("repos/"));
-    if (endpoint === protectionEndpoint) {
-      return protection;
-    }
-    if (endpoint === "repos/owner/repo/commits/head-1/check-runs?per_page=100") {
-      return { stderr: "", status: 0, stdout: JSON.stringify({ check_runs: checkRuns }) };
-    }
-    if (endpoint === "repos/owner/repo/commits/head-1/status?per_page=100") {
-      return { stderr: "", status: 0, stdout: JSON.stringify({ sha: "head-1", statuses: [] }) };
-    }
-    throw new Error(`Unexpected command: ${args.join(" ")}`);
-  };
-}
-
-export function protectedRequiredChecks() {
-  const checks = requiredCheckNames.map((context) => ({ app_id: 15_368, context }));
-  return { stderr: "", status: 0, stdout: JSON.stringify({ checks }) };
-}
-
-// Each required check ran twice on the head, in two check suites, and passed both times.
-export function twoPassingRunsPerCheck() {
-  return requiredCheckNames.flatMap((name, index) =>
-    [1000 + 2 * index, 1001 + 2 * index].map((id) => ({
-      id,
-      app: { id: 15_368 },
-      conclusion: "success",
-      [headShaField]: "head-1",
-      name,
-      status: "completed",
-    })),
-  );
-}
-
-// Each required check passed on the head, then failed on a later run.
-export function newestRunFailsPerCheck() {
-  return twoPassingRunsPerCheck().map((run) => (run.id % 2 === 1 ? { ...run, conclusion: "failure" } : run));
-}
-
-// The real REST required-check reader over restChecksRunner, for FixtureClient's requiredChecksReader option.
-export function restChecksReader(responses) {
-  const reader = new GitHubClient("owner/repo", 24, restChecksRunner(responses));
-  return (pullRequest) => reader.getRequiredChecks(pullRequest);
 }
