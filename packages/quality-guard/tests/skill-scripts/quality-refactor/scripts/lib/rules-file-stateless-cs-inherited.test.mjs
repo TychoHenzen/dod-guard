@@ -40,6 +40,11 @@ for (const [label, base, member] of REACHES_BASE) {
   test(`stateless-method: ${label} in a derived class is quiet`, () => {
     assert.deepEqual(stateless(crate(base, `    public ${member}`)), []);
   });
+  // A public member of a type with a base list is quiet whatever it reads, so
+  // protected is what shows that the inherited-call reading still decides.
+  test(`stateless-method: ${label}, protected, is quiet`, () => {
+    assert.deepEqual(stateless(crate(base, `    protected ${member}`)), []);
+  });
 }
 
 test("stateless-method: no base list still reports an unresolved call", () => {
@@ -47,47 +52,47 @@ test("stateless-method: no base list still reports an unresolved call", () => {
   assert.deepEqual(stateless(code), ["Empty"]);
 });
 
-test("stateless-method: only interfaces in the base list still reports", () => {
+test("stateless-method: interface-only base reports a private method", () => {
   const code = crate(
     " : IWalker, IDisposable",
-    "    public int Twice(int x) => Clamp(x * 2);",
+    "    private int Twice(int x) => Clamp(x * 2);",
   );
   assert.deepEqual(stateless(code), ["Twice"]);
 });
 
-test("stateless-method: building new values in a derived class reports", () => {
+test("stateless-method: building new values reports private methods", () => {
   const code = crate(
     " : Control",
-    "    public Options Make(int n) => new Options",
+    "    private Options Make(int n) => new Options",
     "    {",
     "        Limit = n,",
     "        Depth = 2,",
     "    };",
-    "    public Options Next(Options o) => o with",
+    "    private Options Next(Options o) => o with",
     "    {",
     "        Limit = 1",
     "    };",
-    "    public Vector3 Up() => new Vector3(0, 1, 0);",
+    "    private Vector3 Up() => new Vector3(0, 1, 0);",
   );
   assert.deepEqual(stateless(code), ["Make", "Next", "Up"]);
 });
 
-test("stateless-method: own static, local and recursive calls report", () => {
+test("stateless-method: private own static or local calls report", () => {
   const code = crate(
     " : Node",
     "    private static int Clamp(int x) => x;",
-    "    public int Twice(int x) => Clamp(x * 2);",
-    "    public int Sum(int x) { int Add(int a) => a + 1; return Add(x); }",
-    "    public int Fact(int n) => n <= 1 ? 1 : n * Fact(n - 1);",
+    "    private int Twice(int x) => Clamp(x * 2);",
+    "    private int Sum(int x) { int Add(int a) => a + 1; return Add(x); }",
+    "    private int Fact(int n) => n <= 1 ? 1 : n * Fact(n - 1);",
   );
   assert.deepEqual(stateless(code), ["Twice", "Sum", "Fact"]);
 });
 
-test("stateless-method: a record struct names no base class", () => {
+test("stateless-method: a record struct names no base class (private)", () => {
   const code = [
     "public readonly record struct Pose(float Angle) : IComparable<Pose>",
     "{",
-    "    public float Turn(float by) => Wrap(by);",
+    "    private float Turn(float by) => Wrap(by);",
     "}",
   ].join("\n");
   assert.deepEqual(stateless(code), ["Turn"]);

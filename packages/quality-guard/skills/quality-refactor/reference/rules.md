@@ -41,7 +41,7 @@ scanner remains advisory when a source pattern cannot prove intent.
 | `build-entrypoint` | `smells-and-heuristics/comments-and-environment.md` | Missing root build command is a reproducibility signal; the scanner does not invent project commands. |
 | `test-entrypoint` | `smells-and-heuristics/comments-and-environment.md` | Missing root test command is a reproducibility signal; the scanner does not infer a complete test workflow. |
 | `todo-marker` | `comments/good-comments.md`; `comments/bad-comments.md` | Bare deferred-work markers are review signals; linked, current work items may be retained. |
-| `stateless-method` | `classes/srp-and-class-size.md`; `emergence/pragmatic-size.md`; `dispositions.md` | Syntax-only candidate for a free function; ownership and framework intent are not inferred. Overrides, interface, `virtual` and `abstract` members are quiet, and C# bare calls and writes of inherited members count as state. Bodiless TypeScript signatures are quiet; Python is unsupported. |
+| `stateless-method` | `classes/srp-and-class-size.md`; `emergence/pragmatic-size.md`; `dispositions.md` | Syntax-only candidate for a free function; ownership and framework intent are not inferred. Overrides, interface, `virtual` and `abstract` members are quiet, public C# methods of a type with a base list are quiet, and C# bare calls and writes of inherited members count as state. Bodiless TypeScript signatures are quiet; Python is unsupported. |
 | `assumption-marker` | `comments/good-comments.md`; `comments/intent-and-limits.md` | Retired from generic scanning: `ASSUMPTION` has no source/use contract, so it is quiet rather than a policy finding. |
 | `test-quality` | `smells-and-heuristics/test-strategy.md` | Separate report-only T1-T9 evidence path; manifests and coverage observations are diagnostic, never a commit gate. |
 
@@ -610,6 +610,24 @@ class, such as gdUnit's `AssertThat`, looks the same as an inherited member,
 so that method goes quiet. A bare read (`if (Visible)`, `GlobalPosition.X`)
 cannot be told apart from a type name, so it still counts for nothing. Java's
 `extends` has the same gap and is not handled.
+
+**Base list (C#):** a public method of a class, record or struct whose name is
+followed by a base list (`: IWalker`, `: Node`) is not reported. The interface
+is usually declared in another file and C# makes an implicit implementation
+public, so the scanner cannot see which public method implements it and takes
+all of them as bound to the type. A single file cannot tell a base class from
+an interface either, so a public method of a type that only extends a base
+class is quiet too. The cost: a real stateless public method in such a type
+goes unreported. A private, protected or unmarked method, a generic
+constraint (`where T : IComparable<T>`), and any type with no base list keep
+being reported. Other languages ignore a base list.
+
+**Nested types (C#):** a method belongs to the innermost type around it, so a
+nested test double such as `private sealed class Spawner : ISpawner` inside a
+test class is judged by its own base list and primary-constructor parameters,
+not the test class's. A name an enclosing type declares still counts as state
+for the nested type, so a read of an outer constant does not become a finding.
+Other languages keep the outermost type as the owner.
 
 **C# declarations:** a call followed by `with { }`, `switch { }`, an
 `is { }` pattern, or an object initializer belongs to an expression, not a

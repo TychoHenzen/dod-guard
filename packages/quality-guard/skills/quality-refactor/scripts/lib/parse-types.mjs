@@ -59,14 +59,16 @@ function typeName(lang, isPy, match) {
 function typeKind(lang, isPy, match) {
   return isPy ? "class" : lang === "go" ? match[2] : match[1];
 }
-function collectTypes({ code, lang, starts, pattern }) {
+const topLevel = (depth) => depth === 0;
+
+export function collectTypes({ code, lang, starts, pattern, keep = topLevel }) {
   const isPy = lang === "py";
   const depthAt = depthTracker(code);
   const found = [];
   pattern.lastIndex = 0;
   let match = pattern.exec(code);
   while (match !== null) {
-    if (isPy || depthAt(match.index) === 0) {
+    if (isPy || keep(depthAt(match.index), match.index)) {
       found.push({
         name: typeName(lang, isPy, match),
         kind: typeKind(lang, isPy, match),

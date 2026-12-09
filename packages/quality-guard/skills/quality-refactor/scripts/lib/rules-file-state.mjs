@@ -30,7 +30,7 @@ function unusedCandidate({ file, fn, context }) {
     IMPLICIT_CALLERS.has(fn.name),
     EXPORT_KEYWORD.test(before),
     MEMBER_WRITE.test(before),
-    enclosingClass(context.spans, fn) !== null,
+    enclosingClass(context.owners, fn) !== null,
   ];
   return !guards.some(Boolean);
 }
