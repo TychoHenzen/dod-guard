@@ -1,7 +1,6 @@
 // Reads the `## Acceptance criteria` checklist of an issue body. complete-pr
 // closure and review-pr slots both read criteria, so one parser owns the rule.
-// issue-body-records, record-readers, and closure-records share its line and fence readers, and the
-// description writers of complete-pr share its section bounds.
+// issue-body-records, record-readers, and closure-records share its line and fence readers.
 // Every function is pure.
 
 function lines(text) {
@@ -13,6 +12,7 @@ function lines(text) {
 // info string cannot contain a backtick, so "```x```" does not open one.
 const FENCE_OPEN = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/;
 const FENCE_CLOSE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
+const TRAILING_BLANKS = /[ \t]+$/;
 
 function closesFence(text, open) {
   const fence = FENCE_CLOSE.exec(text)?.[1];
@@ -37,28 +37,20 @@ function markedLines(text) {
     });
 }
 
-const TRAILING_BLANKS = /[ \t]+$/;
-
 function isHeading(line, title) {
   return !line.fenced && line.text.replace(TRAILING_BLANKS, "") === title;
 }
 
-// Returns { start, end }, the index of the `## <heading>` line and of the line after the section's
-// last one (the next level-two heading outside a fence, else the end), or null when no unfenced line
-// is that heading. Only a trailing space or tab is ignored, so a heading ending in a non-breaking
-// space is not one. marked comes from markedLines. markdownSection, which gives the text, and the
-// complete-pr description writers, which edit lines in place, both go through here, so they cannot
-// disagree on where a section is.
+// Returns { start, end }, the `## <heading>` line and the line after its section, or null when no
+// unfenced line is that heading. Only a trailing space or tab is ignored. markdownSection and the
+// complete-pr description writers both read bounds here, so they cannot disagree on a heading.
 function sectionBounds(marked, heading) {
   const start = marked.findIndex((line) => isHeading(line, `## ${heading}`));
   if (start < 0) {
     return null;
   }
-  const next = marked.findIndex((line, at) => at > start && !line.fenced && line.text.startsWith("## "));
-  if (next < 0) {
-    return { start, end: marked.length };
-  }
-  return { start, end: next };
+  const next = [...marked.keys()].find((at) => at > start && !marked[at].fenced && marked[at].text.startsWith("## "));
+  return { start, end: next ?? marked.length };
 }
 
 // Returns the text under one level-two heading, up to the next level-two

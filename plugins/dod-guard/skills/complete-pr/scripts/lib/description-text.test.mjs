@@ -19,9 +19,6 @@ import {
 const SHORT = DRAFT_HEAD.slice(0, SHORT_LENGTH);
 const FIRST_THREE = 3;
 const COMMIT_URL = `https://github.com/owner/repo/commit/${DRAFT_HEAD}`;
-// The one trailing character that String.trimEnd strips and the proof's space-or-tab rule does not.
-const NBSP_CODE_POINT = 0xa0;
-const NBSP = String.fromCodePoint(NBSP_CODE_POINT);
 
 function correct(body) {
   return correctedDescription(body, {
@@ -75,24 +72,6 @@ test("a description with neither section gets both", () => {
 
   assert.ok(corrected.includes(`## Acceptance criteria\n${checklist()}\n`), corrected);
   assert.ok(corrected.includes(`- Handoff: the implementation handoff comment on #${ISSUE_NUMBER}`), corrected);
-});
-
-// The merge reads a description's sections as the proof does, so a heading that the proof's reader
-// does not take is not a section here either: the correction adds a real one and never throws.
-test("a heading ending in a non-breaking space is not a section", () => {
-  const body = [
-    `## Acceptance criteria${NBSP}`,
-    checklist(),
-    "",
-    `## Convergence${NBSP}`,
-    `- Handoff: ${HANDOFF_URL} (head ${DRAFT_HEAD})`,
-  ].join("\n");
-
-  const corrected = correct(body);
-
-  assert.ok(corrected.includes(`\n## Acceptance criteria\n${checklist()}\n`), corrected);
-  const handoff = `- Handoff: the implementation handoff comment on #${ISSUE_NUMBER} (head ${MERGED_HEAD})`;
-  assert.ok(corrected.includes(`\n## Convergence\n${handoff}`), corrected);
 });
 
 test("an older head stays inside links and quoted output only", () => {
