@@ -16,11 +16,15 @@ function taskLine(task, entry) {
   return `- ${task.id}: commit ${entry.commit}. ${oneLine(entry.result)}`;
 }
 
-// One row per line, so the block is one JSON object that a reader parses whole
-// and a person reads row by row.
+// The rows between the brackets of a JSON array, one compact row per line: a reader parses the whole
+// block, a person reads it row by row, and no indentation counts against the comment's size limits.
+// collapse-context-runs.mjs prints the preflight checkpoint rows this way too.
+function jsonRowLines(rows) {
+  return rows.map((row) => JSON.stringify(row)).join(",\n");
+}
+
 function matrixBlock(rows, headSha) {
-  const body = rows.map((row) => JSON.stringify(row)).join(",\n");
-  return `{"headSha":${JSON.stringify(headSha)},"rows":[\n${body}\n]}`;
+  return `{"headSha":${JSON.stringify(headSha)},"rows":[\n${jsonRowLines(rows)}\n]}`;
 }
 
 function staleCheckpointNote(count) {
@@ -47,4 +51,4 @@ function commentText({ lines, rows, headSha, notes = [] }) {
   );
 }
 
-export { commentText, staleCheckpointNote, taskLine };
+export { commentText, jsonRowLines, staleCheckpointNote, taskLine };
