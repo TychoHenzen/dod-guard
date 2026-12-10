@@ -1,28 +1,35 @@
 // Closes one planned issue: comment, close, readback. A replaced original also
-// re-reads its root first, so the close never rests on the snapshot alone.
+// re-reads every root first, so the close never rests on the snapshot alone.
 import { closeIssue, gh, postComment, readComments, readIssue } from "./closure-github.mjs";
 import { parseCompletionRecord, recordComments } from "./closure-records.mjs";
 import { ClosureStop } from "./closure-stop.mjs";
 
 const ROOT_KEYS = ["pullRequest", "mergeCommit", "trustedHeadSha"];
 
-function recordMatches(record, close) {
-  if (!record || record.pendingRows.length > 0) return false;
-  return ROOT_KEYS.every((key) => record[key] === close[key]);
+function recordMatches(record, delivery) {
+  if (!record || record.pendingRows.length > 0) {
+    return false;
+  }
+  return ROOT_KEYS.every((key) => record[key] === delivery[key]);
 }
 
-function pullMatches(pull, close) {
+function pullMatches(pull, delivery) {
   return (
-    Boolean(pull?.merged_at) && pull.merge_commit_sha === close.mergeCommit && pull.head?.sha === close.trustedHeadSha
+    Boolean(pull?.merged_at) &&
+    pull.merge_commit_sha === delivery.mergeCommit &&
+    pull.head?.sha === delivery.trustedHeadSha
   );
 }
 
-function confirmRoot(api, close) {
-  const { record, error } = parseCompletionRecord(readComments(api, close.root));
-  const pull = gh(api.runner, ["api", `repos/${api.repository}/pulls/${close.pullRequest}`]);
-  if (recordMatches(record, close) && pullMatches(pull, close)) return;
+function confirmRoot(api, issue, delivery) {
+  const { root } = delivery;
+  const { record, error } = parseCompletionRecord(readComments(api, root));
+  const pull = gh(api.runner, ["api", `repos/${api.repository}/pulls/${delivery.pullRequest}`]);
+  if (recordMatches(record, delivery) && pullMatches(pull, delivery)) {
+    return;
+  }
   const reason = error ?? "record or pull request changed";
-  throw new ClosureStop(`root #${close.root} no longer verifies (${reason})`, { issue: close.issue, root: close.root });
+  throw new ClosureStop(`root #${root} no longer verifies (${reason})`, { issue, root });
 }
 
 function readState(api, number) {
@@ -49,7 +56,11 @@ function requireClosedAsPlanned(after, close) {
 
 function writeClose({ steps, ...api }, close) {
   const before = readState(api, close.issue);
-  if (close.rule === "replaced-original") confirmRoot(api, close);
+  if (close.rule === "replaced-original") {
+    for (const delivery of close.roots) {
+      confirmRoot(api, close.issue, delivery);
+    }
+  }
   steps.push({ issue: close.issue, step: "read" });
   requireWritable(before, close);
   if (before.evidenceComments === 0) {

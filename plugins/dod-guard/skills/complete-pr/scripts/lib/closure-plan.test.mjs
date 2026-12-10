@@ -13,9 +13,14 @@ test("closes the original a verified root supersedes", () => {
   const close = closeOf(plan, 777);
   assert.equal(close.stateReason, "completed");
   assert.equal(close.rule, "replaced-original");
-  assert.equal(close.root, 840);
-  assert.equal(close.pullRequest, DELIVERIES[840].pull);
-  assert.equal(close.mergeCommit, DELIVERIES[840].merge);
+  assert.deepEqual(close.roots, [
+    {
+      root: 840,
+      pullRequest: DELIVERIES[840].pull,
+      mergeCommit: DELIVERIES[840].merge,
+      trustedHeadSha: DELIVERIES[840].head,
+    },
+  ]);
   assert.equal(close.itemId, "PVTI_777");
   assert.match(close.comment, /<!-- dod-guard-closure-evidence -->/);
   assert.match(
@@ -57,15 +62,6 @@ test("holds the root that carries an unusable supersedes record", () => {
   const plan = planClosures(snapshot);
   assert.deepEqual(plan.closes, []);
   assert.deepEqual(holdOf(plan, 840).reasons, ["supersedes record names cross-repository issue Other/repo#777"]);
-});
-
-test("holds an original that two roots supersede", () => {
-  const snapshot = recordedSnapshot({ roots: [840, 841] });
-  const root = snapshot.issues.find(({ number }) => number === 841);
-  root.body = root.body.replace("[778]", "[777, 778]");
-  const plan = planClosures(snapshot);
-  assert.equal(closeOf(plan, 777), undefined);
-  assert.deepEqual(holdOf(plan, 777).reasons, ["superseded by more than one root: #840, #841"]);
 });
 
 test("plan carries a hold summary before the lists", () => {

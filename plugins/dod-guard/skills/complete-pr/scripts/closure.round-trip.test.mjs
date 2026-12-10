@@ -68,8 +68,13 @@ test("AC-07: a built snapshot plans one verified close, applies it, and sets the
 
   const plan = closureJson(["plan", `--snapshot=${file}`]);
   assert.deepEqual(
-    plan.closes.map(({ issue, rule, root, pullRequest, stateReason }) => [issue, rule, root, pullRequest, stateReason]),
-    [[ORIGINAL, "replaced-original", ROOT, DELIVERIES[ROOT].pull, "completed"]],
+    plan.closes.map(({ issue, rule, roots, stateReason }) => [
+      issue,
+      rule,
+      roots.map(({ root, pullRequest }) => [root, pullRequest]),
+      stateReason,
+    ]),
+    [[ORIGINAL, "replaced-original", [[ROOT, DELIVERIES[ROOT].pull]], "completed"]],
   );
   assert.deepEqual([plan.holds, plan.reports, plan.statusRepairs], [[], [], []]);
 
