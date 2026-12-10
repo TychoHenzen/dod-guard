@@ -102,7 +102,7 @@ Apply this section on the structured route, after "Structured finalization proof
 3. For any other check, report that it has no passing run at the verified head, then run it there as that submit-draft-pr section says: wait for its run at the exact head, and when the line asks for a dispatch and the head has no such run, dispatch it once with the guards of step 3 of "Early preflight checkpoint". Once the run passed, replace the line's old record with `run <run-id> passed at <verified head sha>`, then check, write and read back the description as "Create or update the draft" says.
 4. A run that fails, a run still missing after the wait, and a check this run cannot start stop before the helper. Report the check and the verified head. Nothing merges.
 
-The helper reads each recorded run from GitHub at the head it merges, so this section cannot be skipped: it stops with `pending_ci_not_passed` while a check has no line in the description, no run recorded at that head, or a recorded run that did not conclude `success` there.
+The helper reads each recorded run from GitHub at the head it merges, so this section cannot be skipped: it stops with `pending_ci_not_passed` while a check has no line in the description, no run recorded at that head, or a recorded run that did not conclude `success` there. A recorded run must also be of the workflow file the check names, such as `ci.yml`, and started by a `workflow_dispatch` when the check asks for a dispatch, so the pull request's own run of that file does not stand in for the dispatch.
 
 ## Run the helper
 

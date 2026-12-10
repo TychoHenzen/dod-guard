@@ -12,6 +12,12 @@ import { closingReferences } from "./linked-issues.mjs";
 import { recordedRuns, runsAtHead } from "./pending-ci-records.mjs";
 
 const STOP_CODE = "pending_ci_not_passed";
+// ASSUMPTION: a check names its workflow by file name and asks for a manual run with the word
+// "dispatch", as in "ci.yml full=true dispatch on the branch head", because "Pending exact-head CI" in
+// skills/submit-draft-pr/SKILL.md dispatches for a line that asks for one. A check that names neither
+// takes a passing run of any workflow. GitHub's run carries no dispatch inputs, so full=true goes unread.
+const WORKFLOW_FILE = /\b[\w.-]+\.ya?ml\b/u;
+const DISPATCH = /\b(?:workflow_)?dispatch/iu;
 
 function recovery(headSha) {
   return [
@@ -28,10 +34,27 @@ function closedIssueChecks(api, repository, description) {
   return [...new Set(numbers.flatMap((number) => pendingCiChecks(api.readIssueBody(number))))];
 }
 
-function runProblem(api, runId, headSha) {
+// Why the run is not the kind of run the check asks for, or null: a run of another workflow, or one that
+// something other than a dispatch started, such as the pull request's own run of the same file.
+function kindProblem(check, run, runId) {
+  const workflow = WORKFLOW_FILE.exec(check)?.[0];
+  if (workflow !== undefined && run.path?.split("/").at(-1) !== workflow) {
+    return `run ${runId} is a run of ${run.path ?? "an unknown workflow"}, not of ${workflow}`;
+  }
+  if (DISPATCH.test(check) && run.event !== "workflow_dispatch") {
+    return `run ${runId} was started by ${run.event ?? "an unknown event"}, not by a workflow_dispatch`;
+  }
+  return null;
+}
+
+function runProblem(api, { check, runId }, headSha) {
   const run = api.readRun(runId);
   if (run?.head_sha !== headSha) {
     return `run ${runId} ran at ${run?.head_sha ?? "an unknown commit"}, not at ${headSha}`;
+  }
+  const kind = kindProblem(check, run, runId);
+  if (kind !== null) {
+    return kind;
   }
   if (run.status !== "completed" || run.conclusion !== "success") {
     return `run ${runId} is ${run.conclusion ?? run.status ?? "in an unknown state"}, not success`;
@@ -49,7 +72,7 @@ function checkProblems(api, entry, headSha) {
     return [named(`no run is recorded as passed at ${headSha}`)];
   }
   return atHead
-    .map(({ runId }) => runProblem(api, runId, headSha))
+    .map(({ runId }) => runProblem(api, { check: entry.check, runId }, headSha))
     .filter(Boolean)
     .map(named);
 }

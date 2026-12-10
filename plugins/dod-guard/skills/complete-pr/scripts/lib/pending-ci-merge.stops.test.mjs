@@ -28,6 +28,24 @@ test("E1: a run recorded at the new head that failed, or has not finished, does 
   }
 });
 
+test("E1: a passing run at the new head of another workflow, or not dispatched, does not pass a dispatch check", async () => {
+  const otherWorkflow = ".github/workflows/codeql.yml";
+  const cases = [
+    [{ ...run(MERGED_HEAD), event: "pull_request" }, `run ${MERGED_RUN} was started by pull_request, not by`],
+    [{ ...run(MERGED_HEAD), path: otherWorkflow }, `run ${MERGED_RUN} is a run of ${otherWorkflow}, not of ci.yml`],
+  ];
+  for (const [found, problem] of cases) {
+    const { client, completion } = pendingMerge(recordedAtMergedHead(), { runs: { [MERGED_RUN]: found } });
+
+    // biome-ignore lint/performance/noAwaitInLoops: Each case is one whole merge.
+    const error = await mergeWith(completion, client).catch((caught) => caught);
+
+    assert.equal(error.code, STOPPED.code, problem);
+    assert.ok(error.message.includes(problem), error.message);
+    assert.equal(client.merges(), 0, problem);
+  }
+});
+
 test("a description with no line for the pending check stops the merge and names the check", async () => {
   const { client, completion } = pendingMerge(draftBody(MERGED_HEAD));
 
