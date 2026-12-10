@@ -35,16 +35,15 @@ function requireOpenMergeable(pullRequest, pullNumber) {
 // Returns the head the next poll must trust.
 async function advanceOpenPullRequest(client, step) {
   const { checks, checksPassed, completion, pullRequest, trustedHead } = step;
-  const { defaultBranch, options, pullNumber, repository } = completion;
-  const update = { defaultBranch, options, pullNumber, repository, trustedHead };
+  const { options, pullNumber } = completion;
   if (pullRequest.mergeState === "BEHIND") {
-    await syncBehindBranch(client, update);
+    await syncBehindBranch(client, { ...completion, trustedHead });
   }
   if (!checksPassed) {
     await client.wait(options.pollMs);
     return trustedHead;
   }
-  await syncHeadMissingBaseCommits(client, update);
+  await syncHeadMissingBaseCommits(client, { ...completion, trustedHead });
   // Only the structured route has this step. It stops the run rather than merge a stale description.
   await options.completion?.correctDescription?.({ checks, headSha: trustedHead, pullNumber });
   await requireNoUnresolvedThreads(client, pullNumber);

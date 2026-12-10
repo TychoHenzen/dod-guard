@@ -33,8 +33,8 @@ for (const [example, mergeState] of [
   ["E1", "UNSTABLE"],
   ["E2", "CLEAN"],
 ]) {
-  const reported = mergeState.toLowerCase();
-  test(`${example}: syncs and never merges a head missing a base commit that GitHub reports as ${reported}`, async () => {
+  const name = `${example}: syncs, never merges, a head missing a base commit that GitHub reports as ${mergeState}`;
+  test(name, async () => {
     const client = behindHeadClient({ commitsBehind: 1, mergeState, upToDateRequired: true });
 
     await assert.rejects(completePullRequest(client, immediateOptions), {
