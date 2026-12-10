@@ -1,11 +1,11 @@
 import { dispatchCiWorkflow, readCiWorkflowRuns, readHasCiCheckRuns } from "./ci-workflow.mjs";
 import { runGh } from "./gh-runner.mjs";
-import { deleteBranchRef, readBranchRef, readCommit } from "./git-refs.mjs";
+import { deleteBranchRef, readBranchRef, readCommit, readCommitsBehind } from "./git-refs.mjs";
 import { readLinkedIssues } from "./linked-issues.mjs";
 import { readIssueProjectStatuses } from "./project-reads.mjs";
 import { markReady, mergePullRequest, readPullRequest, readPullRequestRefs, updateBranch } from "./pull-requests.mjs";
 import { enableRepositoryAutoMerge, readRepository } from "./repository.mjs";
-import { readRequiredChecks } from "./required-checks.mjs";
+import { readRequiredChecks, readRequiresUpToDateBranches } from "./required-checks.mjs";
 import { readUnresolvedReviewThreads } from "./review-threads.mjs";
 
 export class GitHubClient {
@@ -49,6 +49,10 @@ export class GitHubClient {
     return readRequiredChecks(this.repository, pullRequest, this.#commandRunner);
   }
 
+  requiresUpToDateBranches(branchName) {
+    return readRequiresUpToDateBranches(this.repository, branchName, this.#commandRunner);
+  }
+
   getCiWorkflowRuns(headSha) {
     return readCiWorkflowRuns(this.repository, headSha, this.#commandRunner);
   }
@@ -67,6 +71,10 @@ export class GitHubClient {
 
   getCommit(sha) {
     return readCommit(this.repository, sha, this.#commandRunner);
+  }
+
+  countCommitsBehind(baseSha, headSha) {
+    return readCommitsBehind(this.repository, { baseSha, headSha }, this.#commandRunner);
   }
 
   getLinkedIssues(pullNumber) {

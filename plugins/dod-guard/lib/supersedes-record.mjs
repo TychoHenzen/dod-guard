@@ -6,42 +6,81 @@ import { jsonBlock, subsections } from "./record-readers.mjs";
 
 const ISSUE_REFERENCE = /^([\w.-]+\/[\w.-]+)#\d+$/;
 
+function namesOtherRepository(entry, repository) {
+  if (typeof entry !== "string") {
+    return false;
+  }
+  const reference = ISSUE_REFERENCE.exec(entry);
+  return Boolean(reference) && reference[1].toLowerCase() !== String(repository).toLowerCase();
+}
+
 function supersedesEntryError(entry, repository) {
-  if (Number.isInteger(entry) && entry > 0) return null;
-  const reference = typeof entry === "string" ? ISSUE_REFERENCE.exec(entry) : null;
-  if (reference && reference[1].toLowerCase() !== String(repository).toLowerCase()) {
+  if (Number.isInteger(entry) && entry > 0) {
+    return null;
+  }
+  if (namesOtherRepository(entry, repository)) {
     return `names cross-repository issue ${entry}`;
   }
   return `has malformed entry ${JSON.stringify(entry)}`;
 }
 
 function supersedesValueError(value, repository) {
-  if (!Array.isArray(value) || value.length === 0) return "is not a non-empty array";
+  if (!Array.isArray(value) || value.length === 0) {
+    return "is not a non-empty array";
+  }
   const problem = value.map((entry) => supersedesEntryError(entry, repository)).find(Boolean);
-  if (problem) return problem;
-  return new Set(value).size === value.length ? null : "repeats an issue number";
+  if (problem) {
+    return problem;
+  }
+  if (new Set(value).size !== value.length) {
+    return "repeats an issue number";
+  }
+  return null;
+}
+
+// A record cannot name an issue without writing its number, so every number in an unreadable
+// record's text is an issue it may name. Erring toward too many only holds more issues.
+function unreadableRecord(error, records) {
+  const mentioned = new Set(records.join("\n").match(/\d+/g) ?? []);
+  return { error, mentioned: [...mentioned].map(Number) };
 }
 
 // Returns { numbers: [] } when the body has no record, { numbers } for a valid
-// record, and { error } naming why the record cannot be used.
+// record, and { error, mentioned } naming why the record cannot be used and the
+// numbers its text spells.
 function parseSupersedes(body, repository) {
   const records = subsections(markdownSection(body, "Implementation notes"), "supersedes");
-  if (records.length === 0) return { numbers: [] };
-  if (records.length > 1) return { error: "duplicate supersedes record" };
+  if (records.length === 0) {
+    return { numbers: [] };
+  }
+  if (records.length > 1) {
+    return unreadableRecord("duplicate supersedes record", records);
+  }
   const block = jsonBlock(records[0]);
   const problem = block.error || supersedesValueError(block.value, repository);
-  return problem ? { error: `supersedes record ${problem}` } : { numbers: block.value };
+  if (problem) {
+    return unreadableRecord(`supersedes record ${problem}`, records);
+  }
+  return { numbers: block.value };
 }
 
+// `roots` maps each root to the issues its readable record names. `unreadable` maps each root whose
+// record cannot be read to the numbers that record's text spells.
 function supersedesRecords(index) {
   const roots = new Map();
+  const unreadableRoots = new Map();
   const errors = [];
   for (const number of index.order) {
-    const { numbers = [], error } = parseSupersedes(issueFor(index, number)?.body, index.repository);
-    if (error) errors.push({ issue: number, reasons: [error] });
-    if (numbers.length > 0) roots.set(number, numbers);
+    const { numbers = [], error, mentioned } = parseSupersedes(issueFor(index, number)?.body, index.repository);
+    if (error) {
+      errors.push({ issue: number, reasons: [error] });
+      unreadableRoots.set(number, mentioned);
+    }
+    if (numbers.length > 0) {
+      roots.set(number, numbers);
+    }
   }
-  return { roots, errors };
+  return { roots, unreadable: unreadableRoots, errors };
 }
 
 function rootsNaming(roots, original) {

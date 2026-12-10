@@ -8,7 +8,7 @@ import { isOpen } from "./closure-delivery.mjs";
 import { closureEvidence } from "./closure-evidence.mjs";
 import { holdSummary, planned } from "./closure-holds.mjs";
 import { planHierarchy } from "./closure-plan-hierarchy.mjs";
-import { planReplacedOriginal } from "./closure-plan-originals.mjs";
+import { planReplacedOriginal, replacedOriginals } from "./closure-plan-originals.mjs";
 import { statusRepairs } from "./closure-plan-repairs.mjs";
 import { walkParents } from "./closure-walk.mjs";
 
@@ -28,9 +28,13 @@ function ownerAbandoned(context, number, evidence) {
 // helper-made not_planned close, a malformed completion record, or a supersedes
 // root still claims something, so those are judged as before.
 function unverifiedReport(context, number) {
-  if (planned(context, number) || !closedOrDone(context, number)) return null;
+  if (planned(context, number) || !closedOrDone(context, number)) {
+    return null;
+  }
   const evidence = closureEvidence(context, number);
-  if (evidence.verified || ownerAbandoned(context, number, evidence)) return null;
+  if (evidence.verified || ownerAbandoned(context, number, evidence)) {
+    return null;
+  }
   return { issue: number, kind: "unverified-closed", missing: evidence.missing };
 }
 
@@ -38,7 +42,9 @@ function unverifiedClosed(context) {
   const reports = [];
   for (const number of context.index.order) {
     const report = unverifiedReport(context, number);
-    if (report !== null) reports.push(report);
+    if (report !== null) {
+      reports.push(report);
+    }
   }
   return reports;
 }
@@ -60,10 +66,12 @@ function deliverySummaries(context) {
 // hierarchy record; without it the plan never closes an issue as not_planned.
 function planClosures(snapshot, { hierarchy = null } = {}) {
   const context = createContext(snapshot);
-  for (const [root, originals] of context.roots) {
-    for (const original of originals) planReplacedOriginal(context, root, original);
+  for (const original of replacedOriginals(context)) {
+    planReplacedOriginal(context, original);
   }
-  if (hierarchy !== null && !planned(context, hierarchy)) planHierarchy(context, hierarchy);
+  if (hierarchy !== null && !planned(context, hierarchy)) {
+    planHierarchy(context, hierarchy);
+  }
   walkParents(context);
   return {
     repository: context.index.repository,

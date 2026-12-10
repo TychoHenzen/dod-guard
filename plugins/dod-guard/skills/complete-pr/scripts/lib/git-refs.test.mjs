@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
-import { deleteBranchRef, encodeBranch, readBranchRef, readCommit } from "./git-refs.mjs";
+import { deleteBranchRef, encodeBranch, readBranchRef, readCommit, readCommitsBehind } from "./git-refs.mjs";
 import { okResponse } from "./github-client.test-support.mjs";
 
 test("getCommit returns the sha and parent shas", () => {
@@ -68,5 +68,30 @@ test("readBranchRef rejects a ref without a commit sha and names the endpoint", 
     code: "github_response_shape",
     message:
       "GitHub response for repos/owner/repo/git/ref/heads/codex/24-x must include a branch ref with a commit SHA.",
+  });
+});
+
+test("readCommitsBehind counts the base commits the head lacks from one small compare page", () => {
+  const calls = [];
+  const runner = (args) => {
+    calls.push(args);
+    // biome-ignore lint/style/useNamingConvention: object keys mirror the GitHub REST field names.
+    return okResponse(JSON.stringify({ ahead_by: 3, behind_by: 2, status: "diverged" }));
+  };
+
+  const behindBy = readCommitsBehind("owner/repo", { baseSha: "base-2", headSha: "head-1" }, runner);
+
+  assert.equal(behindBy, 2);
+  assert.deepEqual(calls, [["api", "repos/owner/repo/compare/base-2...head-1?per_page=1"]]);
+});
+
+test("readCommitsBehind rejects a comparison without a behind_by count and names the endpoint", () => {
+  const runner = () => okResponse(JSON.stringify({ status: "behind" }));
+
+  assert.throws(() => readCommitsBehind("owner/repo", { baseSha: "base-2", headSha: "head-1" }, runner), {
+    code: "github_response_shape",
+    message:
+      "GitHub response for repos/owner/repo/compare/base-2...head-1?per_page=1 must include a commit comparison " +
+      "with a behind_by count.",
   });
 });
