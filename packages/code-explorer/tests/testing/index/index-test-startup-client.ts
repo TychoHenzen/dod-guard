@@ -18,12 +18,13 @@ async function readStartupTools(client: Client, transport: Transport) {
 }
 
 /**
- * Starts the compiled server in its own temp and discovery environment and
- * returns the tools it advertises.
+ * Starts the compiled server in its own temp and discovery environment, runs
+ * `use` with a new client and the server's transport, and closes the client.
  */
-async function listStartupTools(
+async function withStartedServer<T>(
   clientName: string,
-  extraArguments: readonly string[] = [],
+  extraArguments: readonly string[],
+  use: (client: Client, transport: Transport) => Promise<T>,
 ) {
   const { transport, dispose } = isolatedServerTransport(
     "code-explorer-startup-",
@@ -31,15 +32,35 @@ async function listStartupTools(
   );
   const client = new Client({ name: clientName, version: "1.0.0" });
   try {
-    return await readStartupTools(client, transport);
+    return await use(client, transport);
   } finally {
     await client.close().finally(dispose);
   }
 }
 
+/** The tools a freshly started server advertises. */
+function listStartupTools(
+  clientName: string,
+  extraArguments: readonly string[] = [],
+) {
+  return withStartedServer(clientName, extraArguments, readStartupTools);
+}
+
+/** Calls one tool with no arguments on a freshly started server. */
+function callStartupTool(clientName: string, name: string) {
+  return withStartedServer(clientName, [], async (client, transport) => {
+    await client.connect(transport, startupRequestOptions);
+    return client.callTool(
+      { name, arguments: {} },
+      undefined,
+      startupRequestOptions,
+    );
+  });
+}
+
 export {
+  callStartupTool,
   listStartupTools,
   readStartupTools,
   STARTUP_REQUEST_TIMEOUT_MS,
-  startupRequestOptions,
 };

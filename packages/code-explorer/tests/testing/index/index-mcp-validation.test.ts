@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { createServer } from "../../../src/index.js";
-import { startupRequestOptions } from "./index-test-startup-client.js";
-import { isolatedServerTransport } from "./index-test-stdio-client.js";
+import { listStartupTools } from "./index-test-startup-client.js";
 
 it(
   "rejects unknown and action-mismatched fields before state " + "work",
@@ -57,47 +55,36 @@ it(
 );
 
 it("advertises closed action variants for history and status", async () => {
-  const { transport, dispose } = isolatedServerTransport(
-    "code-explorer-validation-",
+  const tools = new Map(
+    (await listStartupTools("code-explorer-test")).map((tool) => [
+      tool.name,
+      tool.inputSchema as unknown as {
+        oneOf: Array<{
+          properties: Record<string, unknown>;
+          required: string[];
+          additionalProperties: boolean;
+        }>;
+      },
+    ]),
   );
-  const client = new Client({ name: "code-explorer-test", version: "1.0.0" });
-  try {
-    await client.connect(transport, startupRequestOptions);
-    const tools = new Map(
-      (await client.listTools(undefined, startupRequestOptions)).tools.map(
-        (tool) => [
-          tool.name,
-          tool.inputSchema as unknown as {
-            oneOf: Array<{
-              properties: Record<string, unknown>;
-              required: string[];
-              additionalProperties: boolean;
-            }>;
-          },
-        ],
-      ),
-    );
-    const history = tools.get("code_history")?.oneOf;
-    const status = tools.get("code_status")?.oneOf;
-    assert.equal(history?.length, 2);
-    assert.equal("limit" in (history?.[0]?.properties ?? {}), false);
-    assert.equal(
-      history?.every((branch) => branch.additionalProperties === false),
-      true,
-    );
-    assert.equal(status?.length, 3);
-    assert.equal("session_id" in (status?.[0]?.properties ?? {}), false);
-    assert.equal("session_id" in (status?.[1]?.properties ?? {}), false);
-    assert.deepEqual(status?.[2]?.required, [
-      "action",
-      "session_id",
-      "request_id",
-    ]);
-    assert.equal(
-      status?.every((branch) => branch.additionalProperties === false),
-      true,
-    );
-  } finally {
-    await client.close().finally(dispose);
-  }
+  const history = tools.get("code_history")?.oneOf;
+  const status = tools.get("code_status")?.oneOf;
+  assert.equal(history?.length, 2);
+  assert.equal("limit" in (history?.[0]?.properties ?? {}), false);
+  assert.equal(
+    history?.every((branch) => branch.additionalProperties === false),
+    true,
+  );
+  assert.equal(status?.length, 3);
+  assert.equal("session_id" in (status?.[0]?.properties ?? {}), false);
+  assert.equal("session_id" in (status?.[1]?.properties ?? {}), false);
+  assert.deepEqual(status?.[2]?.required, [
+    "action",
+    "session_id",
+    "request_id",
+  ]);
+  assert.equal(
+    status?.every((branch) => branch.additionalProperties === false),
+    true,
+  );
 });
