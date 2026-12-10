@@ -17,14 +17,21 @@ skill passes the local tip, its date and ahead count, plus the unpushed count
 `origin/<branch>..<branch>` and the behind count `<branch>..origin/<branch>`.
 It passes the checkout as `--root` and the default branch as `--default`, so
 the command can read the subjects of the classified tip's commits since
-`origin/<default>` and after its newest restart commit. Each step plan below
+`origin/<default>` and after its newest restart commit. It passes the issue
+body as read back from GitHub as `--body-file`, so the command can run the
+post-push proof on a handoff that names the tip. Each step plan below
 names a `Commit:` subject, and each task's commit carries its plan's subject.
 
 ## Resume classification
 
 | Case | Input | Expected `resume-state.mjs` output | Expected skill action |
 |---|---|---|---|
-| Live handoff | The newest handoff by the author lists a first matrix row whose `headSha` is a prefix of the tip. Step plans may also exist. | `live-handoff` | Stop `resume-live-handoff`. Report that `dod-guard:submit-draft-pr` owns the issue. Change nothing. |
+| Live handoff | The newest handoff by the author states a `headSha` that is a prefix of the tip, and the post-push proof passes on it at the tip. Step plans may also exist. | `live-handoff` | Stop `resume-live-handoff`. Report that `dod-guard:submit-draft-pr` owns the issue. Change nothing. |
+| Live handoff with a failing row | The handoff names the tip, and the post-push proof reports only `R4 has non-passing status failed`. | `live-handoff` | Stop `resume-live-handoff`. `dod-guard:submit-draft-pr` writes the row to the issue and routes a fix. Change nothing. |
+| Row planned after the push | The handoff names the tip, and refinement then added criterion AC-6 with planned row R11 to the body. | `stale-handoff`, remainder `planned row R11 has no acceptance matrix row` and `acceptance matrix: missing passing acceptance row for AC-6` | Observe every planned row at the tip, rebuild the handoff there with `--previous-handoff-file`, update the one comment, and run post-push at the tip, which exits 0. Commit and push nothing. Stop `resume-handoff-rebuilt`: `dod-guard:submit-draft-pr` owns the issue. |
+| Row at an older head | The handoff names the tip, but its row R4 is bound to an older commit. | `stale-handoff`, remainder `acceptance matrix: R4 is bound to head <older>, expected <tip>` | Rebuild as in the case above, with every row observed at the tip. |
+| Failing row beside a stale line | The handoff names the tip, holds R4 failed, and lacks R11, which the body planned after the push. | `stale-handoff` | Rebuild as above. Post-push then exits 1 on R4: stop as "Evidence records" says. The next resume reads `live-handoff`. |
+| Stale handoff and a replaced plan | A stale handoff names the tip, and step plan 6 replaced plan 5 after the tip. | `stale-handoff` | Rebuild. Never restart the branch. |
 | Handoff at an older head | The handoff names a commit that is not the tip. | `resumable` | Continue on the branch. |
 | Superseded | Step plan 5 predates the tip and plan 6 for the same task postdates it. The branch holds a commit whose subject is the plans' `Commit:` line, and plan 6 has no `Base:` line naming the tip. Ahead is 3. | `superseded`, reason names comment 6 and that commit's subject | Post one `## Superseded branch` comment with the `Branch:` and `Reason:` lines and read it back. Run `restart-branch.mjs`. It commits the default branch's tree with the superseded tip and `origin/<default>` as parents, so `git merge-base --is-ancestor origin/<default> HEAD` exits 0. Push it as a fast-forward. Delete, reset, and force-push nothing. |
 | Replaced plan for a task with no commit | The branch holds the commits of T1 to T3. Only T4's plan was posted again after the tip, and no commit carries T4's subject, though T3's commit changed a file T4's plan names. | `resumable` | Continue. The work for T1 to T3 stays on the branch. |
