@@ -1,6 +1,6 @@
 // The handoff rule of resume-state.mjs: what the newest handoff by the author says about the branch tip. Pure: the
-// post-push proof reaches it only through the `proveHandoff` reader its caller hands it, which it calls only once a
-// handoff names the tip.
+// post-push proof reaches it only through the optional `proveHandoff` reader its caller hands it, which it calls only
+// once a handoff names the tip.
 //   live-handoff:  the proof passes, or it reports only failing or unproven rows, so submit-draft-pr owns the issue and
 //                  routes any fix.
 //   stale-handoff: the proof reports a line that names a planned row or a row or lens bound to another head, so the
@@ -35,7 +35,9 @@ function liveReason(named, proof) {
   return `${named}, and the post-push proof reports ${proof.outcome}: ${proof.remainder[0]}`;
 }
 
-// `proveHandoff(text)` runs the post-push proof on a handoff's text at the tip and returns {outcome, remainder}.
+// `proveHandoff(text)` runs the post-push proof on a handoff's text at the tip and returns {outcome, remainder}. A
+// caller that holds no issue body passes none and reads a handoff that names the tip as live-handoff: the pbi
+// workflow's assess and handoff steps, in their own repository, call classify that way and run the proof themselves.
 function handoffState({ comments, login, tip, proveHandoff }) {
   const own = comments.filter((comment) => firstLine(comment) === HANDOFF_HEADING && isBy(comment, login));
   const handoff = latest(own);
@@ -43,6 +45,9 @@ function handoffState({ comments, login, tip, proveHandoff }) {
     return;
   }
   const named = `handoff comment ${handoff.id} names the branch tip ${tip}`;
+  if (proveHandoff === undefined) {
+    return { state: "live-handoff", reason: named };
+  }
   const proof = proveHandoff(handoff.body);
   if (!isStale(proof)) {
     return { state: "live-handoff", reason: liveReason(named, proof) };

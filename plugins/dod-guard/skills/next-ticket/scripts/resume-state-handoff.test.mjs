@@ -75,6 +75,14 @@ test("a failing or unproven row with no stale line keeps the handoff live, so su
   assert.equal(provedAs(unreadable).state, "live-handoff");
 });
 
+// The pbi workflow's assess and handoff steps classify with no issue body, so with no prover, and read live-handoff as
+// "the handoff names the tip"; a throw there reads as a failed GitHub read (#1425 review).
+test("with no prover a handoff that names the tip is live, so a caller with no issue body still reads it", () => {
+  const unproved = classify({ comments: AT_TIP, login: ME, tip: TIP, tipDate: "", ahead: 0 });
+  assert.deepEqual(unproved, { state: "live-handoff", reason: `handoff comment 1 names the branch tip ${TIP}` });
+  assert.equal(classify(input(undefined, { comments: [handoff(1, "1111111")] })).state, "resumable");
+});
+
 test("the proof runs only on the author's handoff that names the tip", () => {
   const unproved = () => assert.fail("the post-push proof ran");
   const stateOf = (comments) => classify(input(unproved, { comments })).state;
