@@ -40,19 +40,32 @@ function readCommitStatuses(repository, headSha, commandRunner) {
   );
 }
 
-export function readRequiredChecks(repository, pullRequest, commandRunner) {
-  const branch = encodeBranch(pullRequest.baseBranch);
+// Returns null when the branch has no required status checks, else the protection's required_status_checks body.
+function readStatusCheckProtection(repository, branchName, commandRunner) {
+  const branch = encodeBranch(branchName);
   const protectionEndpoint = `repos/${repository}/branches/${branch}/protection/required_status_checks`;
   const protectionResponse = readNamed("branch protection", protectionEndpoint, () =>
     ghJson(["api", protectionEndpoint], [0, 1], commandRunner),
   );
   if (isHttpNotFound(protectionResponse.result)) {
-    return [];
+    return null;
   }
   if (protectionResponse.result.status !== 0) {
     throw protectionReadError(protectionEndpoint, protectionResponse.result);
   }
-  const protection = protectionResponse.data ?? {};
+  return protectionResponse.data ?? {};
+}
+
+// The "require branches to be up to date before merging" rule is the strict flag of the required status checks.
+export function readRequiresUpToDateBranches(repository, branchName, commandRunner) {
+  return readStatusCheckProtection(repository, branchName, commandRunner)?.strict === true;
+}
+
+export function readRequiredChecks(repository, pullRequest, commandRunner) {
+  const protection = readStatusCheckProtection(repository, pullRequest.baseBranch, commandRunner);
+  if (protection === null) {
+    return [];
+  }
   const checkRuns = readExactHeadCheckRuns(
     `repos/${repository}/commits/${pullRequest.headSha}/check-runs?per_page=100`,
     commandRunner,
@@ -61,13 +74,9 @@ export function readRequiredChecks(repository, pullRequest, commandRunner) {
   return normalizeRequiredChecks(protection, { checkRuns, statuses, headSha: pullRequest.headSha });
 }
 
-// Judges a merged pull request. Branch protection keeps no history, so the required set read here is
-// today's. GitHub refuses a merge until every check required at that moment has passed, so a currently
-// required check with no run and no status on the merged head was not required for that merge. Only that
-// MISSING state is dropped: failed, pending, stale-head, wrong-provider, and duplicate entries still
-// count, and a head with no required check left reads as an empty list. The queue classifier reports an
-// empty list as "required checks missing or empty" on purpose (PBI #948 AC-3): no check ran on the head,
-// so there is no evidence to pass on. The live merge gate must keep calling readRequiredChecks.
+// Protection keeps no history and GitHub merged only once every check then required passed, so a check
+// required today with no run or status on the merged head was not required then. Only MISSING is dropped, and
+// an empty list stays "required checks missing or empty" (PBI #948 AC-3). The live gate keeps readRequiredChecks.
 export function readMergedRequiredChecks(repository, pullRequest, commandRunner) {
   return readRequiredChecks(repository, pullRequest, commandRunner).filter((check) => check.state !== "MISSING");
 }

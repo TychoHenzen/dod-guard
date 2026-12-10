@@ -73,14 +73,17 @@ const DEFAULT_LISTS = {
 // Lists that stay null unless a test scripts them, so the client falls back to the last pull request read.
 const OPTIONAL_LISTS = ["baseRefs", "pullRefs", "sourceRefs"];
 
-// Options a test sets to make one call fail or to replace one reader.
+// Options a test sets to make one call fail, to replace one reader, or to script one answer.
 const PASS_THROUGH_OPTIONS = [
   "ciCheckRunsReader",
+  "commitsBehind",
   "deleteBranchError",
   "enableRepositoryError",
   "projectStatusReader",
   "requiredChecksError",
   "requiredChecksReader",
+  // biome-ignore lint/security/noSecrets: Option name, not a credential.
+  "upToDateRequired",
   "workflowDispatchError",
 ];
 
@@ -183,6 +186,17 @@ export class FixtureClient {
 
   getCommit(sha) {
     return this.commits[sha];
+  }
+
+  // Without a scripted rule the base does not require up-to-date branches, so no compare runs.
+  requiresUpToDateBranches(branchName) {
+    this.calls.push(["requiresUpToDateBranches", branchName]);
+    return this.upToDateRequired === true;
+  }
+
+  countCommitsBehind(baseSha, headSha) {
+    this.calls.push(["countCommitsBehind", baseSha, headSha]);
+    return this.commitsBehind ?? 0;
   }
 
   getLinkedIssues() {

@@ -39,3 +39,15 @@ export function readCommit(repository, sha, commandRunner) {
   const { data } = ghJson(["api", `repos/${repository}/commits/${sha}`], [0], commandRunner);
   return { parents: data.parents.map((parent) => parent.sha), sha: data.sha };
 }
+
+// Counts the commits of baseSha that headSha lacks. One commit per page keeps the response small;
+// behind_by still counts them all.
+export function readCommitsBehind(repository, { baseSha, headSha }, commandRunner) {
+  const endpoint = `repos/${repository}/compare/${baseSha}...${headSha}?per_page=1`;
+  const { data } = ghJson(["api", endpoint], [0], commandRunner);
+  const behindBy = data?.behind_by;
+  if (!Number.isInteger(behindBy) || behindBy < 0) {
+    throw githubResponseContractError(endpoint, "a commit comparison with a behind_by count");
+  }
+  return behindBy;
+}
