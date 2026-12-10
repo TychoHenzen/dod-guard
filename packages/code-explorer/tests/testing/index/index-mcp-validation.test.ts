@@ -54,17 +54,19 @@ it(
   },
 );
 
+interface ActionVariants {
+  oneOf: Array<{
+    properties: Record<string, unknown>;
+    required: string[];
+    additionalProperties: boolean;
+  }>;
+}
+
 it("advertises closed action variants for history and status", async () => {
   const tools = new Map(
     (await listStartupTools("code-explorer-test")).map((tool) => [
       tool.name,
-      tool.inputSchema as unknown as {
-        oneOf: Array<{
-          properties: Record<string, unknown>;
-          required: string[];
-          additionalProperties: boolean;
-        }>;
-      },
+      tool.inputSchema as unknown as ActionVariants,
     ]),
   );
   const history = tools.get("code_history")?.oneOf;
