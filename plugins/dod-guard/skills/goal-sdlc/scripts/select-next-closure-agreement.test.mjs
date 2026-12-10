@@ -78,7 +78,10 @@ test("AC-3: a never-annotated delivery", async () => {
   const { plan, next } = await both(fixture());
   assert.equal(plan.deliveries.find((delivery) => delivery.root === 831).status, "verified");
   assert.ok(
-    plan.closes.some(({ issue: n, rule, root }) => n === 830 && rule === "replaced-original" && root === 831),
+    plan.closes.some(
+      ({ issue: n, rule, roots }) =>
+        n === 830 && rule === "replaced-original" && roots.length === 1 && roots[0].root === 831,
+    ),
     JSON.stringify(plan.closes),
   );
   assert.deepEqual(group(next, 831), { rootIssueNumber: 831, kind: "complete", reasons: [] });

@@ -32,6 +32,30 @@ test("reads each root's record under Implementation notes", () => {
   assert.deepEqual(rootsNaming(roots, 778), []);
 });
 
+// The issue numbers the record texts below spell, and the roots that carry them.
+const ORIGINAL = 777;
+const SECOND_ORIGINAL = 778;
+const OTHER = 12;
+const UNREADABLE_ROOT = 900;
+const READABLE_ROOT = 840;
+
+test("keeps every number an unreadable record's text spells as an issue it may name", () => {
+  const cases = [
+    [body("[777,777]"), [ORIGINAL]],
+    [body('["#777", 12]'), [ORIGINAL, OTHER]],
+    [body("[777,"), [ORIGINAL]],
+    [body('"none"'), []],
+    [`${body("[777]")}\n${body("[778]").replace("## Implementation notes\n\n", "")}`, [ORIGINAL, SECOND_ORIGINAL]],
+  ];
+  for (const [text, mentioned] of cases) {
+    const { roots, unreadable } = supersedesRecords(index([[UNREADABLE_ROOT, text]]));
+    assert.deepEqual([...unreadable], [[UNREADABLE_ROOT, mentioned]]);
+    assert.deepEqual(rootsNaming(roots, ORIGINAL), []);
+  }
+  const readable = supersedesRecords(index([[READABLE_ROOT, body("[777]")]]));
+  assert.equal(readable.unreadable.size, 0);
+});
+
 test("names each unreadable record with the parser's reason", () => {
   const cases = [
     [body('["#777"]'), 'supersedes record has malformed entry "#777"'],

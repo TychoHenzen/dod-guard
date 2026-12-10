@@ -413,10 +413,14 @@ may therefore also close other verified originals and parents, and report older
 `unverified-closed` issues, because the helper is the single closing authority.
 An item whose `archived_at` is set contributes no item, issue, or pull request
 record; an item with `archived_at` null or absent is kept. Evidence on an
-archived item is therefore invisible: a verified root archived before `apply`
-runs no longer closes the originals its `supersedes` record names, so apply a
-root's closes before archiving it. An archived sub-issue has no record either,
-so its open parent is held with "child #N readback missing", and a closed issue
+archived item is therefore invisible, and an archived root drops out of the
+roots that each original it names waits on. A verified root archived before
+`apply` runs no longer closes those originals. An undelivered root that is
+archived, by hand or by the Project's auto-archive workflow, no longer holds a
+split original, which then closes as `completed` on the roots that remain. So
+keep every root of an open original unarchived until the original closes,
+including a root closed as `not_planned`. An archived sub-issue has no record
+either, so its open parent is held with "child #N readback missing", and a closed issue
 whose parent is archived holds that parent with "issue #P readback missing". The
 helper closes neither parent until the archived item is unarchived; an open
 parent can also be closed by hand. Historical closes also leave the
@@ -510,10 +514,16 @@ taken from the root's completion record only: a sub-issue's checkpoint finishes
 only when its own record names the same pull request with no pending row, and
 only that pull request's head is trusted; values the snapshot itself carries
 for `activeCheckpoint` and `trustedHeadSha` do not count. Comment text alone is
-never trusted. When a root's delivery is verified, each open issue its
-`supersedes` record names closes as `completed`. A malformed, cross-repository,
-or duplicate record, or a delivery that is not verified, is a hold with a named
-reason and no write. Every close posts one `## Closure evidence` comment
+never trusted. An open issue that `supersedes` records name closes as
+`completed` once the delivery of every root naming it is verified, so an issue
+split into several replacements closes when the last one is delivered, and its
+evidence comment names each root with its pull request and merge commit. Until
+then the issue is held, and the hold names each root whose delivery is not
+verified, including one closed as `not_planned` without a delivery. A
+malformed, cross-repository, or duplicate record is a hold with a named reason
+and no write. Such a record may still name an original, so an open original
+whose number appears anywhere in its text is held too, and the hold names the
+root whose record cannot be read. Every close posts one `## Closure evidence` comment
 (marker `<!-- dod-guard-closure-evidence -->`) before the issue closes, so a
 rerun never posts a second one.
 
@@ -530,9 +540,9 @@ comment or close.
 A closed issue with state reason `completed` whose own completion record verifies is planned the same way, even when a person or another run closed it. The delivery is judged as if every readable Project item already read Done, because the missing Done is the one defect the repair fixes; any other unmet condition keeps the issue out of the plan.
 
 After any close, the helper walks to the closed issue's parent and closes it as
-`completed` when every sub-issue is closed with verified evidence or superseded
-by a verified root, no linked pull request is open, and no unchecked acceptance
-criterion outside a sub-issue remains. The walk stops at the first parent that
+`completed` when every sub-issue is closed with verified evidence or every root
+superseding it is verified, no linked pull request is open, and no unchecked
+acceptance criterion outside a sub-issue remains. The walk stops at the first parent that
 does not qualify, or after five levels. An issue that is already closed or Done
 without verified evidence is reported as `unverified-closed` and is never
 reopened or edited. An owner's hand close as `not_planned` (an abandon or a
@@ -547,8 +557,10 @@ A parent still waits on such a sub-issue as before.
 `refine-backlog-item` closes a pure hierarchy record as `not_planned`: an issue
 with no linked pull request, no unchecked criterion outside its sub-issues, and
 every sub-issue either settled or named by an existing root's `supersedes`
-record. An original that still owns delivery scope stays open until its root's
-delivery is verified.
+record. An original that still owns delivery scope stays open until the
+delivery of every root naming it is verified. A hierarchy close of an open
+issue with no sub-issues is held with "has no sub-issues", so a split issue is
+never closed as `not_planned` before its replacements deliver.
 
 ## Convergence record
 

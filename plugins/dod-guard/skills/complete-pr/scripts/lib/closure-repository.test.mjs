@@ -133,38 +133,41 @@ test("AC-03: cross-repository relations hold their issue and leave a delivery un
 // AC-04: the records that already exist still close the same originals with the same evidence.
 test("AC-04: the recorded snapshot still closes 775 and 776 with the same delivery evidence", () => {
   const plan = planClosures(recordedSnapshot({ record: { 840: null, 841: null } }));
-  const summary = plan.closes.map(
-    ({ issue, rule, stateReason, itemId, root, pullRequest, mergeCommit, trustedHeadSha }) => ({
-      issue,
-      rule,
-      stateReason,
-      itemId,
-      root,
-      pullRequest,
-      mergeCommit,
-      trustedHeadSha,
-    }),
-  );
+  const summary = plan.closes.map(({ issue, rule, stateReason, itemId, roots }) => ({
+    issue,
+    rule,
+    stateReason,
+    itemId,
+    roots,
+  }));
   assert.deepEqual(summary, [
     {
       issue: 775,
       rule: "replaced-original",
       stateReason: "completed",
       itemId: "PVTI_775",
-      root: 818,
-      pullRequest: DELIVERIES[818].pull,
-      mergeCommit: DELIVERIES[818].merge,
-      trustedHeadSha: DELIVERIES[818].head,
+      roots: [
+        {
+          root: 818,
+          pullRequest: DELIVERIES[818].pull,
+          mergeCommit: DELIVERIES[818].merge,
+          trustedHeadSha: DELIVERIES[818].head,
+        },
+      ],
     },
     {
       issue: 776,
       rule: "replaced-original",
       stateReason: "completed",
       itemId: "PVTI_776",
-      root: 820,
-      pullRequest: DELIVERIES[820].pull,
-      mergeCommit: DELIVERIES[820].merge,
-      trustedHeadSha: DELIVERIES[820].head,
+      roots: [
+        {
+          root: 820,
+          pullRequest: DELIVERIES[820].pull,
+          mergeCommit: DELIVERIES[820].merge,
+          trustedHeadSha: DELIVERIES[820].head,
+        },
+      ],
     },
   ]);
 });

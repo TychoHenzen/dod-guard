@@ -204,7 +204,7 @@ function hierarchyChain(options = {}) {
     stateReason: "not_planned",
     evidence: ["Pure hierarchy record."],
   });
-  const hierarchy = issue(901, { state: "closed", parent: 900, children: [775], comments: [{ id: 90101, body }] });
+  const hierarchy = issue(901, { state: "closed", parent: 900, children: [775], comments: [{ id: 90_101, body }] });
   hierarchy.state_reason = "not_planned";
   snapshot.issues.push(hierarchy, issue(900, { children: [901] }));
   snapshot.items.push(item(901, "Done", { parent: 900 }), item(900, "Backlog"));
@@ -271,17 +271,16 @@ test("an issue held before the walk is not closed as a parent", () => {
   const snapshot = chainSnapshot(1);
   const root = snapshot.issues.find(({ number }) => number === 840);
   root.body = supersedesBody([777, 2001]);
-  const secondRoot = issue(841, { state: "closed", body: supersedesBody([2001]), comments: [completionComment(841)] });
-  snapshot.issues.push(secondRoot);
-  snapshot.items.push(item(841, "Done", { linked: [DELIVERIES[841].pull] }));
-  snapshot.pullRequests.push(pull(841));
+  // #841 also replaces #2001 and is still open in Todo, so #2001 is held before the walk reaches it.
+  snapshot.issues.push(issue(841, { body: supersedesBody([2001]) }));
+  snapshot.items.push(item(841, "Todo"));
   const plan = planClosures(snapshot);
   assert.deepEqual(
     plan.closes.map(({ issue, rule }) => [issue, rule]),
     [[777, "replaced-original"]],
   );
   assert.deepEqual(holdOf(plan, 2001).reasons, [
-    "superseded by more than one root: #840, #841",
+    "root #841 unverified: completion evidence missing",
     "parent close refused: issue is held",
   ]);
   const closed = new Set(plan.closes.map(({ issue }) => issue));
