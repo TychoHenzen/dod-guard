@@ -33,18 +33,23 @@ function applyFile(root, file, text) {
   fs.writeFileSync(target, text);
 }
 
-// Commits what the index holds, without staging the folder first.
-function commitIndex(root, date) {
+// Commits what the index holds, without staging the folder first. A test that reads commit subjects names its own.
+function commitIndex(root, date, subject = "c") {
   // biome-ignore lint/style/useNamingConvention: git defines these environment variable names.
-  git(root, ["commit", "-q", "--allow-empty", "-m", "c"], { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
+  git(root, ["commit", "-q", "--allow-empty", "-m", subject], { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
   return git(root, ["rev-parse", "HEAD"]);
 }
 
-function commitAt(root, date, files) {
+// Writes each {file: text} entry, where null deletes the file, and stages the whole folder.
+function stageFiles(root, files) {
   for (const [file, text] of Object.entries(files)) {
     applyFile(root, file, text);
   }
   git(root, ["add", "-A", "-f"]);
+}
+
+function commitAt(root, date, files) {
+  stageFiles(root, files);
   return commitIndex(root, date);
 }
 
@@ -58,4 +63,4 @@ async function withDatedRepo(use) {
   }
 }
 
-export { commitAt, commitIndex, git, withDatedRepo };
+export { commitAt, commitIndex, git, stageFiles, withDatedRepo };

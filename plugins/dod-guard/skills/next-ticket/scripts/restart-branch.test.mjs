@@ -2,12 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { commitAt, git, withDatedRepo } from "../../../lib/harness/dated-repo.mjs";
-import { classify } from "./resume-state-classify.mjs";
 import { BRANCH, exitCode, makeScenario, RESTART_DATE, runRestart, SHOP } from "./testing/restart-repo.mjs";
 
-const ME = "TychoHenzen";
-const FIRST_PLAN = 5;
-const REPLACEMENT_PLAN = 6;
 const MERGE_TREE = ["merge-tree", "--write-tree", "--name-only", "origin/master", "HEAD"];
 
 // How the superseded restart worked before: the default branch's files in one commit whose only parent is the old tip.
@@ -67,32 +63,5 @@ test("Keeps: the restart keeps the old commits as history and moves only the bra
       refsBefore.filter((line) => !refsAfter.includes(line)),
       [`refs/heads/${BRANCH} ${oldTip}`],
     );
-  });
-});
-
-function comment(id, createdAt, task) {
-  const body = `## Step plan: ${task}\n\nbody`;
-  // biome-ignore lint/style/useNamingConvention: GitHub's comment shape uses snake_case keys.
-  return { id, created_at: createdAt, user: { login: ME }, author_association: "OWNER", body };
-}
-
-// The branch as the resume classifier reads it: its tip, the tip's committer date and its distance from master.
-function classified(root, comments) {
-  const tip = git(root, ["rev-parse", "HEAD"]);
-  const tipDate = git(root, ["log", "-1", "--format=%cI"]);
-  const ahead = Number(git(root, ["rev-list", "--count", "origin/master..HEAD"]));
-  return classify({ comments, login: ME, tip, tipDate, ahead });
-}
-
-test("Keeps: the next resume of a restarted branch reads it as resumable", async () => {
-  await withDatedRepo((root) => {
-    makeScenario(root);
-    const comments = [
-      comment(FIRST_PLAN, "2026-01-10T00:00:00Z", "task-1"),
-      comment(REPLACEMENT_PLAN, "2026-02-01T00:00:00Z", "task-1"),
-    ];
-    assert.equal(classified(root, comments).state, "superseded");
-    assert.equal(runRestart(root).status, 0);
-    assert.equal(classified(root, comments).state, "resumable");
   });
 });

@@ -1,22 +1,14 @@
-// The classification rules behind resume-state.mjs. Every function is pure.
+// The classification rules behind resume-state.mjs. Every function is pure: the subjects of the branch's commits reach
+// classify only through the reader its caller hands it, which it calls only when a replaced plan needs them.
 import { readHandoffMatrix } from "../../../lib/handoff-matrix.mjs";
-import { acceptedPlans, firstLine, isBy, latest, postedAt, taskOf } from "../../../lib/step-plan-comments.mjs";
+import { firstLine, isBy, latest, taskOf } from "../../../lib/step-plan-comments.mjs";
+import { isTipPrefix, replacedWork } from "./resume-state-replaced.mjs";
 
 const HANDOFF_HEADING = "## Implementation handoff";
-const MIN_SHA_LENGTH = 7;
 
 function namesTip(handoff, tip) {
   const head = readHandoffMatrix(handoff.body).headSha;
-  const sha = typeof head === "string" ? head.toLowerCase() : "";
-  return sha.length >= MIN_SHA_LENGTH && tip.toLowerCase().startsWith(sha);
-}
-
-// A task whose plan was posted more than once and whose newest plan postdates the tip: the plan was replaced after
-// the work. A first plan for a task (the step-plan-missing flow) is never a replacement.
-function replacedPlan(comments, login, tipTime) {
-  const byTask = Map.groupBy(acceptedPlans(comments, login), taskOf);
-  const newest = [...byTask.values()].filter((plans) => plans.length > 1).map(latest);
-  return latest(newest.filter((plan) => postedAt(plan) > tipTime));
+  return typeof head === "string" && isTipPrefix(head, tip);
 }
 
 function liveHandoff({ comments, login, tip }) {
@@ -28,17 +20,26 @@ function liveHandoff({ comments, login, tip }) {
   return { state: "live-handoff", reason: `handoff comment ${handoff.id} names the branch tip ${tip}` };
 }
 
-function supersededDesign({ comments, login, tip, tipDate, ahead }) {
-  const plan = ahead > 0 ? replacedPlan(comments, login, Date.parse(tipDate)) : undefined;
-  if (plan === undefined) {
+function supersededDesign(input) {
+  if (input.ahead === 0) {
     return;
   }
+  const work = replacedWork(input);
+  if (work === undefined) {
+    return;
+  }
+  const { plan, subject } = work;
   const replaced = `step plan comment ${plan.id} for ${taskOf(plan)} replaced an earlier plan`;
-  return { state: "superseded", reason: `${replaced} after the branch tip ${tip}` };
+  const held = `the branch holds that task's commit "${subject}"`;
+  return { state: "superseded", reason: `${replaced} after the branch tip ${input.tip}, and ${held}` };
 }
 
-const RESUMABLE = { state: "resumable", reason: "no handoff names the tip and no step plan was replaced after it" };
+const RESUMABLE = {
+  state: "resumable",
+  reason: "no handoff names the tip, and no step plan replaced after it replaces work the branch holds",
+};
 
+// `branchSubjects` returns the subjects of the commits that hold the branch's work, as resume-state-git.mjs reads them.
 function classify(input) {
   return liveHandoff(input) ?? supersededDesign(input) ?? RESUMABLE;
 }

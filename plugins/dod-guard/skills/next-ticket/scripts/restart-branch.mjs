@@ -24,6 +24,7 @@ import process from "node:process";
 // biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
+import { restartSubject } from "./restart-subject.mjs";
 
 const FLAGS = Object.freeze({ root: "dir", issue: "n", default: "branch", attribution: "line" });
 const REQUIRED = Object.freeze(["root", "issue", "default"]);
@@ -100,7 +101,7 @@ function restart({ root, issue, default: base, attribution }) {
     restoreFrom(root, previousTip);
     return { outcome: "restart-not-clean", remainder: [difference] };
   }
-  const title = `chore: restart #${issue} from ${base} after a superseded design`;
+  const title = restartSubject(issue, base);
   const message = [title, attribution].filter(Boolean).flatMap((paragraph) => ["-m", paragraph]);
   const tree = read(root, ["rev-parse", `${upstream}^{tree}`]);
   const commit = read(root, ["commit-tree", tree, "-p", previousTip, "-p", upstream, ...message]);
