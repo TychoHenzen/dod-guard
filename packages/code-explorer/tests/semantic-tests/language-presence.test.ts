@@ -74,9 +74,10 @@ it("treats a sensitive .env.py as no python source, as the mirror does", async (
 });
 
 it("skips symlinks without throwing", {
-  skip: process.platform === "win32"
-    ? "symlink creation needs privilege on Windows"
-    : false,
+  skip:
+    process.platform === "win32"
+      ? "symlink creation needs privilege on Windows"
+      : false,
 }, async () => {
   const root = mkdtempSync(join(tmpdir(), "code-explorer-presence-link-"));
   const outside = mkdtempSync(join(tmpdir(), "code-explorer-presence-away-"));

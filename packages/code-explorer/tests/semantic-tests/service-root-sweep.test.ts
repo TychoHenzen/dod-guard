@@ -16,8 +16,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { it } from "node:test";
-import { createNativePythonMirror } from "../../src/semantic/python-mirror/python-mirror-runtime.js";
 import { makeTreeReadOnly } from "../../src/semantic/python-mirror/python-mirror-permissions.js";
+import { createNativePythonMirror } from "../../src/semantic/python-mirror/python-mirror-runtime.js";
 import { createFilteredWorkspace } from "../../src/semantic/workspace/filtered-workspace.js";
 import { removeServiceTree } from "../../src/semantic/workspace/owned-resources.js";
 import { OWNER_MARKER_FILE } from "../../src/semantic/workspace/service-root.js";
@@ -98,53 +98,49 @@ it("keeps dead-owner and old unmarked roots that another user owns", () => {
   }
 });
 
-it(
-  "removes a dead-owner root holding a link without touching its target",
-  { skip: symlinkSkip },
-  () => {
-    const directory = mkdtempSync(join(tmpdir(), "code-explorer-sweep-fixture-"));
-    const outside = mkdtempSync(join(tmpdir(), "code-explorer-sweep-victim-"));
-    try {
-      const victim = join(outside, "secret.txt");
-      writeFileSync(victim, "secret\n");
-      chmodSync(victim, 0o600);
-      const deadPid = spawnSync(process.execPath, ["-e", ""]).pid;
-      const dead = makeRoot(directory, "code-explorer-native-dead", {
-        pid: deadPid,
-      });
-      symlinkSync(victim, join(dead, "link"));
-      const removed = sweepStaleServiceRoots(sweepDeps(directory));
-      assert.deepEqual(removed, ["code-explorer-native-dead"]);
-      assert.equal(existsSync(dead), false);
-      assert.equal(readFileSync(victim, "utf8"), "secret\n");
-      assert.equal(statSync(victim).mode & 0o777, 0o600);
-    } finally {
-      removeServiceTree(directory);
-      removeServiceTree(outside);
-    }
-  },
-);
+it("removes a dead-owner root holding a link without touching its target", {
+  skip: symlinkSkip,
+}, () => {
+  const directory = mkdtempSync(join(tmpdir(), "code-explorer-sweep-fixture-"));
+  const outside = mkdtempSync(join(tmpdir(), "code-explorer-sweep-victim-"));
+  try {
+    const victim = join(outside, "secret.txt");
+    writeFileSync(victim, "secret\n");
+    chmodSync(victim, 0o600);
+    const deadPid = spawnSync(process.execPath, ["-e", ""]).pid;
+    const dead = makeRoot(directory, "code-explorer-native-dead", {
+      pid: deadPid,
+    });
+    symlinkSync(victim, join(dead, "link"));
+    const removed = sweepStaleServiceRoots(sweepDeps(directory));
+    assert.deepEqual(removed, ["code-explorer-native-dead"]);
+    assert.equal(existsSync(dead), false);
+    assert.equal(readFileSync(victim, "utf8"), "secret\n");
+    assert.equal(statSync(victim).mode & 0o777, 0o600);
+  } finally {
+    removeServiceTree(directory);
+    removeServiceTree(outside);
+  }
+});
 
-it(
-  "never follows a link named like a service root",
-  { skip: symlinkSkip },
-  () => {
-    const directory = mkdtempSync(join(tmpdir(), "code-explorer-sweep-fixture-"));
-    const outside = mkdtempSync(join(tmpdir(), "code-explorer-sweep-victim-"));
-    try {
-      const target = join(outside, "code-explorer-native-target");
-      mkdirSync(target);
-      utimesSync(target, dayAgo(), dayAgo());
-      symlinkSync(target, join(directory, "code-explorer-native-link"), "dir");
-      const removed = sweepStaleServiceRoots(sweepDeps(directory));
-      assert.deepEqual(removed, []);
-      assert.equal(existsSync(target), true);
-    } finally {
-      removeServiceTree(directory);
-      removeServiceTree(outside);
-    }
-  },
-);
+it("never follows a link named like a service root", {
+  skip: symlinkSkip,
+}, () => {
+  const directory = mkdtempSync(join(tmpdir(), "code-explorer-sweep-fixture-"));
+  const outside = mkdtempSync(join(tmpdir(), "code-explorer-sweep-victim-"));
+  try {
+    const target = join(outside, "code-explorer-native-target");
+    mkdirSync(target);
+    utimesSync(target, dayAgo(), dayAgo());
+    symlinkSync(target, join(directory, "code-explorer-native-link"), "dir");
+    const removed = sweepStaleServiceRoots(sweepDeps(directory));
+    assert.deepEqual(removed, []);
+    assert.equal(existsSync(target), true);
+  } finally {
+    removeServiceTree(directory);
+    removeServiceTree(outside);
+  }
+});
 
 it("isOwnerAlive treats ESRCH as dead and EPERM as alive", () => {
   const gone = Object.assign(new Error("no such process"), { code: "ESRCH" });
@@ -199,10 +195,7 @@ function makeRoot(
   const path = join(directory, name);
   mkdirSync(path);
   if (marker)
-    writeFileSync(
-      join(path, OWNER_MARKER_FILE),
-      `${JSON.stringify(marker)}\n`,
-    );
+    writeFileSync(join(path, OWNER_MARKER_FILE), `${JSON.stringify(marker)}\n`);
   return path;
 }
 

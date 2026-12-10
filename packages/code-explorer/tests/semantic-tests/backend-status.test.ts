@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { createBackendStatusReport } from "../../src/semantic/backend-status/backend-status.js";
 import {
   createPythonAdapter,
   createRustAdapter,
 } from "../../src/semantic/adapters/language-adapter.js";
+import { createBackendStatusReport } from "../../src/semantic/backend-status/backend-status.js";
 import { statusBackend } from "../testing/backend/\
 backend-status-test-support.js";
 
