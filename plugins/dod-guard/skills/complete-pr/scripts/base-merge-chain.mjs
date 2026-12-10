@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// The check complete-pr runs when a ready structured pull request's head moved after its ## Preflight
-// checkpoint was written ("Head moved by an update from the base branch" in SKILL.md). lib/base-merge-chain.mjs
-// holds the judgement.
+// The check behind "Head moved by an update from the base branch" in complete-pr's SKILL.md, for a structured
+// pull request whose head moved after its ## Preflight checkpoint. lib/base-merge-chain.mjs holds the judgement.
 // biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import { readFileSync } from "node:fs";
 // biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
@@ -11,7 +10,8 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { readPreflightCheckpoint } from "../../../lib/preflight-checkpoint.mjs";
 import { decodeText } from "../../../lib/read-text.mjs";
-import { ChainReadError, judgeBaseMergeChain, SHA } from "./lib/base-merge-chain.mjs";
+import { judgeBaseMergeChain } from "./lib/base-merge-chain.mjs";
+import { ChainReadError, SHA } from "./lib/base-merge-git.mjs";
 import { runGit } from "./lib/git-runner.mjs";
 
 const USAGE = `usage: base-merge-chain.mjs --handoff-file=<path> --head-sha=<sha> --base-ref=<ref>
@@ -30,18 +30,25 @@ Exit 2 is a usage error, an unreadable handoff, or a commit the checkout lacks: 
 request head and the base branch first. The check reads git and writes nothing.`;
 
 const EXIT_CODES = { "base-merges": 0, refused: 1, unmoved: 3 };
+const FLAGS = new Set(["base-ref", "handoff-file", "head-sha", "repo-dir"]);
+
+// A flag given with no value parses as "true", which names no file or ref.
+function hasValue(value) {
+  return typeof value === "string" && value !== "" && value !== "true";
+}
+
+function isComplete(args) {
+  const known = Object.keys(args).every((name) => FLAGS.has(name));
+  return known && SHA.test(String(args["head-sha"])) && hasValue(args["base-ref"]) && hasValue(args["handoff-file"]);
+}
 
 function inputsFrom(argv) {
   const args = parseArgs(argv);
-  const known = new Set(["base-ref", "handoff-file", "head-sha", "repo-dir"]);
-  if (args === null || Object.keys(args).some((name) => !known.has(name))) {
+  if (!(args && isComplete(args))) {
     return null;
   }
-  const { "base-ref": baseRef, "handoff-file": handoffFile, "head-sha": headSha } = args;
-  if (!(SHA.test(headSha ?? "") && baseRef && baseRef !== "true" && handoffFile && handoffFile !== "true")) {
-    return null;
-  }
-  return { baseRef, handoffFile, headSha, repoDir: args["repo-dir"] ?? "." };
+  const { "base-ref": baseRef, "handoff-file": handoffFile, "head-sha": headSha, "repo-dir": repoDir = "." } = args;
+  return { baseRef, handoffFile, headSha, repoDir };
 }
 
 // One commit for every row, or a refusal reason; a record the reader refuses is a read error.
