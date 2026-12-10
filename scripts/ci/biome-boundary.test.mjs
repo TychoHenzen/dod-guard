@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { report, withCheckout, write } from "./harness/biome-checkout.mjs";
 
-const NODE_IMPORT = 'import { readFileSync } from "node:fs";\n\nexport const read = readFileSync;\n';
+// The `var` draws noVar in every file Biome lints, so a probe with no diagnostic at all was skipped.
+const NODE_IMPORT = 'import { readFileSync } from "node:fs";\n\nexport var read = readFileSync;\n';
 // One file from each place where Node code lives. browser-server is the Node side of
 // code-explorer's browser view, so it sits next to browser code without being browser code.
 const NODE_SOURCES = [
@@ -33,11 +34,17 @@ test("Biome warns on a Node import only in browser code, and the warning does no
       write(root, path, NODE_IMPORT);
     }
     const { status, diagnostics } = report(root);
-    const warned = diagnostics
-      .filter(({ category }) => category === NODE_MODULES_RULE)
-      .map(({ location }) => location.path.replace(BACKSLASH, "/"));
+    const filesWith = (rule) =>
+      [
+        ...new Set(
+          diagnostics
+            .filter(({ category }) => rule === undefined || category === rule)
+            .map(({ location }) => location.path.replace(BACKSLASH, "/")),
+        ),
+      ].sort();
 
-    assert.deepEqual([...new Set(warned)].sort(), [...BROWSER_SOURCES].sort());
+    assert.deepEqual(filesWith(), [...NODE_SOURCES, ...BROWSER_SOURCES].sort(), "Biome must lint every probe");
+    assert.deepEqual(filesWith(NODE_MODULES_RULE), [...BROWSER_SOURCES].sort());
     assert.equal(status, 0, "a noNodejsModules warning must not fail biome:check");
   });
 });
