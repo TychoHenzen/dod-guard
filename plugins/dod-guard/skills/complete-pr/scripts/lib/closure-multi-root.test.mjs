@@ -2,8 +2,11 @@
 import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
-import { holdOf, item, recordedSnapshot, supersedesBody } from "./closure.test-support.mjs";
 import { planClosures } from "./closure-plan.mjs";
+import { supersedesBody } from "./harness/closure-bodies.mjs";
+import { item } from "./harness/closure-entries.mjs";
+import { holdOf } from "./harness/closure-reads.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 // The shape: epic #683 with sub-issues #775 and #776 (open, replaced by verified roots #818 and #820)
 // and #777 (closed as not_planned and Done), which roots #840 and #841 both name in their supersedes

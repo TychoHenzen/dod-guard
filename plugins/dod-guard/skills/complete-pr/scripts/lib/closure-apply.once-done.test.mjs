@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fakeGitHub, mutating, recordedSnapshot, setField, snapshotAfter } from "./closure.test-support.mjs";
 import { applyClosures } from "./closure-apply.mjs";
 import { planClosures } from "./closure-plan.mjs";
+import { mutating } from "./harness/closure-fake-calls.mjs";
+import { fakeGitHub } from "./harness/closure-fake-github.mjs";
+import { itemOf, setField } from "./harness/closure-project-fields.mjs";
+import { snapshotAfter } from "./harness/closure-reads.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 const ROOT = 818;
 const STATE_REASON = "state_reason";
 
 function mergedButNotDone() {
   const snapshot = recordedSnapshot({ roots: [] });
-  setField(snapshot, ROOT, "Status", { name: "In Progress" });
+  setField(itemOf(snapshot, ROOT), "Status", { name: "In Progress" });
   snapshot.issues.find(({ number }) => number === ROOT)[STATE_REASON] = "completed";
   return snapshot;
 }

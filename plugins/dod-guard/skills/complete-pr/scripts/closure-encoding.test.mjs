@@ -8,8 +8,10 @@ import test, { after } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runCli } from "./closure.mjs";
 import { capture } from "./fixtures/closure-cli.mjs";
-import { fakeGitHub, mergeResult, REPOSITORY, recordedSnapshot } from "./lib/closure.test-support.mjs";
+import { mergeResult, REPOSITORY } from "./lib/harness/closure-deliveries.mjs";
+import { fakeGitHub } from "./lib/harness/closure-fake-github.mjs";
 import { HANDOFF } from "./lib/harness/closure-record-handoff.mjs";
+import { recordedSnapshot } from "./lib/harness/closure-snapshots.mjs";
 
 const SCRIPT = fileURLToPath(new URL("closure.mjs", import.meta.url));
 const utf8Bom = (text) => Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(text, "utf8")]);

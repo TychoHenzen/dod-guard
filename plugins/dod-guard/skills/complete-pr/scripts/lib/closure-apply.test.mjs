@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fakeGitHub, mutating, recordedSnapshot } from "./closure.test-support.mjs";
 import { applyClosures } from "./closure-apply.mjs";
 import { FULL_CLOSE, REPLACED_ORIGINAL, stepNames } from "./harness/closure-apply-steps.mjs";
+import { mutating } from "./harness/closure-fake-calls.mjs";
+import { fakeGitHub } from "./harness/closure-fake-github.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 test("apply comments, closes, reads back, and sets Done for a replaced original", () => {
   const snapshot = recordedSnapshot({ roots: [840] });

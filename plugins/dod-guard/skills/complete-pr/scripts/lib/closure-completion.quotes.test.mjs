@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { completionComment, patchesTo, quotingComment } from "./closure.test-support.mjs";
 import { parseCompletionRecord, recordComments } from "./closure-records.mjs";
+import { quotingComment } from "./harness/closure-bodies.mjs";
 import {
   CLOSING_ISSUE,
   closingComments,
@@ -12,6 +12,8 @@ import {
   SETTLED,
   snapshotWithComments,
 } from "./harness/closure-completion-cases.mjs";
+import { completionComment } from "./harness/closure-entries.mjs";
+import { patchesTo } from "./harness/closure-reads.mjs";
 
 const REAL_RECORD_COMMENT_ID = 84_001;
 const BROKEN_RECORD_COMMENT_ID = 555;

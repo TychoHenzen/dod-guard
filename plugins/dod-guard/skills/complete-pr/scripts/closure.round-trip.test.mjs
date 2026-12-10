@@ -11,8 +11,9 @@ import {
   ROOT,
   roundTripFixture,
 } from "./fixtures/closure-round-trip-routes.mjs";
-import { DELIVERIES, FOREIGN_REPOSITORY, holdOf, REPOSITORY } from "./lib/closure.test-support.mjs";
 import { OWNER } from "./lib/fixtures/rest-shapes.mjs";
+import { DELIVERIES, FOREIGN_REPOSITORY, REPOSITORY } from "./lib/harness/closure-deliveries.mjs";
+import { holdOf } from "./lib/harness/closure-reads.mjs";
 
 const STATUS_WRITE = [
   "api",

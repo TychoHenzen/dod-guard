@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { holdOf } from "./closure.test-support.mjs";
 import { planClosures } from "./closure-plan.mjs";
 import { archive, handClosed } from "./harness/closure-hand-closed.mjs";
+import { holdOf } from "./harness/closure-reads.mjs";
 
 // The parent walk judges sub-issues through closureEvidence with purpose "delivered", which the
 // report rule does not touch, so an open parent still waits on its abandoned sub-issues.

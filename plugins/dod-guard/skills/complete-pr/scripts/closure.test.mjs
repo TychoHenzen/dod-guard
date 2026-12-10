@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { runCli } from "./closure.mjs";
 import { capture, saved, shippedPlan } from "./fixtures/closure-cli.mjs";
-import { recordedSnapshot } from "./lib/closure.test-support.mjs";
+import { recordedSnapshot } from "./lib/harness/closure-snapshots.mjs";
 
 test("the shipped plan command prints the planned close for a verified root", async () => {
   const file = await saved("snapshot.json", recordedSnapshot({ roots: [840] }));

@@ -4,8 +4,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { indexSnapshot } from "../../../../lib/closure-index.mjs";
-import { DELIVERIES, recordedSnapshot } from "./closure.test-support.mjs";
 import { judgeDelivery } from "./closure-delivery.mjs";
+import { DELIVERIES } from "./harness/closure-deliveries.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 const LEGACY = 818;
 const SHA_LENGTH = 40;

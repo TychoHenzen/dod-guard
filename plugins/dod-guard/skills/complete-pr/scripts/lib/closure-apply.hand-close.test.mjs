@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fakeGitHub, issue, item, recordedSnapshot, snapshotAfter } from "./closure.test-support.mjs";
 import { applyClosures } from "./closure-apply.mjs";
 import { planClosures } from "./closure-plan.mjs";
 import { evidenceCount, REPLACED_ORIGINAL } from "./harness/closure-apply-steps.mjs";
+import { issue, item } from "./harness/closure-entries.mjs";
+import { fakeGitHub } from "./harness/closure-fake-github.mjs";
+import { snapshotAfter } from "./harness/closure-reads.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 // disc-golf #60 shape: roots [840] keeps the usual close of #777 in the plan, and #2001 is an owner
 // hand close as not_planned on an In Progress Project item.

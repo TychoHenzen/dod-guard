@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { completionComment, recordedSnapshot } from "./closure.test-support.mjs";
 import { planClosures } from "./closure-plan.mjs";
+import { completionComment } from "./harness/closure-entries.mjs";
 import { handClosed } from "./harness/closure-hand-closed.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 const HAND_CLOSED = [684, 779, 780, 781, 782, 875];
 const JSON_BLOCK = /```json[\s\S]*```/;

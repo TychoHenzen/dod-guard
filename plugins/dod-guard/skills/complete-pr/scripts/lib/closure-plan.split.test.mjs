@@ -2,21 +2,15 @@
 import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
-import {
-  completionComment,
-  DELIVERIES,
-  fakeGitHub,
-  holdOf,
-  issue,
-  item,
-  mutating,
-  pull,
-  REPOSITORY,
-  recordedSnapshot,
-  supersedesBody,
-} from "./closure.test-support.mjs";
 import { applyClosures } from "./closure-apply.mjs";
 import { planClosures } from "./closure-plan.mjs";
+import { supersedesBody } from "./harness/closure-bodies.mjs";
+import { DELIVERIES, REPOSITORY } from "./harness/closure-deliveries.mjs";
+import { completionComment, issue, item, pull } from "./harness/closure-entries.mjs";
+import { mutating } from "./harness/closure-fake-calls.mjs";
+import { fakeGitHub } from "./harness/closure-fake-github.mjs";
+import { holdOf } from "./harness/closure-reads.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 const SPLIT = 777;
 const FIRST_REPLACEMENT = 840;

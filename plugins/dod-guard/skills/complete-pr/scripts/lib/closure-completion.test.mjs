@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DELIVERIES, fakeGitHub, mergeResult, REPOSITORY, recordedSnapshot } from "./closure.test-support.mjs";
 import { recordCompletion } from "./closure-completion.mjs";
 import { recordComments } from "./closure-records.mjs";
 import {
@@ -11,6 +10,9 @@ import {
   recordFor,
   SETTLED,
 } from "./harness/closure-completion-cases.mjs";
+import { DELIVERIES, mergeResult, REPOSITORY } from "./harness/closure-deliveries.mjs";
+import { fakeGitHub } from "./harness/closure-fake-github.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 const CHILD_ISSUE = 777;
 const PENDING_ROWS_OPEN = /"pendingRows": \[\n {4}"AC-11"\n {2}\]/;

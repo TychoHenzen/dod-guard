@@ -1,19 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  DELIVERIES,
-  FOREIGN_REPOSITORY,
-  fakeGitHub,
-  foreignItem,
-  holdOf,
-  mutating,
-  REPOSITORY,
-  recordedSnapshot,
-  setField,
-} from "./closure.test-support.mjs";
 import { applyClosures } from "./closure-apply.mjs";
 import { planClosures } from "./closure-plan.mjs";
 import { renderClosureEvidence } from "./closure-records.mjs";
+import { DELIVERIES, FOREIGN_REPOSITORY, REPOSITORY } from "./harness/closure-deliveries.mjs";
+import { foreignItem } from "./harness/closure-entries.mjs";
+import { mutating } from "./harness/closure-fake-calls.mjs";
+import { fakeGitHub } from "./harness/closure-fake-github.mjs";
+import { itemOf, setField } from "./harness/closure-project-fields.mjs";
+import { holdOf } from "./harness/closure-reads.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 function closeOf(plan, number) {
   return plan.closes.find((close) => close.issue === number);
@@ -27,15 +23,11 @@ function pullOf(snapshot, number) {
   return snapshot.pullRequests.find((entry) => entry.number === number);
 }
 
-function itemOf(snapshot, number) {
-  return snapshot.items.find(({ content }) => content.number === number && content.repository === REPOSITORY);
-}
-
 // AC-01: a record whose repository cannot be determined is held with no issue, and it never
 // supplies an item id, a Status, or a pull request to any decision.
 test("AC-01: records without repository identity are held and never used by a decision", () => {
   const snapshot = recordedSnapshot();
-  setField(snapshot, 777, "Repository", null);
+  setField(itemOf(snapshot, 777), "Repository", null);
   delete itemOf(snapshot, 777).content.repository;
   delete issueOf(snapshot, 775).repository;
   delete pullOf(snapshot, DELIVERIES[820].pull).repository;
@@ -68,7 +60,7 @@ test("AC-01: records without repository identity are held and never used by a de
 test("AC-02: a foreign Project item sharing a target number takes part in no decision", () => {
   const built = (foreignFirst) => {
     const snapshot = recordedSnapshot({ roots: [840] });
-    const foreign = foreignItem(777, "Done", FOREIGN_REPOSITORY, { parent: 683, linked: [DELIVERIES[840].pull] });
+    const foreign = foreignItem(777, "Done", { parent: 683, linked: [DELIVERIES[840].pull] });
     snapshot.items = foreignFirst ? [foreign, ...snapshot.items] : [...snapshot.items, foreign];
     return snapshot;
   };
@@ -175,7 +167,7 @@ test("AC-04: the recorded snapshot still closes 775 and 776 with the same delive
 // AC-06: a Status that is present but is not a string is held, and is never read as Done or repaired.
 test("AC-06: an object Status is held as unreadable, not read as Done or repaired", () => {
   const snapshot = recordedSnapshot({ roots: [840] });
-  setField(snapshot, 777, "Status", { name: { raw: "Done", html: "Done" } });
+  setField(itemOf(snapshot, 777), "Status", { name: { raw: "Done", html: "Done" } });
   Object.assign(issueOf(snapshot, 777), {
     state: "closed",
     state_reason: "completed",

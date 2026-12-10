@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fakeGitHub, quotingComment, REPOSITORY, recordedSnapshot } from "./closure.test-support.mjs";
 import { applyClosures } from "./closure-apply.mjs";
 import { renderClosureEvidence } from "./closure-records.mjs";
 import {
@@ -10,6 +9,10 @@ import {
   REPLACED_ORIGINAL,
   stepNames,
 } from "./harness/closure-apply-steps.mjs";
+import { quotingComment } from "./harness/closure-bodies.mjs";
+import { REPOSITORY } from "./harness/closure-deliveries.mjs";
+import { fakeGitHub } from "./harness/closure-fake-github.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 const QUOTE_ID = 7001;
 const COMMENTS_ROUTE = `repos/${REPOSITORY}/issues/777/comments`;

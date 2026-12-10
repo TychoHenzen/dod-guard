@@ -1,5 +1,7 @@
-import { fakeGitHub, mergeResult, REPOSITORY, recordedSnapshot } from "../closure.test-support.mjs";
 import { recordCompletion } from "../closure-completion.mjs";
+import { mergeResult, REPOSITORY } from "./closure-deliveries.mjs";
+import { fakeGitHub } from "./closure-fake-github.mjs";
+import { recordedSnapshot } from "./closure-snapshots.mjs";
 
 export const CLOSING_ISSUE = 683;
 export const QUOTING_COMMENT_ID = 7001;
