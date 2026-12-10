@@ -1,24 +1,9 @@
-// The classification rules behind resume-state.mjs. Every function is pure: the subjects of the branch's commits reach
-// classify only through the reader its caller hands it, which it calls only when a replaced plan needs them.
-import { readHandoffMatrix } from "../../../lib/handoff-matrix.mjs";
-import { firstLine, isBy, latest, taskOf } from "../../../lib/step-plan-comments.mjs";
-import { isTipPrefix, replacedWork } from "./resume-state-replaced.mjs";
-
-const HANDOFF_HEADING = "## Implementation handoff";
-
-function namesTip(handoff, tip) {
-  const head = readHandoffMatrix(handoff.body).headSha;
-  return typeof head === "string" && isTipPrefix(head, tip);
-}
-
-function liveHandoff({ comments, login, tip }) {
-  const own = comments.filter((comment) => firstLine(comment) === HANDOFF_HEADING && isBy(comment, login));
-  const handoff = latest(own);
-  if (handoff === undefined || !namesTip(handoff, tip)) {
-    return;
-  }
-  return { state: "live-handoff", reason: `handoff comment ${handoff.id} names the branch tip ${tip}` };
-}
+// The classification rules behind resume-state.mjs. Every function is pure: the subjects of the branch's commits and
+// the post-push proof reach classify only through the readers its caller hands it, which it calls only when a replaced
+// plan or a handoff that names the tip needs them.
+import { taskOf } from "../../../lib/step-plan-comments.mjs";
+import { handoffState } from "./resume-state-handoff.mjs";
+import { replacedWork } from "./resume-state-replaced.mjs";
 
 function supersededDesign(input) {
   if (input.ahead === 0) {
@@ -39,9 +24,11 @@ const RESUMABLE = {
   reason: "no handoff names the tip, and no step plan replaced after it replaces work the branch holds",
 };
 
-// `branchSubjects` returns the subjects of the commits that hold the branch's work, as resume-state-git.mjs reads them.
+// `branchSubjects` returns the subjects of the commits that hold the branch's work, as resume-state-git.mjs reads them,
+// and `proveHandoff` the post-push proof of a handoff's text at the tip. A handoff that names the tip is checked first,
+// live or stale, so a branch whose handoff names its tip is never restarted.
 function classify(input) {
-  return liveHandoff(input) ?? supersededDesign(input) ?? RESUMABLE;
+  return handoffState(input) ?? supersededDesign(input) ?? RESUMABLE;
 }
 
 // The tip that holds the newest work, as {tip, tipDate, ahead}. `origin` is read from origin/<branch>. `local` is read
