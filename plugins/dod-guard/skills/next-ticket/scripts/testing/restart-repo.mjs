@@ -10,6 +10,8 @@ const SCRIPT = fileURLToPath(new URL("../restart-branch.mjs", import.meta.url));
 const BRANCH = "codex/645-shop-ordering";
 const SHOP = "docs/SHOP_ORDERING.md";
 const RESTART_DATE = "2026-03-01T00:00:00Z";
+// The subject of the branch's one commit, which its task's step plans name on their Commit line.
+const OLD_DESIGN = "feat: order the shop by the old design (#645)";
 // A runner with no git identity configured, such as CI, still needs one to write the restart commit.
 const IDENTITY = { name: "t", email: "t@example.com" };
 
@@ -20,7 +22,8 @@ function makeScenario(root) {
   git(root, ["symbolic-ref", "HEAD", "refs/heads/master"]);
   commitAt(root, "2026-01-01T00:00:00Z", { "README.md": "readme\n" });
   git(root, ["checkout", "-q", "-b", BRANCH]);
-  const oldTip = commitAt(root, "2026-01-02T00:00:00Z", { "src/old-design.txt": "old\n", [SHOP]: "branch text\n" });
+  const oldFiles = { "src/old-design.txt": "old\n", [SHOP]: "branch text\n" };
+  const oldTip = commitAt(root, "2026-01-02T00:00:00Z", oldFiles, OLD_DESIGN);
   git(root, ["checkout", "-q", "master"]);
   const master = commitAt(root, "2026-01-03T00:00:00Z", {
     [SHOP]: "master text\n",
@@ -65,4 +68,4 @@ function runRestart(root, extra = []) {
   return runCli([`--root=${root}`, "--issue=645", "--default=master", ...extra]);
 }
 
-export { BRANCH, exitCode, makeScenario, RESTART_DATE, runCli, runRestart, SHOP };
+export { BRANCH, exitCode, makeScenario, OLD_DESIGN, RESTART_DATE, runCli, runRestart, SHOP };

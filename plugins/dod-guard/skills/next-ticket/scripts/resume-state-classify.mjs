@@ -1,4 +1,4 @@
-// The classification rules behind resume-state.mjs. Every function is pure: the files the branch changed reach
+// The classification rules behind resume-state.mjs. Every function is pure: the subjects of the branch's commits reach
 // classify only through the reader its caller hands it, which it calls only when a replaced plan needs them.
 import { readHandoffMatrix } from "../../../lib/handoff-matrix.mjs";
 import { firstLine, isBy, latest, taskOf } from "../../../lib/step-plan-comments.mjs";
@@ -28,9 +28,9 @@ function supersededDesign(input) {
   if (work === undefined) {
     return;
   }
-  const { plan, file } = work;
+  const { plan, subject } = work;
   const replaced = `step plan comment ${plan.id} for ${taskOf(plan)} replaced an earlier plan`;
-  const held = `the branch changed ${file}, which that task's plans name`;
+  const held = `the branch holds that task's commit "${subject}"`;
   return { state: "superseded", reason: `${replaced} after the branch tip ${input.tip}, and ${held}` };
 }
 
@@ -39,7 +39,7 @@ const RESUMABLE = {
   reason: "no handoff names the tip, and no step plan replaced after it replaces work the branch holds",
 };
 
-// `changedFiles` returns the paths the branch changed since it left the default branch.
+// `branchSubjects` returns the subjects of the commits that hold the branch's work, as resume-state-git.mjs reads them.
 function classify(input) {
   return liveHandoff(input) ?? supersededDesign(input) ?? RESUMABLE;
 }

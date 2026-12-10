@@ -10,8 +10,10 @@ const ORIGIN = { tip: TIP, tipDate: TIP_DATE, ahead: 0 };
 // biome-ignore lint/security/noSecrets: A made-up git commit SHA, not a credential.
 const LOCAL_TIP = "90177339aabbccddeeff00112233445566778899";
 const LOCAL_DATE = "2026-11-05T11:00:00Z";
-// The file every plan names. A test whose branch changed it leaves only the rule the case is about to keep the branch.
+// The file every plan names, and the Commit line of each task's plans. A test whose branch holds that task's commit
+// leaves only the rule the case is about to keep the branch.
 const WORK = "lib/a.mjs";
+const subjectOf = (task) => `feat: build ${task} (#1)`;
 const MATRIX = (head) => `## Acceptance matrix\n\n\`\`\`json\n[{"id":"R1","headSha":"${head}"}]\n\`\`\`\n`;
 
 function comment({ id, createdAt, body, login = ME, association = "OWNER" }) {
@@ -20,8 +22,8 @@ function comment({ id, createdAt, body, login = ME, association = "OWNER" }) {
 }
 const handoffBody = (head) => `## Implementation handoff\n\n- task-1 done\n\n${MATRIX(head)}`;
 const handoff = (id, head, login = ME) => comment({ id, createdAt: AFTER, body: handoffBody(head), login });
-const planBody = (task) => `## Step plan: ${task}\n\nFile: ${WORK}\n\nbody`;
+const planBody = (task) => `## Step plan: ${task}\n\nFile: ${WORK}\nCommit: ${subjectOf(task)}\n\nbody`;
 const plan = (id, createdAt, { task = "task-2", login = ME, association = "OWNER" } = {}) =>
   comment({ id, createdAt, body: planBody(task), login, association });
 
-export { AFTER, BEFORE, handoff, LOCAL_DATE, LOCAL_TIP, ME, ORIGIN, plan, TIP, TIP_DATE, WORK };
+export { AFTER, BEFORE, handoff, LOCAL_DATE, LOCAL_TIP, ME, ORIGIN, plan, subjectOf, TIP, TIP_DATE, WORK };

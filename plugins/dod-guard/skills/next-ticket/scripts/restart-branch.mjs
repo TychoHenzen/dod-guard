@@ -29,6 +29,11 @@ const FLAGS = Object.freeze({ root: "dir", issue: "n", default: "branch", attrib
 const REQUIRED = Object.freeze(["root", "issue", "default"]);
 const ISSUE_NUMBER = /^[1-9]\d*$/u;
 const EXIT_CODES = Object.freeze({ restarted: 0, "restart-not-clean": 1 });
+// The restart commit's subject for any issue and default branch. resume-state reads it to find where a restart began.
+const RESTART_SUBJECT = /^chore: restart #\d+ from \S+ after a superseded design$/u;
+
+const restartSubject = (issue, base) => `chore: restart #${issue} from ${base} after a superseded design`;
+const isRestartSubject = (subject) => RESTART_SUBJECT.test(subject);
 
 class RestartError extends Error {}
 
@@ -100,7 +105,7 @@ function restart({ root, issue, default: base, attribution }) {
     restoreFrom(root, previousTip);
     return { outcome: "restart-not-clean", remainder: [difference] };
   }
-  const title = `chore: restart #${issue} from ${base} after a superseded design`;
+  const title = restartSubject(issue, base);
   const message = [title, attribution].filter(Boolean).flatMap((paragraph) => ["-m", paragraph]);
   const tree = read(root, ["rev-parse", `${upstream}^{tree}`]);
   const commit = read(root, ["commit-tree", tree, "-p", previousTip, "-p", upstream, ...message]);
@@ -129,4 +134,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   process.exitCode = main(process.argv.slice(2));
 }
 
-export { main };
+export { isRestartSubject, main };

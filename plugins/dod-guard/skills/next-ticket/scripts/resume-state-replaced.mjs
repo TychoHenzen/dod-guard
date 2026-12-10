@@ -1,6 +1,6 @@
 // Whether a step plan replaced after the branch tip replaces work the branch holds, which is what makes
-// resume-state.mjs call a branch superseded. Pure: the files the branch changed come from the reader the caller hands
-// in, called only once a replaced plan needs them.
+// resume-state.mjs call a branch superseded. Pure: the subjects of the branch's commits come from the reader the caller
+// hands in, called only once a replaced plan needs them.
 import { acceptedPlans, headedBody, latest, postedAt, taskOf } from "../../../lib/step-plan-comments.mjs";
 import { parseStepPlans } from "../../../lib/step-plan-parse.mjs";
 
@@ -23,11 +23,14 @@ function buildsOnTip(plan, tip) {
   return bases.some((text) => (text.match(SHA_WORD) ?? []).some((sha) => isTipPrefix(sha, tip)));
 }
 
-// The first file, in the order the branch changed them, that any version of the task's plan names on a File line.
-// A task's work lands in the files its plans name, so a branch that changed none of them holds none of its work.
-function heldFile(plans, changed) {
-  const named = new Set(plans.flatMap((plan) => parseStepPlans(headedBody(plan))[0]?.files ?? []));
-  return changed.find((file) => named.has(file));
+// The newest branch commit subject that any version of the task's plan names on its Commit line. next-ticket commits
+// each task under that line, so a branch with no such commit holds none of the task's work, even where another task's
+// commit changed a file this task's plans name.
+// ASSUMPTION: a plan with no Commit line names no commit of its task; the refinement proof refuses such a plan.
+function heldCommit(plans, subjects) {
+  const named = new Set(plans.map((plan) => parseStepPlans(headedBody(plan))[0]?.commit ?? ""));
+  named.delete("");
+  return subjects.find((subject) => named.has(subject));
 }
 
 // Each task whose plan was posted more than once, whose newest plan postdates the tip, and whose newest plan does not
@@ -40,17 +43,17 @@ function replacedAfterTip(comments, { login, tip, tipTime }) {
     .filter(({ newest }) => postedAt(newest) > tipTime && !buildsOnTip(newest, tip));
 }
 
-// The newest replaced plan for a task whose work the branch holds, as {plan, file} with the changed file that shows
-// it, or undefined when no replaced plan replaces the branch's work.
-function replacedWork({ comments, login, tip, tipDate, changedFiles }) {
+// The newest replaced plan for a task whose work the branch holds, as {plan, subject} with the subject of the commit
+// that shows it, or undefined when no replaced plan replaces the branch's work.
+function replacedWork({ comments, login, tip, tipDate, branchSubjects }) {
   const replaced = replacedAfterTip(comments, { login, tip, tipTime: Date.parse(tipDate) });
   if (replaced.length === 0) {
     return;
   }
-  const changed = changedFiles();
+  const subjects = branchSubjects();
   return replaced
-    .map(({ plans, newest }) => ({ plan: newest, file: heldFile(plans, changed) }))
-    .filter(({ file }) => file !== undefined)
+    .map(({ plans, newest }) => ({ plan: newest, subject: heldCommit(plans, subjects) }))
+    .filter(({ subject }) => subject !== undefined)
     .toSorted((a, b) => postedAt(b.plan) - postedAt(a.plan))[0];
 }
 

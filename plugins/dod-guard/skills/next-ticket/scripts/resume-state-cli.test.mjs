@@ -11,6 +11,7 @@ import {
   LOCAL_TIP,
   ORIGIN,
   plan,
+  subjectOf,
   TIP,
   TIP_DATE,
   WORK,
@@ -19,10 +20,12 @@ import { makeBranch, runResume } from "./testing/resume-repo.mjs";
 
 const FAKE_TIP = { tip: TIP, tipDate: TIP_DATE, ahead: 3 };
 const run = (t, raw, extra = []) => runResume(t, { raw, tip: FAKE_TIP, extra });
+const TASK_2 = subjectOf("task-2");
+const work = (subject, text) => ({ subject, files: { [WORK]: text } });
 
 test("the command prints one JSON line for slurped pages and a plain array", async (t) => {
   await withDatedRepo((root) => {
-    const tip = makeBranch(root, [{ [WORK]: "work\n" }], TIP_DATE);
+    const tip = makeBranch(root, [work(TASK_2, "work\n")], TIP_DATE);
     const result = runResume(t, { root, comments: [[plan(5, BEFORE)], [plan(6, AFTER)]], tip });
     assert.equal(result.code, 0, result.err);
     assert.equal(JSON.parse(result.out).state, "superseded");
@@ -38,13 +41,13 @@ test("the command exits 2 on malformed JSON, a non-array, and a bad --ahead", (t
   assert.match(bad.err, /usage: node resume-state\.mjs/);
 });
 
-test("the command exits 2 without --root or --default, and when git cannot read the branch's files", (t) => {
+test("the command exits 2 without --root or --default, and when git cannot read the branch's commits", (t) => {
   const replaced = JSON.stringify([plan(5, BEFORE), plan(6, AFTER)]);
   assert.equal(run(t, "[]", ["--root="]).code, 2);
   assert.equal(run(t, "[]", ["--default"]).code, 2);
   const unreadable = run(t, replaced);
   assert.equal(unreadable.code, 2);
-  assert.match(unreadable.err, /^git diff --name-only/);
+  assert.match(unreadable.err, /^git log /);
 });
 
 const LOCAL_FLAGS = ({ tip, tipDate, ahead }, unpushed, behind) => [
@@ -57,7 +60,7 @@ const LOCAL_FLAGS = ({ tip, tipDate, ahead }, unpushed, behind) => [
 
 test("unpushed work written before a replaced plan reads superseded although origin holds no work", async (t) => {
   await withDatedRepo((root) => {
-    const localTip = makeBranch(root, [{ [WORK]: "one\n" }, { [WORK]: "two\n" }], LOCAL_DATE);
+    const localTip = makeBranch(root, [work(TASK_2, "one\n"), work("fix: tidy task-2 (#1)", "two\n")], LOCAL_DATE);
     const comments = [plan(5, BEFORE), plan(6, AFTER)];
     assert.equal(JSON.parse(runResume(t, { root, comments, tip: ORIGIN }).out).state, "resumable");
     const result = runResume(t, { root, comments, tip: ORIGIN, extra: LOCAL_FLAGS(localTip, 2, 0) });
@@ -65,7 +68,7 @@ test("unpushed work written before a replaced plan reads superseded although ori
     const replaced = `step plan comment 6 for task-2 replaced an earlier plan after the branch tip ${localTip.tip}`;
     assert.deepEqual(JSON.parse(result.out), {
       state: "superseded",
-      reason: `${replaced}, and the branch changed ${WORK}, which that task's plans name`,
+      reason: `${replaced}, and the branch holds that task's commit "${TASK_2}"`,
     });
   });
 });

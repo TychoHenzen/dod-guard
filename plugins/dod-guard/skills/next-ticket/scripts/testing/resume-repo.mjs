@@ -1,5 +1,5 @@
 // An issue branch in a throwaway repository, and the resume-state CLI run against it, for the tests that need the
-// files a branch changed.
+// commits a branch holds.
 // biome-ignore-all lint/correctness/noNodejsModules: test support that writes the comments file the CLI reads
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,13 +21,13 @@ function readings(root, ref) {
 }
 
 // master holds a README, and origin/master points at it. The branch then makes one commit dated `date` for each
-// {file: text} map in `commits`, and stays checked out.
+// {subject, files} in `commits`, where `files` maps a path to its text, and stays checked out.
 function makeBranch(root, commits, date) {
   git(root, ["symbolic-ref", "HEAD", "refs/heads/master"]);
   git(root, ["update-ref", "refs/remotes/origin/master", commitAt(root, MASTER_DATE, { "README.md": "readme\n" })]);
   git(root, ["checkout", "-q", "-b", BRANCH]);
-  for (const files of commits) {
-    commitAt(root, date, files);
+  for (const { subject, files } of commits) {
+    commitAt(root, date, files, subject);
   }
   return readings(root, "HEAD");
 }

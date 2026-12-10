@@ -11,15 +11,15 @@ import {
   ME,
   ORIGIN,
   plan,
+  subjectOf,
   TIP,
   TIP_DATE,
-  WORK,
 } from "./testing/resume-fixtures.mjs";
 
 const STRANGER = { login: "stranger", association: "NONE" };
-const changedFiles = () => [WORK];
+const branchSubjects = () => [subjectOf("task-2")];
 const classified = (comments, ahead = 3) =>
-  classify({ comments, login: ME, tip: TIP, tipDate: TIP_DATE, ahead, changedFiles });
+  classify({ comments, login: ME, tip: TIP, tipDate: TIP_DATE, ahead, branchSubjects });
 const stateOf = (comments, ahead) => classified(comments, ahead).state;
 
 test("a handoff by the author that names the tip is live", () => {
@@ -36,7 +36,7 @@ test("a task plan replaced after the tip on a branch that holds work is supersed
   const result = classified([plan(5, BEFORE), plan(6, AFTER)]);
   assert.equal(result.state, "superseded");
   assert.match(result.reason, /step plan comment 6 for task-2 replaced an earlier plan/);
-  assert.match(result.reason, /the branch changed lib\/a\.mjs, which that task's plans name$/);
+  assert.match(result.reason, /the branch holds that task's commit "feat: build task-2 \(#1\)"$/);
 });
 
 test("a first plan for a task posted after the tip is not a replacement", () => {
@@ -50,10 +50,10 @@ test("a replacement before the tip, a branch with no work, or an untrusted autho
   assert.equal(stateOf([plan(5, BEFORE, STRANGER), plan(6, AFTER, STRANGER)]), "resumable");
 });
 
-test("the branch's files are read only when a replaced plan could restart the branch", () => {
-  const unread = () => assert.fail("the branch's changed files were read");
+test("the branch's commits are read only when a replaced plan could restart the branch", () => {
+  const unread = () => assert.fail("the branch's commits were read");
   const state = (comments, ahead = 3) =>
-    classify({ comments, login: ME, tip: TIP, tipDate: TIP_DATE, ahead, changedFiles: unread }).state;
+    classify({ comments, login: ME, tip: TIP, tipDate: TIP_DATE, ahead, branchSubjects: unread }).state;
   assert.equal(state([handoff(1, "6d6c8aa"), plan(5, BEFORE), plan(6, AFTER)]), "live-handoff");
   assert.equal(state([plan(5, AFTER)]), "resumable");
   assert.equal(state([plan(5, BEFORE), plan(6, AFTER)], 0), "resumable");
