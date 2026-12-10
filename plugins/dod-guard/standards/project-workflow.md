@@ -182,7 +182,9 @@ An accepted residual is a finding that an acceptance criterion's own text except
 
 The same handoff also carries one `## Preflight checkpoint` record for the
 selected pull request. `submit-draft-pr` writes it once the draft exists and
-rewrites it in update mode; `next-ticket` writes none. It records the exact branch and
+rewrites it in update mode; `next-ticket` writes none. `complete-pr` rewrites it
+for a ready pull request whose head moved only by clean merges of the default
+branch, as its "Head moved by an update from the base branch" says. It records the exact branch and
 PR head, base ref and SHA, mergeability, and one row for every required
 provider context. Each context row records its provider, workflow, run ID, ref,
 head SHA, and one of `present`, `pending`, `failed`, `skipped`, or
