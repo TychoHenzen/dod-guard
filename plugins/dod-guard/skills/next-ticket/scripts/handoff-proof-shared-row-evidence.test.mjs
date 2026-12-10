@@ -5,9 +5,9 @@ import { BODY_TEXT, gate } from "./testing/handoff-proof-harness.mjs";
 const T2_ROWS = '"acceptanceEvidence": ["ev-ac3-scripts-ci"], "verificationEvidence": ["proof-ac3-scripts-ci"]';
 
 // The #904 body with T2 also listing the row T1 lists first, the way #1176 gave
-// ev-data and pf-data to both task-1 and task-2.
+// ev-data and pf-data to both task-1 and task-2. Should the fixture drop T2's
+// line, the body stays unchanged and post-push verifies, so each test fails.
 function bodyWithT2Listing(acceptance, verification) {
-  assert.ok(BODY_TEXT.includes(T2_ROWS));
   return BODY_TEXT.replace(
     T2_ROWS,
     `"acceptanceEvidence": ["ev-ac3-scripts-ci", "${acceptance}"], ` +

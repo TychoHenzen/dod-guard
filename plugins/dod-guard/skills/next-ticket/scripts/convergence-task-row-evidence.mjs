@@ -24,11 +24,9 @@ function claimRowEvidence({ taskId, evidence, rowOwners, addRemainder }) {
 // Names each acceptanceEvidence or verificationEvidence id that two tasks list.
 export function checkSharedRowEvidence({ taskList, normalizedTaskIds, addRemainder }) {
   const rowOwners = new Map();
-  for (const task of taskList) {
+  // A task with no usable id was already reported and has no owner to name.
+  for (const task of taskList.filter((entry) => normalizedTaskIds.has(entry))) {
     const taskId = normalizedTaskIds.get(task);
-    if (!taskId) {
-      continue;
-    }
     for (const evidence of taskRowEvidence(task)) {
       claimRowEvidence({ taskId, evidence, rowOwners, addRemainder });
     }
