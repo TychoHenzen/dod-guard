@@ -15,6 +15,10 @@ date of `origin/<branch>`. Ahead is the commit count of
 `origin/<default>..origin/<branch>`. When the branch also exists locally, the
 skill passes the local tip, its date and ahead count, plus the unpushed count
 `origin/<branch>..<branch>` and the behind count `<branch>..origin/<branch>`.
+It passes the checkout as `--root` and the default branch as `--default`, so
+the command can read the subjects of the classified tip's commits since
+`origin/<default>` and after its newest restart commit. Each step plan below
+names a `Commit:` subject, and each task's commit carries its plan's subject.
 
 ## Resume classification
 
@@ -22,13 +26,16 @@ skill passes the local tip, its date and ahead count, plus the unpushed count
 |---|---|---|---|
 | Live handoff | The newest handoff by the author lists a first matrix row whose `headSha` is a prefix of the tip. Step plans may also exist. | `live-handoff` | Stop `resume-live-handoff`. Report that `dod-guard:submit-draft-pr` owns the issue. Change nothing. |
 | Handoff at an older head | The handoff names a commit that is not the tip. | `resumable` | Continue on the branch. |
-| Superseded | Step plan 5 predates the tip and plan 6 for the same task postdates it. Ahead is 3. | `superseded`, reason names comment 6 | Post one `## Superseded branch` comment with the `Branch:` and `Reason:` lines and read it back. Run `restart-branch.mjs`. It commits the default branch's tree with the superseded tip and `origin/<default>` as parents, so `git merge-base --is-ancestor origin/<default> HEAD` exits 0. Push it as a fast-forward. Delete, reset, and force-push nothing. |
+| Superseded | Step plan 5 predates the tip and plan 6 for the same task postdates it. The branch holds a commit whose subject is the plans' `Commit:` line, and plan 6 has no `Base:` line naming the tip. Ahead is 3. | `superseded`, reason names comment 6 and that commit's subject | Post one `## Superseded branch` comment with the `Branch:` and `Reason:` lines and read it back. Run `restart-branch.mjs`. It commits the default branch's tree with the superseded tip and `origin/<default>` as parents, so `git merge-base --is-ancestor origin/<default> HEAD` exits 0. Push it as a fast-forward. Delete, reset, and force-push nothing. |
+| Replaced plan for a task with no commit | The branch holds the commits of T1 to T3. Only T4's plan was posted again after the tip, and no commit carries T4's subject, though T3's commit changed a file T4's plan names. | `resumable` | Continue. The work for T1 to T3 stays on the branch. |
+| Replacement that builds on the tip | Plan 6 replaces plan 5 for a task whose commit the branch holds, after the tip, and its `Base:` line names the tip's SHA. | `resumable` | Continue, and implement plan 6 on top of the branch's commits. |
 | First plan for a missing task | Only one plan exists for a task, dated after the tip. | `resumable` | Continue. A first plan is not a replacement. |
 | No work on the branch | A replacement plan postdates the tip and ahead is 0. | `resumable` | Continue. There is nothing to supersede. |
-| Unpushed superseded work | Origin ahead is 0. The local branch holds 2 unpushed commits, and plan 6 for the same task as plan 5 postdates the local tip. | `superseded`, reason names comment 6 and the local tip | Restart as in the Superseded case. The superseded commits stay in history and are pushed under the restart commit. |
+| Unpushed superseded work | Origin ahead is 0. The local branch holds 2 unpushed commits, one of them the task's commit, and plan 6 for the same task as plan 5 postdates the local tip. | `superseded`, reason names comment 6 and the local tip | Restart as in the Superseded case. The superseded commits stay in history and are pushed under the restart commit. |
 | Diverged branch | The local branch holds unpushed commits and lacks commits that origin has. | exit 2, `have diverged` | Report the failure. Do not guess a tip. |
 | Replacement by a stranger | The newer plan comes from a login with association NONE. | `resumable` | Continue. Only the author or an OWNER, MEMBER, or COLLABORATOR counts. |
 | Restart rerun | The superseded case, after the restart commit is pushed. | `resumable` | Continue. The restart commit postdates every plan, so the next resume does not restart again. |
+| Replaced again after a restart | The task's only commit with its subject predates the restart commit, and a plan for the task is posted again after the restart. | `resumable` | Continue. A commit before the newest restart holds no work on the branch. |
 | Dirty restart | The restore leaves a difference from the default branch. | not applicable | `restart-branch.mjs` exits 1 with `restart-not-clean` after it restores the superseded tip's files, so `git status --porcelain` is empty. Stop and report. Commit nothing. |
 | Restart on another branch | The checked-out branch is the default branch or another issue's `codex/` branch. | not applicable | `restart-branch.mjs` exits 2 before it restores anything. Report it. Commit nothing. |
 | Usage error | `--ahead=-1`, or a comments file that is not a JSON array. | exit 2 with the usage line | Report the failure. Do not guess a state. |
