@@ -1,6 +1,12 @@
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
+import fs from "node:fs";
+// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
+import path from "node:path";
+// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
+import process from "node:process";
+// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import {
   EXIT_ALREADY_RUNNING,
@@ -27,5 +33,16 @@ test("lets exactly one of two simultaneous starts claim the run", async () => {
   const args = ["start", stateDir, "--", "node", "-e", SLEEP_SCRIPT];
   const codes = await Promise.all([launchAsync(args), launchAsync(args)]);
   assert.deepEqual(codes.sort(), [0, EXIT_ALREADY_RUNNING]);
+  assert.equal(launch(["wait", stateDir, "--seconds", "20"]).status, 0);
+});
+
+test("records the launcher pid, then a live supervisor pid, before start returns", () => {
+  const stateDir = tempStateDir();
+  const started = launch(["start", stateDir, "--", "node", "-e", SLEEP_SCRIPT]);
+  assert.equal(started.status, 0, started.stdout);
+
+  const [claim, supervisor] = fs.readFileSync(path.join(stateDir, "pid"), "utf8").split("\n");
+  assert.equal(claim, String(started.pid));
+  assert.doesNotThrow(() => process.kill(Number.parseInt(supervisor, 10), 0));
   assert.equal(launch(["wait", stateDir, "--seconds", "20"]).status, 0);
 });
