@@ -19,7 +19,8 @@ const DECISION_PATTERNS = {
     /&&/g,
   ],
   ts: [TERNARY, GLUED_TERNARY, /\|\|/g],
-  cs: [TERNARY, GLUED_TERNARY, /\bwhen\b/g, /\|\|/g],
+  // The common `\bfor\b` cannot match inside `foreach`, so C# counts it itself.
+  cs: [TERNARY, GLUED_TERNARY, /\bforeach\b/g, /\bwhen\b/g, /\|\|/g],
   rs: [/=>/g, RUST_BOOLEAN_OR],
   py: [/\belif\b/g, /\band\b/g, /\bor\b/g],
   go: [/\bselect\b/g, /\|\|/g],
