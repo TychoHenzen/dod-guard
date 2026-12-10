@@ -1,4 +1,5 @@
-// The closing-issue checks before and after the merge.
+// The closing-issue checks before and after the merge. Both count only the closing issues of the pull request's
+// own repository: the linked-issue read names another repository's issue as skipped and never reads it.
 import { stop } from "./completion-error.mjs";
 
 const NO_LINKED_ISSUE_NOTE =
@@ -6,37 +7,41 @@ const NO_LINKED_ISSUE_NOTE =
 
 function missingClosingIssueMessage(pullNumber) {
   return (
-    `Pull request #${pullNumber} has no closing issue reference. complete-pr cannot finish a partial delivery. ` +
-    'Add "Closes #<parent>" to the pull request body, or split the undelivered scope into its own issue ' +
+    `Pull request #${pullNumber} closes no issue of its own repository. complete-pr cannot finish a partial ` +
+    'delivery. Add "Closes #<parent>" to the pull request body, or split the undelivered scope into its own issue ' +
     `and narrow the parent so this pull request delivers all of it.${NO_LINKED_ISSUE_NOTE}`
   );
 }
 
-// A merge cannot be undone, so a pull request that closes no issue must stop before the first mutation,
+// A merge cannot be undone, so a pull request that closes no issue to record must stop before the first mutation,
 // unless the caller said this pull request has no issue to close.
 async function requireClosingIssue(client, pullNumber, options = {}) {
   if (options.noLinkedIssue) {
     return;
   }
-  const issues = await client.getLinkedIssues(pullNumber);
-  if (issues.length === 0) {
+  const { linkedIssues } = await client.getLinkedIssues(pullNumber);
+  if (linkedIssues.length === 0) {
     stop("missing_linked_issue", missingClosingIssueMessage(pullNumber));
   }
 }
 
-// Returns the closed linked issues, or none when the caller said the pull request has no issue to close.
+// Returns the closing issues once every one of the pull request's own repository reads closed, with the skipped
+// issues of other repositories. With no issue of its own to close, the caller must have said so.
 async function confirmClosedIssues(client, pullNumber, options) {
   for (let attempt = 0; attempt < options.issuePollLimit; attempt += 1) {
     // biome-ignore lint/performance/noAwaitInLoops: Linked issue closure is eventually consistent after merge.
-    const issues = await client.getLinkedIssues(pullNumber);
-    if (issues.length === 0) {
+    const closing = await client.getLinkedIssues(pullNumber);
+    if (closing.linkedIssues.length === 0) {
       if (options.noLinkedIssue) {
-        return [];
+        return closing;
       }
-      stop("missing_linked_issue", `The merged pull request has no closing issue reference.${NO_LINKED_ISSUE_NOTE}`);
+      stop(
+        "missing_linked_issue",
+        `The merged pull request closes no issue of its own repository.${NO_LINKED_ISSUE_NOTE}`,
+      );
     }
-    if (issues.every((issue) => issue.state === "CLOSED")) {
-      return issues;
+    if (closing.linkedIssues.every((issue) => issue.state === "CLOSED")) {
+      return closing;
     }
     await client.wait(options.pollMs);
   }

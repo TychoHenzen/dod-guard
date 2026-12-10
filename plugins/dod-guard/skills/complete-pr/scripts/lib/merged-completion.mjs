@@ -35,7 +35,7 @@ async function finishMergedPullRequest(client, merged) {
   if (!(checksPassed && pullRequest.mergeCommitSha)) {
     stop("unverified_merge", "The pull request merged without complete required-check evidence.");
   }
-  const linkedIssues = await confirmClosedIssues(client, pullNumber, options);
+  const { linkedIssues, skippedIssues } = await confirmClosedIssues(client, pullNumber, options);
   const merge = { linkedIssues, mergeCommitSha: pullRequest.mergeCommitSha, pullNumber, trustedHead };
   const completion = await recordMergedCompletion(options, merge);
   const cleanup = await cleanupTrustedBranch(client, {
@@ -53,6 +53,7 @@ async function finishMergedPullRequest(client, merged) {
     local: cleanup.local,
     mergeCommitSha: pullRequest.mergeCommitSha,
     pullNumber,
+    skippedIssues,
     trustedHead,
   };
 }

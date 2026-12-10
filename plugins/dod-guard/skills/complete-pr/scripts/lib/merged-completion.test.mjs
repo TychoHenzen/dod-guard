@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { completePullRequest } from "./complete-pr.mjs";
-import { createFixtureLocalGit, FixtureClient, immediateOptions, pull } from "./complete-pr.test-support.mjs";
+import { FixtureClient } from "./complete-pr.test-support.mjs";
+import { callsNamed, mergedPull, mergingPulls, routeOptions, spyRecorder } from "./harness/merge-recording.mjs";
 import { recoverMergedPullRequest } from "./merged-recovery.mjs";
 
 const RECORDED = { records: [{ issue: 24, action: "posted" }] };
@@ -16,33 +17,6 @@ const MERGE = {
 };
 // The stop names the merge commit and keeps the recorder's own reason.
 const RECORD_FAILURE = /merge-1.*duplicate completion evidence/u;
-
-const mergedPull = () => pull({ isDraft: false, mergeCommitSha: "merge-1", state: "MERGED" });
-
-// Open ready reads until the merge, then the merged state, as in the pre-mutation gate's rerun case.
-function mergingPulls() {
-  return [pull({ isDraft: false }), pull({ isDraft: false }), pull({ isDraft: false }), mergedPull()];
-}
-
-// Notes each merge it records and whether the remote branch was already deleted at that moment.
-function spyRecorder(client, outcome) {
-  const seen = [];
-  return {
-    seen,
-    record: (merge) => {
-      seen.push({ merge, cleanedUp: client.calls.some(([name]) => name === "deleteBranchRef") });
-      return outcome();
-    },
-  };
-}
-
-function routeOptions(completion, extra = {}) {
-  return { ...immediateOptions, completion, localGit: createFixtureLocalGit(), ...extra };
-}
-
-function callsNamed(client, callName) {
-  return client.calls.filter(([name]) => name === callName);
-}
 
 test("the merge records completion before it deletes the branch", async () => {
   const client = new FixtureClient({ pulls: mergingPulls() });

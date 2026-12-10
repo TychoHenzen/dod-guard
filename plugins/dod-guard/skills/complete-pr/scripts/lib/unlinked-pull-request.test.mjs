@@ -4,15 +4,9 @@ import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { completePullRequest } from "./complete-pr.mjs";
-import { createFixtureLocalGit, FixtureClient, immediateOptions, pull } from "./complete-pr.test-support.mjs";
+import { createFixtureLocalGit, FixtureClient, immediateOptions } from "./complete-pr.test-support.mjs";
+import { mergedPull, mergingPulls } from "./harness/merge-recording.mjs";
 import { recoverMergedPullRequest } from "./merged-recovery.mjs";
-
-const mergedPull = () => pull({ isDraft: false, mergeCommitSha: "merge-1", state: "MERGED" });
-
-// Open ready reads until the merge, then the merged state, as in the pre-mutation gate's rerun case.
-function mergingPulls() {
-  return [pull({ isDraft: false }), pull({ isDraft: false }), pull({ isDraft: false }), mergedPull()];
-}
 
 function completeWithoutIssue(client) {
   return completePullRequest(client, { ...immediateOptions, localGit: createFixtureLocalGit(), noLinkedIssue: true });

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readLinkedIssues } from "./linked-issues.mjs";
 
-test("maps linked closing issues from paginated REST pull data without GraphQL", () => {
+test("reads its own closing issues from paginated REST pull data and names another repository's as skipped", () => {
   const calls = [];
   const responses = new Map([
     ["repos/owner/repo/pulls/24", JSON.stringify({ body: "Closes #24" })],
@@ -22,10 +22,6 @@ test("maps linked closing issues from paginated REST pull data without GraphQL",
       "repos/owner/repo/issues/24",
       JSON.stringify({ state: "closed", html_url: "https://github.com/owner/repo/issues/24" }),
     ],
-    [
-      "repos/other/repo/issues/7",
-      JSON.stringify({ state: "closed", html_url: "https://github.com/other/repo/issues/7" }),
-    ],
   ]);
   const runner = (args) => {
     calls.push(args);
@@ -38,15 +34,15 @@ test("maps linked closing issues from paginated REST pull data without GraphQL",
     return { status: 0, stderr: "", stdout };
   };
 
-  assert.deepEqual(readLinkedIssues("owner/repo", 24, runner), [
-    { number: 24, state: "CLOSED", url: "https://github.com/owner/repo/issues/24" },
-    { number: 7, state: "CLOSED", url: "https://github.com/other/repo/issues/7" },
-  ]);
+  // The other repository's issue is never read: the runner has no reply for it and would throw.
+  assert.deepEqual(readLinkedIssues("owner/repo", 24, runner), {
+    linkedIssues: [{ number: 24, state: "CLOSED", url: "https://github.com/owner/repo/issues/24" }],
+    skippedIssues: [{ issue: "other/repo#7", reason: "the issue belongs to another repository" }],
+  });
   assert.deepEqual(calls, [
     ["api", "repos/owner/repo/pulls/24"],
     ["api", "--paginate", "--slurp", "repos/owner/repo/pulls/24/commits?per_page=100"],
     ["api", "repos/owner/repo/issues/24"],
-    ["api", "repos/other/repo/issues/7"],
   ]);
   assert.equal(
     calls.some((args) => args.includes("graphql") || args.includes("pr")),
@@ -65,7 +61,6 @@ test("reads each closing reference once across the body and the commit messages"
       ]),
     ],
     ["repos/owner/repo/issues/24", JSON.stringify({ state: "open", url: "https://api.github.com/repos/x/y/issues/1" })],
-    ["repos/other/repo/issues/7", JSON.stringify({ state: "open", url: "https://api.github.com/repos/x/y/issues/1" })],
   ]);
   const runner = (args) => {
     calls.push(args);
@@ -77,10 +72,9 @@ test("reads each closing reference once across the body and the commit messages"
     return { status: 0, stderr: "", stdout };
   };
 
-  assert.deepEqual(readLinkedIssues("owner/repo", 24, runner), [
-    { number: 24, state: "OPEN", url: "https://api.github.com/repos/x/y/issues/1" },
-    { number: 7, state: "OPEN", url: "https://api.github.com/repos/x/y/issues/1" },
-  ]);
+  assert.deepEqual(readLinkedIssues("owner/repo", 24, runner), {
+    linkedIssues: [{ number: 24, state: "OPEN", url: "https://api.github.com/repos/x/y/issues/1" }],
+    skippedIssues: [{ issue: "other/repo#7", reason: "the issue belongs to another repository" }],
+  });
   assert.equal(calls.filter((args) => args.includes("repos/owner/repo/issues/24")).length, 1);
-  assert.equal(calls.filter((args) => args.includes("repos/other/repo/issues/7")).length, 1);
 });

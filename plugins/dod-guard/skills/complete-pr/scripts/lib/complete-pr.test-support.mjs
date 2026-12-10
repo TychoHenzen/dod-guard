@@ -200,7 +200,7 @@ export class FixtureClient {
   }
 
   getLinkedIssues() {
-    return nextValue(this.issues);
+    return { linkedIssues: nextValue(this.issues), skippedIssues: [] };
   }
 
   getIssueProjectStatuses(issueNumber) {

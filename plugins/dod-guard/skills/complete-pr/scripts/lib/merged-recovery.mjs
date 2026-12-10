@@ -40,7 +40,7 @@ async function confirmDoneProjects(client, issues) {
   }
 }
 
-function recoveryResult(pullRequest, cleanup, linkedIssues) {
+function recoveryResult(pullRequest, cleanup, { linkedIssues, skippedIssues }) {
   return {
     acceptedHead: pullRequest.headSha,
     branch: cleanup.branch,
@@ -49,6 +49,7 @@ function recoveryResult(pullRequest, cleanup, linkedIssues) {
     local: cleanup.local,
     mergeCommitSha: pullRequest.mergeCommitSha,
     pullNumber: pullRequest.number,
+    skippedIssues,
     trustedHead: pullRequest.headSha,
   };
 }
@@ -76,9 +77,9 @@ async function recoverMergedPullRequest(client, overrides = {}) {
   });
   await requireMergedChecks(client, synchronizedPullRequest);
 
-  const linkedIssues = await confirmClosedIssues(client, pullRequest.number, options);
-  await confirmDoneProjects(client, linkedIssues);
-  const completion = await recoverCompletion(options, synchronizedPullRequest, linkedIssues);
+  const closing = await confirmClosedIssues(client, pullRequest.number, options);
+  await confirmDoneProjects(client, closing.linkedIssues);
+  const completion = await recoverCompletion(options, synchronizedPullRequest, closing.linkedIssues);
   const cleanup = await cleanupTrustedBranch(client, {
     branchName: synchronizedPullRequest.headBranch,
     defaultBranch: repository.defaultBranch,
@@ -86,7 +87,7 @@ async function recoverMergedPullRequest(client, overrides = {}) {
     localGit: options.localGit,
     trustedHead: synchronizedPullRequest.headSha,
   });
-  return { ...recoveryResult(synchronizedPullRequest, cleanup, linkedIssues), completion };
+  return { ...recoveryResult(synchronizedPullRequest, cleanup, closing), completion };
 }
 
 export { recoverMergedPullRequest };

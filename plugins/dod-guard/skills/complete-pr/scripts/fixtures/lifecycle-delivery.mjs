@@ -48,8 +48,8 @@ function readReviews(ctx) {
   });
 }
 
-function linkedIssueStates(issues) {
-  return issues.map(({ number, state }) => ({ number, state }));
+function linkedIssueStates({ linkedIssues }) {
+  return linkedIssues.map(({ number, state }) => ({ number, state }));
 }
 
 export async function verifyDraftHandoff(ctx) {
