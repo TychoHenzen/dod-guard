@@ -2,7 +2,8 @@
 // pending exact-head CI. "Pending exact-head CI" in skills/submit-draft-pr/SKILL.md copies each such
 // line of an issue's Verification into the description and ends it with
 // `run <run-id> passed at <head sha>`, so a description line belongs to the check its text starts
-// with. Pure; pending-ci-gate.mjs reads the runs from GitHub.
+// with. It also says whether a run is the kind the check asks for. Pure; pending-ci-gate.mjs reads
+// the runs from GitHub.
 import { markedLines } from "../../../../lib/acceptance-criteria.mjs";
 import { pendingCiText } from "../../../../lib/pending-ci-lines.mjs";
 
@@ -11,6 +12,12 @@ const SPACES = /\s+/gu;
 // ASSUMPTION: the copy may drop the closing punctuation of the issue's line, as in
 // "build-test, plugin-config, run 1 passed at <sha>" for the check "build-test, plugin-config.".
 const CLOSING_PUNCTUATION = /[\s.,;:]+$/u;
+// ASSUMPTION: a check names its workflow by file name and asks for a manual run with the word
+// "dispatch", as in "ci.yml full=true dispatch on the branch head", because "Pending exact-head CI" in
+// skills/submit-draft-pr/SKILL.md dispatches for a line that asks for one. A check that names neither
+// takes a passing run of any workflow. GitHub's run carries no dispatch inputs, so full=true goes unread.
+const WORKFLOW_FILE = /\b[\w.-]+\.ya?ml\b/u;
+const DISPATCH = /\b(?:workflow_)?dispatch/iu;
 
 function comparable(text) {
   return text.replace(SPACES, " ").replace(CLOSING_PUNCTUATION, "");
@@ -60,4 +67,18 @@ function runsAtHead(runs, headSha) {
   return runs.filter((run) => headSha.toLowerCase().startsWith(run.headSha));
 }
 
-export { recordedRuns, runsAtHead };
+// Why a run GitHub returned is not the kind of run the check asks for, or null: a run of another
+// workflow, or one that something other than a dispatch started, such as the pull request's own run
+// of the same file.
+function runKindProblem(check, run, runId) {
+  const workflow = WORKFLOW_FILE.exec(check)?.[0];
+  if (workflow !== undefined && run.path?.split("/").at(-1) !== workflow) {
+    return `run ${runId} is a run of ${run.path ?? "an unknown workflow"}, not of ${workflow}`;
+  }
+  if (DISPATCH.test(check) && run.event !== "workflow_dispatch") {
+    return `run ${runId} was started by ${run.event ?? "an unknown event"}, not by a workflow_dispatch`;
+  }
+  return null;
+}
+
+export { recordedRuns, runKindProblem, runsAtHead };
