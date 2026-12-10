@@ -2,12 +2,6 @@ import { evaluateConvergence } from "../../next-ticket/scripts/structured-workfl
 
 const hasText = (value) => typeof value === "string" && value.trim().length > 0;
 
-const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-
-function headRemainder(handoff) {
-  return hasText(handoff.headSha) ? [] : ["finalization needs an exact pushed head"];
-}
-
 // Finalization runs after the push and before the pull request is readied or
 // merged, so it can stop a merge and is always post-push convergence: the
 // lens-row rules come from evaluateConvergence on the observed matrix at the
@@ -15,7 +9,7 @@ function headRemainder(handoff) {
 // acceptance evidence here, and a missing head stops instead of falling back
 // to the pre-push checks.
 export function evaluateStructuredFinalization(handoff) {
-  if (!isRecord(handoff)) {
+  if (!handoff || typeof handoff !== "object" || Array.isArray(handoff)) {
     return {
       outcome: "actionable remainder",
       remainder: ["finalization handoff must be an object"],
@@ -33,12 +27,14 @@ export function evaluateStructuredFinalization(handoff) {
       nextStep: "stop",
     };
   }
-  const remainder = [...convergence.remainder, ...headRemainder(handoff)];
-  const verified = remainder.length === 0;
+  const remainder = hasText(handoff.headSha)
+    ? convergence.remainder
+    : [...convergence.remainder, "finalization needs an exact pushed head"];
+  const outcome = remainder.length === 0 ? "verified" : "actionable remainder";
   return {
     ...convergence,
-    outcome: verified ? "verified" : "actionable remainder",
+    outcome,
     remainder,
-    nextStep: verified ? "project-status.mjs" : "stop",
+    nextStep: outcome === "verified" ? "project-status.mjs" : "stop",
   };
 }
