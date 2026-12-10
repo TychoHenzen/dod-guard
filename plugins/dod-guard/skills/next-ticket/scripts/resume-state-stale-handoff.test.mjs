@@ -4,15 +4,11 @@
 // biome-ignore-all lint/correctness/noNodejsModules: node:test is the harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { build, evidenceFor } from "./testing/handoff-build-harness.mjs";
-import { BODY_TEXT, buildHandoff, HEAD_904, ROWS_904 } from "./testing/handoff-proof-harness.mjs";
-import { AFTER, BEFORE, handoffComment, plan, TIP_DATE } from "./testing/resume-fixtures.mjs";
-import { runResume } from "./testing/resume-repo.mjs";
+import { buildHandoff, HEAD_904, ROWS_904 } from "./testing/handoff-proof-harness.mjs";
+import { AFTER, BEFORE, plan } from "./testing/resume-fixtures.mjs";
 import { bodyWithPlannedRow } from "./testing/stale-handoff-bodies.mjs";
+import { builtHandoff, failingR4, OLDER, resume, withNewRow, withR4AtOlder } from "./testing/stale-handoff-route.mjs";
 
-// biome-ignore lint/security/noSecrets: A made-up git commit SHA, not a credential.
-const OLDER = "3b1f0e2a9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f";
-const AT_TIP = { tip: HEAD_904, tipDate: TIP_DATE, ahead: 3 };
 const SHORT_SHA = 7;
 const OLDER_PLAN = 5;
 const NEWER_PLAN = 6;
@@ -22,41 +18,6 @@ const NEW_ROW_LINES = [
   "planned row R11 has no acceptance matrix row",
   "acceptance matrix: missing passing acceptance row for AC-6",
 ];
-
-// Classifies the branch at the #904 tip, whose newest handoff is `text`. Without `root` the checkout is no repository,
-// so a classification that read the branch's commits to restart it would exit 2.
-function resume(t, text, { body = BODY_TEXT, comments = [] } = {}) {
-  const result = runResume(t, { comments: [handoffComment(1, text), ...comments], body, tip: AT_TIP });
-  if (result.code !== 0) {
-    throw new Error(`resume-state exited ${result.code}: ${result.err}`);
-  }
-  return JSON.parse(result.out);
-}
-
-// A handoff that handoff-build.mjs writes at the #904 tip, with every row passing unless `edit` changes the evidence.
-async function builtHandoff({ body = BODY_TEXT, edit = () => undefined, previous = null } = {}) {
-  const evidence = evidenceFor();
-  edit(evidence);
-  const built = await build(evidence, body, previous);
-  if (built.code !== 0) {
-    throw new Error(`handoff-build exited ${built.code}: ${built.err}`);
-  }
-  return built.out;
-}
-
-const withNewRow = (evidence) => {
-  evidence.rows.R11 = { observed: "R11 was seen at the head.", status: "pass" };
-};
-const failingR4 = (evidence) => {
-  evidence.rows.R4.status = "failed";
-};
-// The #904 handoff's rows at the tip, with R4 still bound to an older commit.
-function withR4AtOlder(row) {
-  if (row.id !== "R4") {
-    return row;
-  }
-  return { ...row, headSha: OLDER };
-}
 
 test("E1: a handoff pushed before refinement planned a row is stale, and its rebuild at the tip is live", async (t) => {
   const body = bodyWithPlannedRow();

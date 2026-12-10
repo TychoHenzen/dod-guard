@@ -66,9 +66,10 @@ test("one stale line makes the handoff stale beside the lines a new row brings, 
 });
 
 test("a failing or unproven row with no stale line keeps the handoff live, so submit-draft-pr routes the fix", () => {
+  const named = `handoff comment 1 names the branch tip ${TIP}`;
   assert.deepEqual(provedAs(proofOf(FAILING, UNPROVEN)), {
     state: "live-handoff",
-    reason: `handoff comment 1 names the branch tip ${TIP}, and the post-push proof reports actionable remainder: ${FAILING}`,
+    reason: `${named}, and the post-push proof reports actionable remainder: ${FAILING}`,
   });
   const unreadable = { outcome: "parse error", remainder: ["requirements record is missing"] };
   assert.equal(provedAs(unreadable).state, "live-handoff");
