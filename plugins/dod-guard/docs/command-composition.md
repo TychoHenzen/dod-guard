@@ -39,8 +39,11 @@ argument; path lists must arrive as separate arguments. Do not pass a literal
 wildcard or a PowerShell array through an npm shim and claim success from
 `Checked 0 files`.
 
+Name the Biome version that `package.json` pins and pass `--yes=false`, so
+`npx` stops when that version is not installed instead of downloading another.
+
 ```powershell
-& npx @biomejs/biome check `
+& npx --yes=false @biomejs/biome@2.5.3 check `
   "packages/code-explorer/src/" `
   "packages/fossil/src/" `
   "packages/knowledge-base/src/" `
