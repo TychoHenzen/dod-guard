@@ -44,7 +44,10 @@ async function advanceOpenPullRequest(client, step) {
     return trustedHead;
   }
   await syncHeadMissingBaseCommits(client, { ...completion, trustedHead });
-  // Only the structured route has this step. It stops the run rather than merge a stale description.
+  // Only the structured route has these steps. Each stops the run rather than merge a head without
+  // its pending exact-head CI runs, or a stale description. The gate reads the description first,
+  // because the correction renames the older heads its run records name.
+  await options.completion?.requirePendingCi?.({ headSha: trustedHead, pullNumber });
   await options.completion?.correctDescription?.({ checks, headSha: trustedHead, pullNumber });
   await requireNoUnresolvedThreads(client, pullNumber);
   await client.mergePullRequest(pullNumber, trustedHead);

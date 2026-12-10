@@ -3,7 +3,8 @@
 // - structured (--handoff-file): one completion record on every linked closing issue and every
 //   --children issue, whose pendingRows list the handoff matrix rows that have not passed. The
 //   handoff is read when the recorder is built, so an unreadable handoff stops before the merge.
-//   This route alone also corrects the pull request description before the merge, from that matrix.
+//   This route alone also requires a passing run at the head for each pending exact-head CI check
+//   and corrects the pull request description before the merge, from that matrix.
 // - ordinary (--ordinary): one ordinary completion record on every linked closing issue, with no
 //   pending rows, after the ordinary-path refusals pass.
 // - no linked issue (--no-linked-issue): no record, so no recorder.
@@ -15,6 +16,7 @@ import { stop } from "./completion-error.mjs";
 import { descriptionApi } from "./description-api.mjs";
 import { syncDescription } from "./description-sync.mjs";
 import { runGh } from "./gh-runner.mjs";
+import { requirePendingCiRuns } from "./pending-ci-gate.mjs";
 
 function readHandoffText(path) {
   try {
@@ -37,6 +39,7 @@ function structuredRecorder(request, runner) {
   const handoff = readMatrix(handoffFile);
   const api = descriptionApi(repository, runner);
   return {
+    requirePendingCi: (merge) => requirePendingCiRuns({ api, merge, repository }),
     correctDescription: (merge) => syncDescription({ api, children, handoff, merge, repository }),
     record: (merge) => recordCompletion({ repository, result: merge, matrix: handoff.rows, children, runner }),
   };
