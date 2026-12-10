@@ -190,7 +190,7 @@ test("recoverMergedPullRequest stops with unverified_merge when required checks 
 test("recoverMergedPullRequest stops with linked_issue_open when the closing issue stays open", async () => {
   const localGit = createFixtureLocalGit();
   const client = new FixtureClient({
-    issues: [[{ number: 24, repository: "owner/repo", state: "OPEN", url: "issue" }]],
+    issues: [[{ number: 24, state: "OPEN", url: "issue" }]],
     pulls: [pull({ isDraft: false, mergeCommitSha: "merge-1", state: "MERGED" })],
   });
 

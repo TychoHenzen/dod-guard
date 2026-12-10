@@ -15,7 +15,6 @@ test("a closing reference that names the pull request's own repository in full i
     },
     "repos/TychoHenzen/dod-guard/pulls/5/commits?per_page=100": [[]],
     "repos/TychoHenzen/dod-guard/issues/12": { state: "closed", url: "own" },
-    "repos/TychoHenzen/other/issues/84": { state: "closed", url: "other" },
   };
   const runner = (args) => {
     const endpoint = args.at(-1);
@@ -23,9 +22,13 @@ test("a closing reference that names the pull request's own repository in full i
     return { status: 0, stderr: "", stdout: JSON.stringify(replies[endpoint]) };
   };
 
-  assert.deepEqual(readLinkedIssues("TychoHenzen/dod-guard", pullNumber, runner), [
-    { number: 12, repository: "TychoHenzen/dod-guard", state: "CLOSED", url: "own" },
-    { number: 84, repository: "TychoHenzen/other", state: "CLOSED", url: "other" },
-  ]);
+  assert.deepEqual(readLinkedIssues("TychoHenzen/dod-guard", pullNumber, runner), {
+    linkedIssues: [{ number: 12, state: "CLOSED", url: "own" }],
+    skippedIssues: [{ issue: "TychoHenzen/other#84", reason: "the issue belongs to another repository" }],
+  });
   assert.equal(reads.filter((endpoint) => endpoint.endsWith("/issues/12")).length, 1);
+  assert.deepEqual(
+    reads.filter((endpoint) => endpoint.includes("TychoHenzen/other")),
+    [],
+  );
 });

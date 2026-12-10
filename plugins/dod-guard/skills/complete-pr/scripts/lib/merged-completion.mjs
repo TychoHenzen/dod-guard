@@ -1,6 +1,6 @@
 // The steps after a guarded merge. The completion record comes before the branch cleanup, so a
 // cleanup stop never leaves a merged delivery without one, and merged recovery writes it on the same terms.
-import { confirmClosedIssues, splitClosingIssues } from "./closing-issue-gate.mjs";
+import { confirmClosedIssues } from "./closing-issue-gate.mjs";
 import { stop } from "./completion-error.mjs";
 import { cleanupTrustedBranch } from "./trusted-cleanup.mjs";
 
@@ -31,17 +31,16 @@ async function recordMergedCompletion(options, merge) {
 }
 
 async function finishMergedPullRequest(client, merged) {
-  const { acceptedHead, checksPassed, options, pullNumber, pullRequest, repository, trustedHead } = merged;
+  const { acceptedHead, checksPassed, defaultBranch, options, pullNumber, pullRequest, trustedHead } = merged;
   if (!(checksPassed && pullRequest.mergeCommitSha)) {
     stop("unverified_merge", "The pull request merged without complete required-check evidence.");
   }
-  const closed = await confirmClosedIssues(client, pullNumber, options);
-  const { linkedIssues, skippedIssues } = splitClosingIssues(repository.nameWithOwner, closed);
+  const { linkedIssues, skippedIssues } = await confirmClosedIssues(client, pullNumber, options);
   const merge = { linkedIssues, mergeCommitSha: pullRequest.mergeCommitSha, pullNumber, trustedHead };
   const completion = await recordMergedCompletion(options, merge);
   const cleanup = await cleanupTrustedBranch(client, {
     branchName: pullRequest.headBranch,
-    defaultBranch: repository.defaultBranch,
+    defaultBranch,
     localGit: options.localGit,
     trustedHead,
   });

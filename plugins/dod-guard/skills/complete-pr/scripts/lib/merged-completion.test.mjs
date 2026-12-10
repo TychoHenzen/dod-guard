@@ -10,7 +10,7 @@ import { recoverMergedPullRequest } from "./merged-recovery.mjs";
 
 const RECORDED = { records: [{ issue: 24, action: "posted" }] };
 const MERGE = {
-  linkedIssues: [{ number: 24, repository: "owner/repo", state: "CLOSED", url: "issue" }],
+  linkedIssues: [{ number: 24, state: "CLOSED", url: "issue" }],
   mergeCommitSha: "merge-1",
   pullNumber: 24,
   trustedHead: "head-1",

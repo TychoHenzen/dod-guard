@@ -1,5 +1,5 @@
 // Recovers the cleanup of a pull request that already merged.
-import { confirmClosedIssues, splitClosingIssues } from "./closing-issue-gate.mjs";
+import { confirmClosedIssues } from "./closing-issue-gate.mjs";
 import { stop } from "./completion-error.mjs";
 import { waitForHeadConvergence } from "./head-convergence.mjs";
 import { inspectRequiredChecks, requireOwnRepositoryHead } from "./merge-gates.mjs";
@@ -77,8 +77,7 @@ async function recoverMergedPullRequest(client, overrides = {}) {
   });
   await requireMergedChecks(client, synchronizedPullRequest);
 
-  const closed = await confirmClosedIssues(client, pullRequest.number, options);
-  const closing = splitClosingIssues(repository.nameWithOwner, closed);
+  const closing = await confirmClosedIssues(client, pullRequest.number, options);
   await confirmDoneProjects(client, closing.linkedIssues);
   const completion = await recoverCompletion(options, synchronizedPullRequest, closing.linkedIssues);
   const cleanup = await cleanupTrustedBranch(client, {

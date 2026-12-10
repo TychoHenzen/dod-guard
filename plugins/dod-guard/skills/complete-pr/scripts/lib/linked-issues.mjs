@@ -1,4 +1,4 @@
-// The issues a pull request closes, read over REST from its body and commit messages.
+// The issues a pull request closes, read over REST from its body and commit messages. Issue #1413.
 import { sameRepository } from "../../../../lib/repository-identity.mjs";
 import { ghJson, ghJsonArrayPages } from "./gh-runner.mjs";
 
@@ -34,12 +34,22 @@ function collectClosingReferences(references, text, defaultRepository) {
   }
 }
 
+const OTHER_REPOSITORY = "the issue belongs to another repository";
+
+function readOwnIssue(repository, number, commandRunner) {
+  const { data: currentIssue } = ghJson(["api", `repos/${repository}/issues/${number}`], [0], commandRunner);
+  return { number, state: currentIssue.state.toUpperCase(), url: currentIssue.html_url ?? currentIssue.url };
+}
+
 // The issue references text names after a closing keyword, with the default repository filled in.
 export function closingReferences(text, defaultRepository) {
   return [...closingMatches(text)].map((match) => referenceOf(match, defaultRepository));
 }
 
-// Each closing issue keeps the repository it belongs to, because an issue number means nothing without it.
+// Reads the closing issues of the pull request's own repository, which every merge check and completion record
+// uses, and names each closing issue of another repository as skipped without reading it. A record in another
+// repository never takes part in a decision (standards/project-workflow.md), and the run may have no access there,
+// so that issue's state must not decide how a merge starts or ends.
 export function readLinkedIssues(repository, pullNumber, commandRunner) {
   const pullEndpoint = `repos/${repository}/pulls/${pullNumber}`;
   const { data: pull } = ghJson(["api", pullEndpoint], [0], commandRunner);
@@ -48,13 +58,12 @@ export function readLinkedIssues(repository, pullNumber, commandRunner) {
   for (const commit of ghJsonArrayPages(`${pullEndpoint}/commits?per_page=100`, commandRunner)) {
     collectClosingReferences(references, commit?.commit?.message, repository);
   }
-  return [...references.values()].map(({ repository: issueRepository, number }) => {
-    const { data: currentIssue } = ghJson(["api", `repos/${issueRepository}/issues/${number}`], [0], commandRunner);
-    return {
-      number,
-      repository: issueRepository,
-      state: currentIssue.state.toUpperCase(),
-      url: currentIssue.html_url ?? currentIssue.url,
-    };
-  });
+  const closing = [...references.values()];
+  const own = (reference) => sameRepository(reference.repository, repository);
+  return {
+    linkedIssues: closing.filter(own).map(({ number }) => readOwnIssue(repository, number, commandRunner)),
+    skippedIssues: closing
+      .filter((reference) => !own(reference))
+      .map((reference) => ({ issue: `${reference.repository}#${reference.number}`, reason: OTHER_REPOSITORY })),
+  };
 }
