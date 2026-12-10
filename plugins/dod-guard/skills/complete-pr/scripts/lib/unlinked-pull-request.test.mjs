@@ -32,7 +32,7 @@ test("a pull request that closes no issue merges, deletes its branch, and report
 });
 
 test("a linked issue is still confirmed closed after the merge", async () => {
-  const closedIssue = { number: 24, state: "CLOSED", url: "issue" };
+  const closedIssue = { number: 24, repository: "owner/repo", state: "CLOSED", url: "issue" };
   const client = new FixtureClient({
     issues: [[{ ...closedIssue, state: "OPEN" }], [closedIssue]],
     pulls: mergingPulls(),

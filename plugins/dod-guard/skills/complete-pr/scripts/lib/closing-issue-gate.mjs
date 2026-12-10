@@ -1,4 +1,5 @@
 // The closing-issue checks before and after the merge.
+import { sameRepository } from "../../../../lib/repository-identity.mjs";
 import { stop } from "./completion-error.mjs";
 
 const NO_LINKED_ISSUE_NOTE =
@@ -44,4 +45,19 @@ async function confirmClosedIssues(client, pullNumber, options) {
   stop("linked_issue_open", "A linked closing issue remained open after the pull request merged.");
 }
 
-export { confirmClosedIssues, requireClosingIssue };
+const OTHER_REPOSITORY = "the issue belongs to another repository";
+
+// Splits the closed issues into the ones of the pull request's own repository, which get a completion record and a
+// Project check, and the rest, which the result names as skipped. A record in another repository never takes part in
+// a decision (standards/project-workflow.md), and writing one needs access to a repository the run does not own.
+function splitClosingIssues(repository, issues) {
+  const own = (issue) => sameRepository(issue.repository, repository);
+  return {
+    linkedIssues: issues.filter(own),
+    skippedIssues: issues
+      .filter((issue) => !own(issue))
+      .map((issue) => ({ issue: `${issue.repository}#${issue.number}`, reason: OTHER_REPOSITORY })),
+  };
+}
+
+export { confirmClosedIssues, requireClosingIssue, splitClosingIssues };

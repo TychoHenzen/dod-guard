@@ -53,7 +53,7 @@ async function advanceOpenPullRequest(client, step) {
 }
 
 async function waitForMerge(client, completion) {
-  const { acceptedHead, ciRecovery, defaultBranch, options, pullNumber } = completion;
+  const { acceptedHead, ciRecovery, defaultBranch, options, pullNumber, repository } = completion;
   let trustedHead = acceptedHead;
   for (let attempt = 0; attempt < options.pollLimit; attempt += 1) {
     // biome-ignore lint/performance/noAwaitInLoops: Merge completion requires ordered polling and guarded mutations.
@@ -63,7 +63,7 @@ async function waitForMerge(client, completion) {
     const checksPassed = inspectRequiredChecks(checks);
 
     if (pullRequest.state === "MERGED") {
-      const merged = { acceptedHead, checksPassed, defaultBranch, options, pullNumber, pullRequest, trustedHead };
+      const merged = { acceptedHead, checksPassed, options, pullNumber, pullRequest, repository, trustedHead };
       return finishMergedPullRequest(client, merged);
     }
 

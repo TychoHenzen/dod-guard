@@ -63,7 +63,7 @@ function nextValue(values) {
 // Lists the client copies, each with a fresh default, so one test never changes another's script.
 const DEFAULT_LISTS = {
   checks: () => [passingChecks],
-  issues: () => [[{ number: 24, state: "CLOSED", url: "issue" }]],
+  issues: () => [[{ number: 24, repository: "owner/repo", state: "CLOSED", url: "issue" }]],
   projectStatuses: () => [["Done"]],
   pulls: () => [],
   refs: () => [{ sha: "head-1" }, null],
