@@ -27,7 +27,7 @@ const BROWSER_SOURCES = [
 const NODE_MODULES_RULE = "lint/correctness/noNodejsModules";
 const BACKSLASH = /\\/g;
 
-test("Biome warns on a Node import only in code that runs in a browser, and the warning does not fail the check", () => {
+test("Biome warns on a Node import only in browser code, and the warning does not fail the check", () => {
   withCheckout((root) => {
     for (const path of [...NODE_SOURCES, ...BROWSER_SOURCES]) {
       write(root, path, NODE_IMPORT);
