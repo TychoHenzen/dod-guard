@@ -145,7 +145,7 @@ Every structured PBI assesses four lenses: implementation; wiring and end-to-end
 
 Each replacement delivery root records the issues it replaces in one `supersedes` record under its Implementation notes (format in `standards/project-workflow.md`).
 
-- An original that still owns delivery scope stays open. `dod-guard:complete-pr` closes it after verified delivery.
+- An original that still owns delivery scope stays open. `dod-guard:complete-pr` closes it as `completed` once the delivery of every replacement naming it is verified, so an original split into several replacements closes when the last one lands.
 - An original that is a pure hierarchy record (no linked PR, no unchecked criterion outside its sub-issues, every sub-issue settled or named by a replacement root's `supersedes`) closes now as `not_planned`, with an evidence comment. Run these in order, building the snapshot after the replacement roots carry their records:
   1. `node <plugin-root>/skills/complete-pr/scripts/closure.mjs snapshot --repository=<owner/name> --output=<file>`
   2. `node <plugin-root>/skills/complete-pr/scripts/closure.mjs plan --snapshot=<file> --hierarchy=<issue>`

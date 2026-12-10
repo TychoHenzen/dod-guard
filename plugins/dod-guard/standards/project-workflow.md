@@ -510,10 +510,14 @@ taken from the root's completion record only: a sub-issue's checkpoint finishes
 only when its own record names the same pull request with no pending row, and
 only that pull request's head is trusted; values the snapshot itself carries
 for `activeCheckpoint` and `trustedHeadSha` do not count. Comment text alone is
-never trusted. When a root's delivery is verified, each open issue its
-`supersedes` record names closes as `completed`. A malformed, cross-repository,
-or duplicate record, or a delivery that is not verified, is a hold with a named
-reason and no write. Every close posts one `## Closure evidence` comment
+never trusted. An open issue that `supersedes` records name closes as
+`completed` once the delivery of every root naming it is verified, so an issue
+split into several replacements closes when the last one is delivered, and its
+evidence comment names each root with its pull request and merge commit. Until
+then the issue is held, and the hold names each root whose delivery is not
+verified, including one closed as `not_planned` without a delivery. A
+malformed, cross-repository, or duplicate record is a hold with a named reason
+and no write. Every close posts one `## Closure evidence` comment
 (marker `<!-- dod-guard-closure-evidence -->`) before the issue closes, so a
 rerun never posts a second one.
 
@@ -547,8 +551,10 @@ A parent still waits on such a sub-issue as before.
 `refine-backlog-item` closes a pure hierarchy record as `not_planned`: an issue
 with no linked pull request, no unchecked criterion outside its sub-issues, and
 every sub-issue either settled or named by an existing root's `supersedes`
-record. An original that still owns delivery scope stays open until its root's
-delivery is verified.
+record. An original that still owns delivery scope stays open until the
+delivery of every root naming it is verified. A hierarchy close of an open
+issue with no sub-issues is held with "has no sub-issues", so a split issue is
+never closed as `not_planned` before its replacements deliver.
 
 ## Convergence record
 
