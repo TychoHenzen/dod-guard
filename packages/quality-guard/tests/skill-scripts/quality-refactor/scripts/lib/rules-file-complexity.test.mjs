@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
 import {
   complexityFor,
   rustFile,

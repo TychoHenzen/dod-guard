@@ -1,4 +1,5 @@
 import { declareEvidence, evidenceValues, normalizedIdentifier, REQUIRED_RECORDS } from "./convergence-core.mjs";
+import { checkSharedRowEvidence } from "./convergence-task-row-evidence.mjs";
 
 // Each rule names one way a task can be mapped wrong, paired with the remainder
 // message for it. The first matching rule wins, so one cause never yields two
@@ -177,6 +178,7 @@ export function planPhase({ recordMap, taskList, childList, addRemainder }) {
   const { normalizedTaskIds, seenTaskIds } = indexTasks(taskList, addRemainder);
   const evidenceOwners = new Map();
   declareTaskEvidence({ taskList, normalizedTaskIds, evidenceOwners, addRemainder });
+  checkSharedRowEvidence({ taskList, normalizedTaskIds, addRemainder });
   const childIds = indexChildren(childList, evidenceOwners, addRemainder);
   checkTaskMappings({ taskList, normalizedTaskIds, childIds, addRemainder });
   checkSliceOwnership(taskList, childIds, addRemainder);
