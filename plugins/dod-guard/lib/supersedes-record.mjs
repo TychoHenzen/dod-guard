@@ -6,20 +6,36 @@ import { jsonBlock, subsections } from "./record-readers.mjs";
 
 const ISSUE_REFERENCE = /^([\w.-]+\/[\w.-]+)#\d+$/;
 
+function namesOtherRepository(entry, repository) {
+  if (typeof entry !== "string") {
+    return false;
+  }
+  const reference = ISSUE_REFERENCE.exec(entry);
+  return Boolean(reference) && reference[1].toLowerCase() !== String(repository).toLowerCase();
+}
+
 function supersedesEntryError(entry, repository) {
-  if (Number.isInteger(entry) && entry > 0) return null;
-  const reference = typeof entry === "string" ? ISSUE_REFERENCE.exec(entry) : null;
-  if (reference && reference[1].toLowerCase() !== String(repository).toLowerCase()) {
+  if (Number.isInteger(entry) && entry > 0) {
+    return null;
+  }
+  if (namesOtherRepository(entry, repository)) {
     return `names cross-repository issue ${entry}`;
   }
   return `has malformed entry ${JSON.stringify(entry)}`;
 }
 
 function supersedesValueError(value, repository) {
-  if (!Array.isArray(value) || value.length === 0) return "is not a non-empty array";
+  if (!Array.isArray(value) || value.length === 0) {
+    return "is not a non-empty array";
+  }
   const problem = value.map((entry) => supersedesEntryError(entry, repository)).find(Boolean);
-  if (problem) return problem;
-  return new Set(value).size === value.length ? null : "repeats an issue number";
+  if (problem) {
+    return problem;
+  }
+  if (new Set(value).size !== value.length) {
+    return "repeats an issue number";
+  }
+  return null;
 }
 
 // A record cannot name an issue without writing its number, so every number in an unreadable
