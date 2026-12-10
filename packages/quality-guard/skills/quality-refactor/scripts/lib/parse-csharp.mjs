@@ -9,12 +9,14 @@ import { CS_TYPE } from "./parse-csharp-type.mjs";
 // A directive owns its whole line. `#region Text (more)` is not a call.
 const DIRECTIVE = /^[ \t]*#[^\n]*/gm;
 
-function blankDirectives(code) {
-  return code.replace(DIRECTIVE, (line) => " ".repeat(line.length));
-}
-
 function declaredTypeNames(code) {
   return new Set([...code.matchAll(CS_TYPE)].map((m) => m[2]));
+}
+
+// Spaces rather than removal, so an offset found in the result still points
+// at the same place in the source.
+export function blankDirectives(code) {
+  return code.replace(DIRECTIVE, (line) => " ".repeat(line.length));
 }
 
 /**

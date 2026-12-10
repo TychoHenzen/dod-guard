@@ -5,9 +5,11 @@
 import { matchBracket } from "./offsets.mjs";
 
 // A C# type declaration: kind, then name. `record struct Fluid` names Fluid.
+// In `where T : class where U : struct` the `class` is a constraint, and the
+// `where` after it starts the next clause, not a type's name.
 export const CS_TYPE = new RegExp(
   String.raw`\b(class|interface|struct|enum|record)\s+` +
-    String.raw`(?:(?:struct|class)\s+)?([A-Za-z_]\w*)`,
+    String.raw`(?:(?:struct|class)\s+)?(?!where\b)([A-Za-z_]\w*)`,
   "g",
 );
 const NAME = /[A-Za-z_]\w*/y;

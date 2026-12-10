@@ -1,6 +1,7 @@
 import { lineAt } from "./offsets.mjs";
 import {
   isOverridable,
+  isPublic,
   isStatic,
   overridesContract,
 } from "./rules-file-checks.mjs";
@@ -42,11 +43,19 @@ function statelessCandidate(owner, fn, functions) {
   return fn.name !== "constructor" && fn.name !== owner.name;
 }
 
+// The interface is usually declared in another file, so the scan cannot see
+// which members it names. C# makes an implicit implementation public, so a
+// public method of a type with a base list is taken as one. A private or
+// protected helper of that type is not.
+function implementsBase(fn, owner) {
+  return owner.hasBaseList && isPublic(fn);
+}
+
 // An interface member, an override or a member made to be overridden keeps
 // its place in the type whatever it reads: no free function can stand in.
 function boundToType(fn, owner, code) {
   if (owner.kind === "interface" || isOverridable(fn)) return true;
-  return overridesContract(fn, code);
+  return overridesContract(fn, code) || implementsBase(fn, owner);
 }
 
 function exempt(fn, owner, context) {
@@ -55,7 +64,7 @@ function exempt(fn, owner, context) {
 }
 
 export function checkStatelessMethod({ file, config, fn, context, out }) {
-  const owner = enclosingClass(context.spans, fn);
+  const owner = enclosingClass(context.owners, fn);
   if (!statelessCandidate(owner, fn, context.functions)) return;
   if (owner.fields === null) return;
   if (exempt(fn, owner, context)) return;

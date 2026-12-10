@@ -4,6 +4,7 @@ import { findRustImpls } from "./parse-types.mjs";
 import { fieldsFor } from "./rules-file-members.mjs";
 import {
   derivesFromClass,
+  hasBaseList,
   splitTypeHeader,
 } from "./rules-file/type-header.mjs";
 
@@ -45,7 +46,7 @@ function typeFields({ header, type, span, lang }) {
   return fields;
 }
 
-function typeSpans(code, types, lang) {
+export function typeSpans(code, types, lang) {
   const spans = [];
   const fieldsByType = new Map();
   for (const type of types) {
@@ -64,6 +65,7 @@ function typeSpans(code, types, lang) {
       fields,
       body: span.body,
       derives: derivesFromClass(header, type, lang),
+      hasBaseList: hasBaseList(header, type, lang),
     });
   }
   return { spans, fieldsByType };

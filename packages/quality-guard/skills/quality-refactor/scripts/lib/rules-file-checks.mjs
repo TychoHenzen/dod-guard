@@ -3,6 +3,7 @@ export {
   IMPLICIT_CALLERS,
   MODULE_SCOPED_LANGS,
   isOverridable,
+  isPublic,
   isStatic,
   overridesContract,
 } from "./rules-file/state-support.mjs";
