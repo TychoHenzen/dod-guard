@@ -153,6 +153,12 @@ that start `Pending exact-head CI`, with or without a list dash, and writes each
 as `pending exact-head CI: <check>`, where `<check>` is the text after the colon.
 These entries follow the open row ids and the stale checkpoint note, in body
 order, and a line outside Verification or inside a code fence adds none.
+`submit-draft-pr` runs each such check at the draft head and records the run on
+the check's line of the pull request description. Before a structured merge,
+`complete-pr` requires a run of each one that passed at the head it merges, so
+a head that moved after the draft gets the run again there, and its helper
+reads each recorded run from GitHub and stops with `pending_ci_not_passed`
+until it does.
 
 A row is `pass` only when every clause of its planned `expected` result was observed at the pushed
 head. A clause the work did not exercise (a command that never ran, a state the run never reached, a
@@ -197,7 +203,7 @@ through `complete-pr`. A merge conflict on the PBI head goes to the triage in
 `standards/conflict-triage.md`; an unresolvable conflict or unexpected branch
 movement stops the workflow.
 
-The rows are one fenced `json` array under that heading, with fields `context`, `provider`, `workflow`, `runId`, `ref`, `headSha` and `state`. A required context has one row. When one workflow ran at the head from several events (CodeQL for `push` and for `pull_request`), `skills/next-ticket/scripts/collapse-context-runs.mjs` writes the one row, citing the `pull_request` run. A context with a single run passes through whatever its event. The command stops (exit 1) on two runs of one event, on several runs of one context with no `pull_request` run among them, and on runs from different workflows, providers, or heads; the proof still refuses a repeated context. The base ref, base SHA and mergeability stay prose lines above the block. `handoff-proof.mjs finalization` requires the record and fails, naming the context, on any row that is not `present` or `skipped` at the exact head, on a duplicate context and on a missing record. `post-push` never reads the record: every route writes or rewrites it after the post-push proof passes, so its rows may still name the head before the push.
+The rows are one fenced `json` array under that heading, with fields `context`, `provider`, `workflow`, `runId`, `ref`, `headSha` and `state`. A required context has one row. When one workflow ran at the head from several events (CodeQL for `push` and for `pull_request`), `skills/next-ticket/scripts/collapse-context-runs.mjs` writes the one row, citing the `pull_request` run. A context with a single run passes through whatever its event. The command stops (exit 1) on two runs of one event, on several runs of one context with no `pull_request` run among them, and on runs from different workflows, providers, or heads; the proof still refuses a repeated context. The base ref, base SHA and mergeability stay prose lines above the block, one each, labeled `Base ref:`, `Base SHA:` and `Mergeability:`, with or without a list dash. `handoff-proof.mjs finalization` requires the record and fails, naming the context, on any row that is not `present` or `skipped` at the exact head, on a duplicate context and on a missing record. It also fails, naming the line, when any of the three base record lines is missing above the block, has no value, or (for the base SHA) names no commit, because rows without them do not say which base they were taken against. `post-push` never reads the record: every route writes or rewrites it after the post-push proof passes, so its rows may still name the head before the push.
 
 ## Structured handoff records
 
