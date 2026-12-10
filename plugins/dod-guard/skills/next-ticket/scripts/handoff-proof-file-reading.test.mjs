@@ -63,6 +63,7 @@ test("reads only local files: no network, process, or GitHub module is imported"
     "../../../lib/read-text.mjs",
   ]);
   assert.deepEqual(await importsOf("handoff-proof-runs.mjs"), [
+    "../../../lib/checkpoint-base-record.mjs",
     "../../../lib/godot-window-rows.mjs",
     "../../../lib/handoff-limits.mjs",
     "../../../lib/independent-task-remainder.mjs",

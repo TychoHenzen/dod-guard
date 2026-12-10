@@ -5,18 +5,14 @@
 // required context that is not present or skipped at the head or a missing base record line, and
 // post-push never reads the record. For both, lib/post-push-input.mjs joins the
 // handoff's matrix rows to the body's planned rows by id.
+import { baseRecordRemainder } from "../../../lib/checkpoint-base-record.mjs";
 import { godotWindowRemainder } from "../../../lib/godot-window-rows.mjs";
 import { bodyLimitProblems, HANDOFF_LIMITS, lineProblem } from "../../../lib/handoff-limits.mjs";
 import { independentTaskRemainder } from "../../../lib/independent-task-remainder.mjs";
 import { parseIssueBodyRecords } from "../../../lib/issue-body-records.mjs";
 import { pbiFormatRemainder } from "../../../lib/pbi-format-remainder.mjs";
 import { postPushInput } from "../../../lib/post-push-input.mjs";
-import {
-  baseRecordRemainder,
-  checkpointRemainder,
-  checkpointSection,
-  readPreflightCheckpoint,
-} from "../../../lib/preflight-checkpoint.mjs";
+import { checkpointRemainder, checkpointSection, readPreflightCheckpoint } from "../../../lib/preflight-checkpoint.mjs";
 import { pullRequestCiRowRemainder } from "../../../lib/pull-request-ci-rows.mjs";
 import { proxyRemainder } from "../../../lib/step-plan-proxy.mjs";
 import { evaluateStructuredFinalization } from "../../complete-pr/scripts/finalization-gate.mjs";

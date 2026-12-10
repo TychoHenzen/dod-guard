@@ -1,9 +1,8 @@
 // Reads the `## Preflight checkpoint` record of a next-ticket implementation
 // handoff. The record is one JSON array of required-context rows in a fenced
-// json block under the heading, the same shape as the acceptance matrix, with
-// the base record as labeled prose lines above the block. Every function is
-// pure; fetching the handoff comment belongs to the callers.
-import { lines, markdownSection, markedLines } from "./acceptance-criteria.mjs";
+// json block under the heading, the same shape as the acceptance matrix. Every
+// function is pure; fetching the handoff comment belongs to the callers.
+import { lines, markdownSection } from "./acceptance-criteria.mjs";
 import { handoffSection } from "./handoff-section.mjs";
 import { isPlainObject } from "./handoff-values.mjs";
 import { jsonBlock } from "./record-readers.mjs";
@@ -78,46 +77,6 @@ function staleCheckpointRows(rows, headSha) {
   return rows.filter((row) => isWellFormedRow(row) && isBoundElsewhere(row, headSha));
 }
 
-// The three lines submit-draft-pr writes above the rows, as "- Base ref: master". A line counts only
-// with a value, and the base SHA's value must name a commit, so a blank or wordy line stays missing.
-const BASE_RECORD = [
-  { label: "base ref", value: /\S/ },
-  { label: "base SHA", value: /\b[0-9a-f]{7,40}\b/i },
-  { label: "mergeability", value: /\S/ },
-];
-const LABELED_LINE = /^\s*(?:[-*]\s+)?([^:]+?)\s*:\s*(.*)$/;
-
-// The section's lines between its heading and its first fenced line.
-function linesAboveBlock(section) {
-  const below = markedLines(section).slice(1);
-  const fence = below.findIndex((line) => line.fenced);
-  if (fence < 0) {
-    return below;
-  }
-  return below.slice(0, fence);
-}
-
-// The first value each label has above the block.
-function labeledValues(section) {
-  const values = new Map();
-  for (const { text } of linesAboveBlock(section)) {
-    const [, label, value] = LABELED_LINE.exec(text) ?? [];
-    const key = label?.toLowerCase();
-    if (key !== undefined && !values.has(key)) {
-      values.set(key, value);
-    }
-  }
-  return values;
-}
-
-// Names each base record line the section lacks, in the order submit-draft-pr writes them.
-function baseRecordRemainder(section) {
-  const values = labeledValues(section);
-  return BASE_RECORD.filter(({ label, value }) => !value.test(values.get(label.toLowerCase()) ?? "")).map(
-    ({ label }) => `the ${CHECKPOINT_HEADING} section has no ${label} line above its json block`,
-  );
-}
-
 // Returns the remainder lines for the rows, in row order.
 function checkpointRemainder(rows, headSha) {
   if (rows.length === 0) {
@@ -136,4 +95,4 @@ function checkpointRemainder(rows, headSha) {
   });
 }
 
-export { baseRecordRemainder, checkpointRemainder, checkpointSection, readPreflightCheckpoint, staleCheckpointRows };
+export { checkpointRemainder, checkpointSection, readPreflightCheckpoint, staleCheckpointRows };
