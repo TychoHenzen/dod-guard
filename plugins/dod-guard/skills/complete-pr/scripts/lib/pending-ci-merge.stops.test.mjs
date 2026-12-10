@@ -28,7 +28,7 @@ test("E1: a run recorded at the new head that failed, or has not finished, does 
   }
 });
 
-test("E1: a pull request run, or a run of another workflow, does not pass a check that asks for a dispatch", async () => {
+test("E1: a pull request run or another workflow's run does not pass a check asking for a dispatch", async () => {
   const otherWorkflow = ".github/workflows/codeql.yml";
   const cases = [
     [{ ...run(MERGED_HEAD), event: "pull_request" }, `run ${MERGED_RUN} was started by pull_request, not by`],
