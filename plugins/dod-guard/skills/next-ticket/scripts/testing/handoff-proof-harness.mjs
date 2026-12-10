@@ -31,8 +31,15 @@ export const checkpointRows = (head = HEAD_904, state = "present") =>
     headSha: head,
     state,
   }));
-export const withCheckpoint = (handoff, rows) =>
-  `${handoff}\n## Preflight checkpoint\n\n\`\`\`json\n${JSON.stringify(rows)}\n\`\`\`\n`;
+// The base record lines that step 2 of "Early preflight checkpoint" in submit-draft-pr writes above the rows.
+export const BASE_RECORD = [
+  "- Base ref: master",
+  // biome-ignore lint/security/noSecrets: A commit name made up for a test, not a credential.
+  "- Base SHA: 52356702ba5c6c84c8312141feb788550737476d",
+  "- Mergeability: MERGEABLE (CLEAN)",
+].join("\n");
+export const withCheckpoint = (handoff, rows, baseRecord = BASE_RECORD) =>
+  `${handoff}\n## Preflight checkpoint\n\n${baseRecord}\n\n\`\`\`json\n${JSON.stringify(rows)}\n\`\`\`\n`;
 
 // Runs the CLI and returns its exit status with the one JSON line it prints.
 export function run(...args) {
