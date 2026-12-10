@@ -1,7 +1,6 @@
 // Holds the skill text around base-merge-chain.mjs to the check and to the guards it must leave alone: complete-pr
 // names each outcome with the exit code base-merge-chain.test.mjs pins, fix-pr-review's rebind admits this caller,
 // and submit-draft-pr's update mode still refuses a pull request that is not a draft.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test reads the shipped skill files
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

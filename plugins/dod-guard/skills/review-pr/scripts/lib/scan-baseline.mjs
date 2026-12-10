@@ -1,8 +1,5 @@
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import { existsSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import { dirname, join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import { pathToFileURL } from "node:url";
 import { scanToFile } from "./scanner-run.mjs";
 

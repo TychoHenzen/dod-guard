@@ -1,15 +1,10 @@
 // biome-ignore-all lint/suspicious/noMisplacedAssertion: stopOf asserts inside the tests that call it.
 // Shared git fixtures for the conflict triage tests: a bare origin and a clone
 // whose PBI branch and master both changed the same paths.
-// biome-ignore lint/correctness/noNodejsModules: The shared stop helper asserts with Node's assert.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: The fixtures drive a real Git CLI.
 import { spawnSync } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: The fixtures write temporary repositories.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: The fixtures write temporary repositories.
 import { tmpdir } from "node:os";
-// biome-ignore lint/correctness/noNodejsModules: The fixtures write temporary repositories.
 import { dirname, join } from "node:path";
 import { createGitRunner, TriageStop } from "./conflict-triage-git.mjs";
 

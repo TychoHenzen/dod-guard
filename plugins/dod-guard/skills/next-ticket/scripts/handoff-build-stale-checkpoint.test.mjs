@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { test } from "node:test";
 import { build, evidenceFor } from "./testing/handoff-build-harness.mjs";
 import { BODY_TEXT, checkpointRows, HEAD_904, withCheckpoint } from "./testing/handoff-proof-harness.mjs";

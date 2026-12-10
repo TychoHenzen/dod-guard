@@ -1,7 +1,5 @@
 // Tests for the required-check wait's stopped results: states that no amount of waiting changes.
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import {
   checkRun,

@@ -1,5 +1,4 @@
 // Tests for record-legacy: the one write, the rerun, the bad numbers, and the command's option guard.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 // biome-ignore-all lint/style/useNamingConvention: the fixture mirrors GitHub REST field names, which are snake_case
 import assert from "node:assert/strict";
 import { test } from "node:test";

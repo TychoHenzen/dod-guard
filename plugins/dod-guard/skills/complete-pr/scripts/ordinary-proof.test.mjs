@@ -1,6 +1,5 @@
 // Tests for ordinary-proof.mjs: an ordinary pull request verifies, a structured ticket goes to the structured
 // sections, and anything else is refused. The fake gh runner answers issue 61 and pull request 62.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSON_RECORDS, TEXT_RECORDS } from "../../../lib/record-readers.mjs";

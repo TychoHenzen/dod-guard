@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { assertProjectShapeStop, PROJECTS_ENDPOINT } from "./fixtures/project-reads-runners.mjs";
 import { linkedProjectItem, PROJECT_STATUS_FIELD_ID, projectStatusResponse } from "./fixtures/project-status-items.mjs";

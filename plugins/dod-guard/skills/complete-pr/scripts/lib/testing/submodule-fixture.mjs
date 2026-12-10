@@ -1,10 +1,7 @@
 // Real repositories with an Assets submodule, for the tests that check every
 // complete-pr move of HEAD takes the submodules along.
-// biome-ignore lint/correctness/noNodejsModules: The fixtures write temporary repositories.
 import { mkdtempSync, rmSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: The fixtures write temporary repositories.
 import { tmpdir } from "node:os";
-// biome-ignore lint/correctness/noNodejsModules: The fixtures write temporary repositories.
 import { join } from "node:path";
 import { commit, sh, writeFiles } from "../conflict-triage.test-support.mjs";
 

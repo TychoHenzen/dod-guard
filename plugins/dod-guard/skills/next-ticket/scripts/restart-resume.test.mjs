@@ -1,6 +1,5 @@
 // How resume classifies a branch around a restart: a replaced plan restarts the branch, and the commits before the
 // newest restart commit hold no work, so a later replaced plan restarts it again only for work committed after it.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test is the harness and the CLI runs as a Node.js process
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { commitIndex, git, stageFiles, withDatedRepo } from "../../../lib/harness/dated-repo.mjs";

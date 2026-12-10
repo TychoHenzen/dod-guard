@@ -1,10 +1,6 @@
-// biome-ignore lint/correctness/noNodejsModules: This read-only proof compares snapshots.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This read-only proof resolves its direct entrypoint.
 import { resolve } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This read-only proof exposes a direct CLI.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This read-only proof resolves its direct entrypoint.
 import { fileURLToPath } from "node:url";
 import { runGh } from "./lib/gh-runner.mjs";
 import { statusValueName } from "./lib/project-reads.mjs";

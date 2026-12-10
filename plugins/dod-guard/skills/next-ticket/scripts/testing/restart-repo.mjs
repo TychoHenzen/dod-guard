@@ -1,5 +1,4 @@
 // A repository where the default branch gained files after an issue branch started, and the runner for the restart CLI.
-// biome-ignore-all lint/correctness/noNodejsModules: test support that drives git and the restart CLI
 // biome-ignore-all lint/style/useNamingConvention: git defines the environment variable names the runner sets
 import { spawnSync } from "node:child_process";
 import process from "node:process";

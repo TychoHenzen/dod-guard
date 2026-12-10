@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import { createHash } from "node:crypto";
 
 function compareSlots(left, right) {

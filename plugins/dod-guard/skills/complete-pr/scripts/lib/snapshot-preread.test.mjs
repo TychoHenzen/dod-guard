@@ -1,8 +1,6 @@
 // The closure snapshot's pre-read (snapshot-preread.mjs) against the fake GitHub of the conditional-read
 // tests: what it confirms, what it leaves for the snapshot's own reads, and how the runner uses it.
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { conditionalRunner } from "./snapshot-conditional.mjs";
 import { conditionalSetup } from "./snapshot-conditional.test-support.mjs";

@@ -1,10 +1,6 @@
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import { Buffer } from "node:buffer";
-// biome-ignore lint/correctness/noNodejsModules: This skill helper starts the quality-guard scanner.
 import { spawnSync } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import { closeSync, fstatSync, openSync, readSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import process from "node:process";
 import { scanArguments } from "./ignored-paths.mjs";
 

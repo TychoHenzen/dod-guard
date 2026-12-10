@@ -1,6 +1,5 @@
 // Tests for the judgement a legacy completion record gets: the same delivery rules as any other record,
 // so a moved merge commit, a moved head, or a missing record is never verified.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { indexSnapshot } from "../../../../lib/closure-index.mjs";

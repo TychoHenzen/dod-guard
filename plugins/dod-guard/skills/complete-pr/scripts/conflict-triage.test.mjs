@@ -1,18 +1,10 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: The test runs the shipped command.
 import { spawnSync } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: The test writes a temporary repository.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: The test writes a temporary repository.
 import { tmpdir } from "node:os";
-// biome-ignore lint/correctness/noNodejsModules: The test writes a temporary repository.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: The test runs the shipped command under this Node.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
-// biome-ignore lint/correctness/noNodejsModules: The test resolves the shipped command.
 import { fileURLToPath } from "node:url";
 import { BRANCH, createScenario, originHead, sh, writeFiles } from "./lib/conflict-triage.test-support.mjs";
 import { runCommand } from "./lib/conflict-triage-command.mjs";

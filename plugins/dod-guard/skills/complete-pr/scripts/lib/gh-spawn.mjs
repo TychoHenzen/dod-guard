@@ -1,7 +1,6 @@
 // Starting the GitHub CLI once. gh-runner.mjs builds complete-pr's JSON reads on runGh, and the closure
 // snapshot's conditional reads (snapshot-conditional.mjs) use spawnGh and acceptedResult apart, because a
 // 304 Not Modified exits 1 the way a failure does.
-// biome-ignore lint/correctness/noNodejsModules: This adapter invokes the local GitHub CLI from Node.
 import { spawnSync } from "node:child_process";
 
 // One REST page of Project items reaches about 3.5 MB on the live Project, far past Node's 1 MiB default.

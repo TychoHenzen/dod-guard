@@ -1,6 +1,5 @@
 // Tests for base-merge-chain.mjs over a real repository: a head that "Update branch" moved, once or twice, qualifies,
 // and the handoff rebound at it passes the finalization proof. base-merge-chain.refusals.test.mjs holds the refusals.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { withDatedRepo } from "../../../lib/harness/dated-repo.mjs";

@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { describeLinkedProjects, resolveLinkedProject } from "./linked-project.mjs";
 import { isLinkedProjectRead, LinkedProjectError, linkedProjectReadArgs } from "./linked-project-read.mjs";

@@ -1,9 +1,7 @@
 // The review plan and investigator answers shared by the plan check, statuses
 // and briefs tests: three slots, one question per lens but the excluded one.
 
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { readFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { join } from "node:path";
 import { planHash } from "../lib/plan-hash.mjs";
 import { run, write } from "../lib/review-findings-cli.test-support.mjs";

@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import { mkdirSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import { join } from "node:path";
 import { readJsonFile } from "../../../../lib/read-text.mjs";
 import { requireDraftPlan } from "./draft-plan.mjs";

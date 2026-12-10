@@ -1,4 +1,3 @@
-// biome-ignore-all lint/correctness/noNodejsModules: node:test is the harness and the CLI runs as a Node.js process
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { commitAt, git, withDatedRepo } from "../../../lib/harness/dated-repo.mjs";

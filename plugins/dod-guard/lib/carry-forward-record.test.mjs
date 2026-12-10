@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: node:test is the repository's runner
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: node:test is the repository's runner
 import test from "node:test";
 import { carryForwardErrors, DIFF_CHECK } from "./carry-forward-record.mjs";
 

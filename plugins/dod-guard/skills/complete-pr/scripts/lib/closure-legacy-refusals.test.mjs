@@ -1,6 +1,5 @@
 // Tests for the record-legacy refusals about the issue and its records: each row changes one field of an
 // accepted delivery, and the command must stop with that row's reason before it writes anything.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test is the test harness
 import { test } from "node:test";
 import { HEAD, MERGE } from "./closure-legacy.fake-gh.mjs";
 import { expectRefusal } from "./closure-legacy.test-support.mjs";

@@ -1,8 +1,6 @@
 // A rebuild carries the previous handoff's ## Conflict triage record, the only record in the comment of
 // an earlier conflict merge.
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { test } from "node:test";
 import { build, evidenceFor } from "./testing/handoff-build-harness.mjs";
 import { BODY_TEXT, HEAD_904 } from "./testing/handoff-proof-harness.mjs";

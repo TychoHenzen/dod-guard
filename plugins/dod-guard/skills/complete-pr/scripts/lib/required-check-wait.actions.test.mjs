@@ -1,7 +1,5 @@
 // Tests for the required-check wait's results the caller acts on: a run stuck in the queue and a glitched job.
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import {
   checkRun,

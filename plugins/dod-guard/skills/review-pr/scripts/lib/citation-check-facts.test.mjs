@@ -1,12 +1,7 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import os from "node:os";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import path from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test, { after } from "node:test";
 import { citationCheck } from "./citation-check.mjs";
 

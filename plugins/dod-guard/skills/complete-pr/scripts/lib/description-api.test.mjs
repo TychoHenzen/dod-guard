@@ -1,5 +1,4 @@
 // The REST calls that read and write the description: the text goes out as a raw field.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { descriptionApi } from "./description-api.mjs";

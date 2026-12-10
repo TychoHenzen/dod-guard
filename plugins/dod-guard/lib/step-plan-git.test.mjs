@@ -1,4 +1,3 @@
-// biome-ignore-all lint/correctness/noNodejsModules: node:test is the harness and the fixture repository lives on disk
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";

@@ -1,4 +1,3 @@
-// biome-ignore-all lint/correctness/noNodejsModules: node:test is the harness and the CLI runs as a Node.js process
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import path from "node:path";

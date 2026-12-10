@@ -1,8 +1,5 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { readFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { validateAcceptanceMatrix } from "./acceptance-matrix.mjs";
 import { ACCEPTANCE_MATRIX_PATHS } from "./matrix-path-coverage.mjs";

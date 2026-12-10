@@ -1,7 +1,6 @@
 // The structured merge and the checks an issue lists as pending exact-head CI (#1402): the helper
 // merges a head only once it reads a passing run of each such check at that head, so a review fix
 // that moves the pull request after its draft needs the run again before the merge.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mergeWith } from "./harness/described-merge.mjs";

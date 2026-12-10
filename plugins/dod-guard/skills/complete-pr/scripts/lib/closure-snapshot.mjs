@@ -4,9 +4,7 @@
 // injected runner in gh-runner's convention, so the tests answer the same calls
 // from fixtures. The shaping functions take data already read and return
 // snapshot records; nothing here writes to GitHub.
-// biome-ignore lint/correctness/noNodejsModules: This shipped command writes the snapshot file.
 import { renameSync, rmSync, writeFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command reads its process id for the partial file.
 import process from "node:process";
 import { sameRepository } from "./project-reads.mjs";
 import { branchRecords, readOpenPulls } from "./snapshot-branches.mjs";

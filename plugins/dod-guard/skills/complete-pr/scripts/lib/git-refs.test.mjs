@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { deleteBranchRef, encodeBranch, readBranchRef, readCommit, readCommitsBehind } from "./git-refs.mjs";
 import { okResponse } from "./github-client.test-support.mjs";

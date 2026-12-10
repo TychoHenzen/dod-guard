@@ -1,8 +1,5 @@
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import { spawn } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import fs from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import path from "node:path";
 
 function writeExitCode(stateDir, exitCode) {

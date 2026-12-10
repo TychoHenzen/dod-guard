@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import process from "node:process";
 import { runCommand } from "./lib/conflict-triage-command.mjs";
 import { parseFlags, USAGE, UsageError } from "./lib/conflict-triage-flags.mjs";

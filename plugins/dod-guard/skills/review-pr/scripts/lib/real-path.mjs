@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import { realpathSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import path from "node:path";
 
 // Follows every symlink in the path, or returns null when the path does not exist.

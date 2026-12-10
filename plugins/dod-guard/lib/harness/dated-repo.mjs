@@ -1,5 +1,4 @@
 // A throwaway git repository whose commits carry chosen dates, for tests that read history.
-// biome-ignore-all lint/correctness/noNodejsModules: test support that drives git and a repository on disk
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

@@ -8,11 +8,8 @@
 // to the pull_request run; stdout is the JSON array of rows, one compact row per line, each without its event.
 // Exit status: 0 rows written, 1 a context that cannot collapse (stderr names each, stdout stays empty),
 // 2 usage error.
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import path from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { collapseContextRuns } from "../../../lib/context-runs.mjs";

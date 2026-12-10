@@ -1,6 +1,5 @@
 // Refusals of base-merge-chain.mjs over a real repository. New work, a merge that edits the pull request's own files
 // or resolves a conflict, a merge of another branch and a rewritten branch all stop the run before the merge.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test drives a real repository and writes into it
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";

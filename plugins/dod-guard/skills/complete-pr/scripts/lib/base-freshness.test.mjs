@@ -1,10 +1,6 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: The tests look for the merge state file.
 import { existsSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: The tests address the merge state file.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { startTriage } from "./conflict-triage.mjs";
 import { BRANCH, sh, stopOf, textScenario } from "./conflict-triage.test-support.mjs";

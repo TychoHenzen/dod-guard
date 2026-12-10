@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noNodejsModules: A Node test file.
 import { it } from "node:test";
 import {
   ENDPOINT,

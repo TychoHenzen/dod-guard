@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs git under Node.js.
 import { spawnSync } from "node:child_process";
 
 // Windows allows about 32000 characters on one command line; stay well below.

@@ -1,6 +1,5 @@
 // The rows collapse-context-runs prints for the most required checks a repository has, written into
 // a ## Preflight checkpoint as submit-draft-pr writes it, against the checkpoint's size limit.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HANDOFF_LIMITS } from "../../../lib/handoff-limits.mjs";

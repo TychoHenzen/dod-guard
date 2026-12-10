@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: A Node test file.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: A Node test file.
 import { it } from "node:test";
 import { ENDPOINT, issueProjectItemNode, issueProjectItemsReply } from "./lib/closure-snapshot.test-support.mjs";
 import {

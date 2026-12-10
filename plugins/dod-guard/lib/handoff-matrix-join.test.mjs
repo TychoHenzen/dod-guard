@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { joinPlannedRows, readHandoffMatrix } from "./handoff-matrix.mjs";
 import { compact, compactRow, fullRow, HEAD, handoff, planned } from "./harness/handoff-matrix.test-support.mjs";

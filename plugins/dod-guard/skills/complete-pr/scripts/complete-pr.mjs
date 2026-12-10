@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import process from "node:process";
 import { requireRepositoryCheckout } from "./lib/checkout-guard.mjs";
 import { parseArguments } from "./lib/cli-args.mjs";

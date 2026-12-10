@@ -1,6 +1,5 @@
 // Tests for record-ordinary: the one ordinary completion record after a merge, its rerun, and each
 // refusal it adds to the record-legacy guard. The fake gh runner answers issue 61 and pull request 62.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 // biome-ignore-all lint/style/useNamingConvention: the fixture mirrors GitHub REST field names, which are snake_case
 import assert from "node:assert/strict";
 import { test } from "node:test";

@@ -1,10 +1,6 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: The tests list a submodule directory.
 import { readdirSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: The tests address fixture files.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { sh } from "./conflict-triage.test-support.mjs";
 import { LocalGit } from "./local-git.mjs";

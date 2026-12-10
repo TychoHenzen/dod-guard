@@ -7,11 +7,8 @@
 //
 // stdout is one JSON line {outcome, remainder}, as handoff-proof.mjs prints. Exit status: 0 verified,
 // 1 actionable remainder, 2 usage error or failed git call.
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import path from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import { fileURLToPath } from "node:url";
 import { markdownSection } from "../../../lib/acceptance-criteria.mjs";
 import { parseArgs } from "../../../lib/args.mjs";

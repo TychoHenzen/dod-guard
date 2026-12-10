@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noNodejsModules: the carry-forward check reads revisions from git
 import { spawnSync } from "node:child_process";
 import { COMMIT_SHA as REVISION } from "../../../lib/carry-forward-record.mjs";
 import { sameBehavior } from "../../../lib/source-normalize.mjs";

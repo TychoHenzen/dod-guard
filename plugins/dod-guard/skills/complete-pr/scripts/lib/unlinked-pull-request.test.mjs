@@ -1,7 +1,5 @@
 // --no-linked-issue: a pull request that closes no issue merges and cleans up.
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { completePullRequest } from "./complete-pr.mjs";
 import { createFixtureLocalGit, FixtureClient, immediateOptions } from "./complete-pr.test-support.mjs";
