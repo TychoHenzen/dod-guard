@@ -8,7 +8,7 @@ import path from "node:path";
 import test from "node:test";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { setImmediate as tick } from "node:timers/promises";
-import { describeStall, readPid } from "./lib/testing/run-detached-stall.mjs";
+import { describeStall, readPid } from "./lib/testing/run-detached-pidfile.mjs";
 import { launch, launchAsync, tempStateDir } from "./run-detached.test-support.mjs";
 
 const RUNS = 30;
