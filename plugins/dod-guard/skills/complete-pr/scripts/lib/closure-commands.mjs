@@ -45,15 +45,19 @@ function annotate(args) {
 
 // The snapshot reads pass the exit codes they can read, such as the 1 of an HTTP 404; apply and
 // record pass none, so any non-zero exit throws. The snapshot's own reads are conditional
-// (snapshot-conditional.mjs), and the summary says what GitHub charged for them.
-function snapshot(args, runner = snapshotRunner()) {
+// (snapshot-conditional.mjs), and the summary says what GitHub charged for them. A runner the caller
+// passes is used as it is. The command's own runner first confirms the pages the last snapshot of the
+// repository read, several at a time, and saves the pages this one read once the snapshot is written.
+function snapshot(args, passed) {
   if (!(given(args.output) && REPOSITORY_NAME.test(args.repository ?? ""))) {
     return false;
   }
   // A failed build must never leave an earlier snapshot for plan or apply to read, so the old file goes first.
   rmSync(args.output, { force: true });
+  const runner = passed ?? snapshotRunner({ repository: args.repository });
   const built = buildClosureSnapshot({ repository: args.repository, runner });
   writeClosureSnapshot(args.output, built);
+  runner.remember?.();
   return {
     output: args.output,
     repository: built.repository,
