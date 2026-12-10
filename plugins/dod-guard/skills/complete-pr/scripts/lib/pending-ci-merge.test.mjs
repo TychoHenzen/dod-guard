@@ -16,8 +16,8 @@ import {
   STOPPED,
 } from "./harness/pending-ci-pull.mjs";
 
-// biome-ignore lint/security/noSecrets: A client method name, not a credential.
-const DISPATCH_CALL = "dispatchCiWorkflow";
+// The name FixtureClient logs a call of dispatchCiWorkflow under.
+const DISPATCH_CALL = "dispatch";
 const dispatches = (client) => client.calls.filter(([call]) => call === DISPATCH_CALL);
 
 test("E1: a review fix that moved the head stops the merge until the pending check passes there", async () => {
