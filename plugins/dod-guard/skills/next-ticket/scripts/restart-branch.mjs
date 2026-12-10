@@ -24,16 +24,12 @@ import process from "node:process";
 // biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
+import { restartSubject } from "./restart-subject.mjs";
 
 const FLAGS = Object.freeze({ root: "dir", issue: "n", default: "branch", attribution: "line" });
 const REQUIRED = Object.freeze(["root", "issue", "default"]);
 const ISSUE_NUMBER = /^[1-9]\d*$/u;
 const EXIT_CODES = Object.freeze({ restarted: 0, "restart-not-clean": 1 });
-// The restart commit's subject for any issue and default branch. resume-state reads it to find where a restart began.
-const RESTART_SUBJECT = /^chore: restart #\d+ from \S+ after a superseded design$/u;
-
-const restartSubject = (issue, base) => `chore: restart #${issue} from ${base} after a superseded design`;
-const isRestartSubject = (subject) => RESTART_SUBJECT.test(subject);
 
 class RestartError extends Error {}
 
@@ -134,4 +130,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   process.exitCode = main(process.argv.slice(2));
 }
 
-export { isRestartSubject, main };
+export { main };
