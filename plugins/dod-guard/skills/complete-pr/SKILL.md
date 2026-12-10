@@ -29,7 +29,7 @@ Sort the ticket before "Preflight checkpoint", at the verified head. The ordinar
 node <skill-dir>/scripts/ordinary-proof.mjs --repository=<owner/repository> --pull=<pull-request-number> --head-sha=<verified-head-sha>
 ```
 
-- Exit 0, outcome `ordinary`: the ticket is on the ordinary path. Skip "Structured finalization proof", and of "Preflight checkpoint" keep only its draft-skipped recovery. An ordinary ticket has no handoff, and the helper waits for every required check at the exact pushed head before it merges. Continue at "Review threads".
+- Exit 0, outcome `ordinary`: the ticket is on the ordinary path. Skip "Structured finalization proof" and "Pending exact-head CI", and of "Preflight checkpoint" keep only its draft-skipped recovery. An ordinary ticket has no handoff, and the helper waits for every required check at the exact pushed head before it merges. Continue at "Review threads".
 - Exit 3, outcome `structured`: the issue carries a structured record or comment, listed under `markers`. Run every other section as written, starting with "Preflight checkpoint".
 - Exit 1, outcome `refused`: stop with the printed `reasons` before any ready, auto-merge, CI dispatch, or merge. Fix a gap in the pull request body, such as an unchecked or missing criterion, only when that criterion has fresh evidence at the verified head, then rerun the proof.
 - Exit 2: a usage error or a failed read. Stop and report it.
@@ -93,6 +93,17 @@ node <plugin-root>/skills/next-ticket/scripts/handoff-proof.mjs finalization --b
 
 Exit 0 with `verified` continues. Exit 1 or 2 stops with the printed remainder before any ready, auto-merge, CI dispatch, or merge. The `--head-sha` must equal the `--pushed-head` passed to the helper in "Run the helper"; a mismatch stops the run.
 
+## Pending exact-head CI
+
+Apply this section on the structured route, after "Structured finalization proof" and before "Run the helper". Each check that an issue the pull request closes lists on a `Pending exact-head CI` line under its Verification needs a run that passed at the verified head. A head that moved after the draft, through a review fix, a conflict merge or a branch sync, needs that run again here. "Pending exact-head CI" in `skills/submit-draft-pr/SKILL.md` ran each check at the draft head and ended the check's copied line in the pull request description with `run <run-id> passed at <head sha>`.
+
+1. Read the description and find the copy of each pending line: its text after the colon starts with the issue line's text.
+2. A copy that records a run passed at the verified head needs nothing more, so a head that did not move gets no second run.
+3. For any other check, report that it has no passing run at the verified head, then run it there as that submit-draft-pr section says: wait for its run at the exact head, and when the line asks for a dispatch and the head has no such run, dispatch it once with the guards of step 3 of "Early preflight checkpoint". Once the run passed, replace the line's old record with `run <run-id> passed at <verified head sha>`, then check, write and read back the description as "Create or update the draft" says.
+4. A run that fails, a run still missing after the wait, and a check this run cannot start stop before the helper. Report the check and the verified head. Nothing merges.
+
+The helper reads each recorded run from GitHub at the head it merges, so this section cannot be skipped: it stops with `pending_ci_not_passed` while a check has no line in the description, no run recorded at that head, or a recorded run that did not conclude `success` there.
+
 ## Run the helper
 
 Pass repository and PR number as separate native arguments. Keep a non-zero preflight result.
@@ -103,7 +114,7 @@ node <skill-dir>/scripts/complete-pr.mjs <owner/repository> <pull-request-number
 
 Pass exactly one route. On the structured route, pass `--handoff-file` with the handoff file that "Structured finalization proof" saved (after any refresh), and `--children` listing each linked child the parent finalizes; leave `--children` out for a parent with no children, because an empty list is a usage error (exit 2). On the ordinary route, pass `--ordinary`. Any other mix is a usage error (exit 2). The helper reads the handoff (UTF-8, or UTF-16 with a BOM) before any GitHub request. After the linked-issue confirmation and before the branch cleanup, it posts the `## Completion evidence` record on each linked closing issue and each listed child, and returns them as `completion.records`.
 
-On the structured route the helper also corrects the pull request description, after every required check has passed and just before it merges, so it follows "Create or update the draft" in `skills/submit-draft-pr/SKILL.md` at the head being merged. It checks each criterion of the parent issue's checklist only where the handoff matrix passes it at that head, names that head in `## Convergence` with one `Checks at <head>` line for the required checks, and rewrites a name of an older head as `an earlier commit`, because a check that ran there did not run on the merged head. It writes only on a difference and reads the write back, so do not rewrite the description by hand for this. The ordinary route and `--no-linked-issue` leave the description as it is.
+On the structured route the helper also reads, after every required check has passed, a passing run at the head being merged for each pending exact-head CI check, as "Pending exact-head CI" says. Then it corrects the pull request description, just before it merges, so it follows "Create or update the draft" in `skills/submit-draft-pr/SKILL.md` at the head being merged. It checks each criterion of the parent issue's checklist only where the handoff matrix passes it at that head, names that head in `## Convergence` with one `Checks at <head>` line for the required checks, and rewrites a name of an older head as `an earlier commit`, because a check that ran there did not run on the merged head. It writes only on a difference and reads the write back, so do not rewrite the description by hand for this. The ordinary route and `--no-linked-issue` leave the description as it is.
 
 The helper can wait about 30 minutes. For a foreground limit shorter than that, start it with `node <skill-dir>/scripts/run-detached.mjs start <state-dir> -- node <skill-dir>/scripts/complete-pr.mjs ...`, then call `node <skill-dir>/scripts/run-detached.mjs wait <state-dir> --seconds 240` until it prints `exited`; its exitCode is the helper's. Wait on the same state directory, never start a second copy, never kill it. On a stop the helper also writes `{ok:false, code, message, recovery}` to stdout.
 
@@ -111,6 +122,7 @@ Pass the exact pushed head SHA already verified. The helper never adopts a mutab
 
 - `merge_conflict`: see "Triage a merge conflict".
 - `handoff_unreadable`: the helper could not read the handoff file or its acceptance matrix, and nothing changed. Fix or refetch the handoff, then rerun.
+- `pending_ci_not_passed`: a check listed as pending exact-head CI has no passing run at the head being merged, and nothing merged. The message names each check and why. Run it at that head as "Pending exact-head CI" says, then rerun the helper.
 - `description_not_corrected`: the description could not be brought up to date, and nothing merged. The message names the cause. When the handoff matrix is for another head, rebind the handoff (`dod-guard:fix-pr-review`, "Rebind the handoff"). When the corrected text is over its cap, shorten the description. Then rerun this skill. On any other cause, such as a refused edit or a differing readback, report it and end the run.
 - `completion_record_failed`: the PR merged, but a completion record could not be written. Never rerun the helper. Fix the named cause, run "Finalize the parent unit", then the "Recover a merged PR" dry run and recovery with the same route flag.
 - `missing_linked_issue`: the PR closes no issue. The helper stops before any ready, auto-merge, CI, or merge step. For a PBI PR, add `Closes #<parent>` to the PR body, or split the undelivered scope into its own issue and narrow the parent so this PR delivers all of it, then rerun. There is no partial-delivery mode: a PR closes its parent.

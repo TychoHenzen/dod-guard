@@ -153,6 +153,12 @@ that start `Pending exact-head CI`, with or without a list dash, and writes each
 as `pending exact-head CI: <check>`, where `<check>` is the text after the colon.
 These entries follow the open row ids and the stale checkpoint note, in body
 order, and a line outside Verification or inside a code fence adds none.
+`submit-draft-pr` runs each such check at the draft head and records the run on
+the check's line of the pull request description. Before a structured merge,
+`complete-pr` requires a run of each one that passed at the head it merges, so
+a head that moved after the draft gets the run again there, and its helper
+reads each recorded run from GitHub and stops with `pending_ci_not_passed`
+until it does.
 
 A row is `pass` only when every clause of its planned `expected` result was observed at the pushed
 head. A clause the work did not exercise (a command that never ran, a state the run never reached, a
