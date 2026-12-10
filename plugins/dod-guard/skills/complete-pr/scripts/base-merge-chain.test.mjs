@@ -102,7 +102,7 @@ test("E1: a head that Update branch moved qualifies, naming the merge and both i
   });
 });
 
-test("E1: the finalization proof refuses the old checkpoint at the moved head and verifies once both are rebound", async () => {
+test("E1: finalization refuses the old checkpoint at the moved head and verifies once it is rebound", async () => {
   await withDatedRepo(async (root) => {
     const { checkpointHead } = startScenario(root);
     const head = updateBranch(root);
