@@ -3,10 +3,10 @@ import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import { isolatedServerTransport } from "./index-test-stdio-client.js";
 
 /**
- * Time one startup request may take. On a loaded machine initialize or
- * tools/list has run past the SDK's 60 s default (#1054), so each request
- * gets three minutes. The bound stays finite, so a server that never answers
- * still fails the test.
+ * Time one request to a freshly started server may take. On a loaded machine
+ * initialize or tools/list has run past the SDK's 60 s default (#1054), so
+ * each request gets three minutes. The bound stays finite, so a server that
+ * never answers still fails the test.
  */
 const STARTUP_REQUEST_TIMEOUT_MS = 180_000;
 const startupRequestOptions = { timeout: STARTUP_REQUEST_TIMEOUT_MS };
@@ -37,4 +37,9 @@ async function listStartupTools(
   }
 }
 
-export { listStartupTools, readStartupTools, STARTUP_REQUEST_TIMEOUT_MS };
+export {
+  listStartupTools,
+  readStartupTools,
+  STARTUP_REQUEST_TIMEOUT_MS,
+  startupRequestOptions,
+};

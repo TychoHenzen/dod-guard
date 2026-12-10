@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { createServer } from "../../../src/index.js";
+import { startupRequestOptions } from "./index-test-startup-client.js";
 import { isolatedServerTransport } from "./index-test-stdio-client.js";
 
 it(
@@ -61,18 +62,20 @@ it("advertises closed action variants for history and status", async () => {
   );
   const client = new Client({ name: "code-explorer-test", version: "1.0.0" });
   try {
-    await client.connect(transport);
+    await client.connect(transport, startupRequestOptions);
     const tools = new Map(
-      (await client.listTools()).tools.map((tool) => [
-        tool.name,
-        tool.inputSchema as unknown as {
-          oneOf: Array<{
-            properties: Record<string, unknown>;
-            required: string[];
-            additionalProperties: boolean;
-          }>;
-        },
-      ]),
+      (await client.listTools(undefined, startupRequestOptions)).tools.map(
+        (tool) => [
+          tool.name,
+          tool.inputSchema as unknown as {
+            oneOf: Array<{
+              properties: Record<string, unknown>;
+              required: string[];
+              additionalProperties: boolean;
+            }>;
+          },
+        ],
+      ),
     );
     const history = tools.get("code_history")?.oneOf;
     const status = tools.get("code_status")?.oneOf;

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { createServer } from "../../../src/index.js";
+import { startupRequestOptions } from "./index-test-startup-client.js";
 import { isolatedServerTransport } from "./index-test-stdio-client.js";
 
 it(
@@ -22,11 +23,15 @@ it(
     );
     const client = new Client({ name: "code-explorer-test", version: "1.0.0" });
     try {
-      await client.connect(transport);
-      const response = (await client.callTool({
-        name: "rename",
-        arguments: {},
-      })) as { isError?: boolean; content: Array<{ text: string }> };
+      await client.connect(transport, startupRequestOptions);
+      const response = (await client.callTool(
+        {
+          name: "rename",
+          arguments: {},
+        },
+        undefined,
+        startupRequestOptions,
+      )) as { isError?: boolean; content: Array<{ text: string }> };
       assert.equal(response.isError, true);
       assert.deepEqual(JSON.parse(response.content[0]?.text ?? ""), {
         schema_version: 1,
@@ -52,11 +57,15 @@ it(
       version: "1.0.0",
     });
     try {
-      await client.connect(transport);
-      const response = (await client.callTool({
-        name: "not_a_tool",
-        arguments: {},
-      })) as {
+      await client.connect(transport, startupRequestOptions);
+      const response = (await client.callTool(
+        {
+          name: "not_a_tool",
+          arguments: {},
+        },
+        undefined,
+        startupRequestOptions,
+      )) as {
         isError?: boolean;
         structuredContent: unknown;
         content: Array<{ text: string }>;
