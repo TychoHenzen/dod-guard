@@ -1,4 +1,5 @@
 // What the resume-state tests classify: handoffs and step plans by the author around one origin tip, and a local tip.
+import { ROWS_904 } from "./handoff-proof-harness.mjs";
 
 const ME = "TychoHenzen";
 // biome-ignore lint/security/noSecrets: A made-up git commit SHA, not a credential.
@@ -14,16 +15,35 @@ const LOCAL_DATE = "2026-11-05T11:00:00Z";
 // leaves only the rule the case is about to keep the branch.
 const WORK = "lib/a.mjs";
 const subjectOf = (task) => `feat: build ${task} (#1)`;
-const MATRIX = (head) => `## Acceptance matrix\n\n\`\`\`json\n[{"id":"R1","headSha":"${head}"}]\n\`\`\`\n`;
+// The #904 handoff's rows in the compact shape handoff-build.mjs writes, so the post-push proof passes on a handoff
+// that states `head` when it runs at `head` over the #904 body.
+const compactRow = ({ id, contract, status, observed }) => ({ id, contract, status, observed });
+const MATRIX = (head) => JSON.stringify({ headSha: head, rows: ROWS_904.map(compactRow) });
 
 function comment({ id, createdAt, body, login = ME, association = "OWNER" }) {
   // biome-ignore lint/style/useNamingConvention: GitHub's comment shape uses snake_case keys.
   return { id, created_at: createdAt, user: { login }, author_association: association, body };
 }
-const handoffBody = (head) => `## Implementation handoff\n\n- task-1 done\n\n${MATRIX(head)}`;
-const handoff = (id, head, login = ME) => comment({ id, createdAt: AFTER, body: handoffBody(head), login });
+const handoffComment = (id, body, login = ME) => comment({ id, createdAt: AFTER, body, login });
+const handoffBody = (head) =>
+  `## Implementation handoff\n\n- T1 done\n\n## Acceptance matrix\n\n\`\`\`json\n${MATRIX(head)}\n\`\`\`\n`;
+const handoff = (id, head, login = ME) => handoffComment(id, handoffBody(head), login);
 const planBody = (task) => `## Step plan: ${task}\n\nFile: ${WORK}\nCommit: ${subjectOf(task)}\n\nbody`;
 const plan = (id, createdAt, { task = "task-2", login = ME, association = "OWNER" } = {}) =>
   comment({ id, createdAt, body: planBody(task), login, association });
 
-export { AFTER, BEFORE, handoff, LOCAL_DATE, LOCAL_TIP, ME, ORIGIN, plan, subjectOf, TIP, TIP_DATE, WORK };
+export {
+  AFTER,
+  BEFORE,
+  handoff,
+  handoffComment,
+  LOCAL_DATE,
+  LOCAL_TIP,
+  ME,
+  ORIGIN,
+  plan,
+  subjectOf,
+  TIP,
+  TIP_DATE,
+  WORK,
+};

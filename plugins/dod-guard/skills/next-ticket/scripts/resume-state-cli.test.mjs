@@ -22,6 +22,8 @@ const FAKE_TIP = { tip: TIP, tipDate: TIP_DATE, ahead: 3 };
 const run = (t, raw, extra = []) => runResume(t, { raw, tip: FAKE_TIP, extra });
 const TASK_2 = subjectOf("task-2");
 const work = (subject, text) => ({ subject, files: { [WORK]: text } });
+const BODY_FLAG = /--body-file=<value>/;
+const UNREADABLE_BODY = /^cannot read --body-file no-such-body\.md/;
 
 test("the command prints one JSON line for slurped pages and a plain array", async (t) => {
   await withDatedRepo((root) => {
@@ -39,6 +41,14 @@ test("the command exits 2 on malformed JSON, a non-array, and a bad --ahead", (t
   const bad = run(t, "[]", ["--ahead=-1"]);
   assert.equal(bad.code, 2);
   assert.match(bad.err, /usage: node resume-state\.mjs/);
+});
+
+test("the command exits 2 without a readable --body-file, and on a bare --children", (t) => {
+  const missing = run(t, "[]", ["--body-file"]);
+  assert.equal(missing.code, 2);
+  assert.match(missing.err, BODY_FLAG);
+  assert.match(run(t, "[]", ["--body-file=no-such-body.md"]).err, UNREADABLE_BODY);
+  assert.equal(run(t, "[]", ["--children"]).code, 2);
 });
 
 test("the command exits 2 without --root or --default, and when git cannot read the branch's commits", (t) => {
@@ -76,8 +86,8 @@ test("unpushed work written before a replaced plan reads superseded although ori
 const FAKE_LOCAL = { tip: LOCAL_TIP, tipDate: LOCAL_DATE, ahead: 2 };
 
 test("a local branch at its origin keeps the pushed tip, so its handoff stays live", (t) => {
-  const result = run(t, JSON.stringify([handoff(1, "6d6c8aa")]), LOCAL_FLAGS(FAKE_LOCAL, 0, 0));
-  assert.equal(JSON.parse(result.out).state, "live-handoff");
+  const result = run(t, JSON.stringify([handoff(1, TIP)]), LOCAL_FLAGS(FAKE_LOCAL, 0, 0));
+  assert.equal(JSON.parse(result.out).state, "live-handoff", result.out);
 });
 
 test("the command exits 2 on partial local flags, a bad local count, and a diverged branch", (t) => {

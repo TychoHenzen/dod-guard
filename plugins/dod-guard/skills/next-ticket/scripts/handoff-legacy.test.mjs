@@ -80,6 +80,7 @@ test("the superseded heading names the head of both shapes", () => {
   assert.match(selected.superseded[0].body, SUPERSEDED_LEGACY);
 });
 
+// The post-push proof is stubbed to pass: this test is about finding the tip, and #1115's body is not a fixture.
 test("resume finds the branch tip in both shapes", () => {
   const state = (body, tip) =>
     classify({
@@ -88,6 +89,7 @@ test("resume finds the branch tip in both shapes", () => {
       tip,
       tipDate: "2026-11-26T00:00:00Z",
       ahead: 1,
+      proveHandoff: () => ({ outcome: "verified", remainder: [] }),
     }).state;
   assert.equal(state(LEGACY, LEGACY_HEAD), "live-handoff");
   assert.equal(state(COMPACT, COMPACT_HEAD), "live-handoff");
