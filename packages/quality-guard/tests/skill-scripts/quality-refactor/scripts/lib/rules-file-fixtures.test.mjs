@@ -58,12 +58,17 @@ export function statelessViolations(code) {
   );
 }
 
-export function complexityFor(code) {
+/** The complexity score of the file's one function, reported at any score. */
+export function complexityOfFile(file) {
   const config = buildConfig();
   config.thresholds = {
     ...config.thresholds,
     complexity: { medium: 0, high: 0 },
   };
-  const found = scanFile(rustFile("src/lib.rs", code), config).violations;
+  const found = scanFile(file, config).violations;
   return found.find((violation) => violation.rule === "complexity").metric;
+}
+
+export function complexityFor(code) {
+  return complexityOfFile(rustFile("src/lib.rs", code));
 }
