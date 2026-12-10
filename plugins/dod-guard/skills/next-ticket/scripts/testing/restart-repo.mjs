@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { commitAt, git } from "../../../../lib/harness/dated-repo.mjs";
+import { commitAt, commitIndex, git, stageFiles } from "../../../../lib/harness/dated-repo.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../restart-branch.mjs", import.meta.url));
 const BRANCH = "codex/645-shop-ordering";
@@ -22,8 +22,8 @@ function makeScenario(root) {
   git(root, ["symbolic-ref", "HEAD", "refs/heads/master"]);
   commitAt(root, "2026-01-01T00:00:00Z", { "README.md": "readme\n" });
   git(root, ["checkout", "-q", "-b", BRANCH]);
-  const oldFiles = { "src/old-design.txt": "old\n", [SHOP]: "branch text\n" };
-  const oldTip = commitAt(root, "2026-01-02T00:00:00Z", oldFiles, OLD_DESIGN);
+  stageFiles(root, { "src/old-design.txt": "old\n", [SHOP]: "branch text\n" });
+  const oldTip = commitIndex(root, "2026-01-02T00:00:00Z", OLD_DESIGN);
   git(root, ["checkout", "-q", "master"]);
   const master = commitAt(root, "2026-01-03T00:00:00Z", {
     [SHOP]: "master text\n",

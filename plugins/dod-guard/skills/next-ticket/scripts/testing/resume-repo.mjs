@@ -4,7 +4,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { commitAt, git } from "../../../../lib/harness/dated-repo.mjs";
+import { commitAt, commitIndex, git, stageFiles } from "../../../../lib/harness/dated-repo.mjs";
 import { runCli } from "../resume-state.mjs";
 import { ME } from "./resume-fixtures.mjs";
 
@@ -27,7 +27,8 @@ function makeBranch(root, commits, date) {
   git(root, ["update-ref", "refs/remotes/origin/master", commitAt(root, MASTER_DATE, { "README.md": "readme\n" })]);
   git(root, ["checkout", "-q", "-b", BRANCH]);
   for (const { subject, files } of commits) {
-    commitAt(root, date, files, subject);
+    stageFiles(root, files);
+    commitIndex(root, date, subject);
   }
   return readings(root, "HEAD");
 }

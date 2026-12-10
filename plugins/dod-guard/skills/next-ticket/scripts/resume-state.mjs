@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // biome-ignore-all lint/correctness/noNodejsModules: This CLI runs under Node.js.
-// Classifies the issue branch that "Resume" in next-ticket finds, from the issue's comments and the branch tip that
-// holds the newest work.
+// Classifies the branch that next-ticket's "Resume" finds, from the issue's comments and the tip with the newest work.
 //   live-handoff: the newest handoff by the author names the tip, so submit-draft-pr owns the issue.
 //   superseded:   a step plan was replaced after the tip for a task the branch holds a commit for, and the new
 //                 plan's Base line does not name the tip, so the design moved on.
@@ -11,9 +10,8 @@
 //   --tip=<sha> --tip-date=<iso> --ahead=<n> [--local-tip=<sha> --local-tip-date=<iso> --local-ahead=<n>
 //   --unpushed=<n> --behind=<n>]
 // --comments-file holds `gh api --paginate --slurp repos/<owner>/<repo>/issues/<n>/comments` (pages) or one plain
-// array. --root is the repository checkout and --default the default branch: when a replaced plan could restart the
-// branch, the command reads from that checkout the subjects of the classified tip's commits since origin/<default> and
-// after its newest restart commit.
+// array. --root is the repository checkout and --default the default branch: the command reads from that checkout the
+// tip's commits since origin/<default> and its newest restart, only when a replaced plan could restart the branch.
 // --tip, --tip-date and --ahead describe origin/<branch>: its sha, its committer date, and the commit count of
 // origin/<default>..origin/<branch>. The --local-* flags describe the local branch the same way, --unpushed counts
 // origin/<branch>..<branch> and --behind counts <branch>..origin/<branch>; pass all five or none. A local branch
@@ -86,9 +84,8 @@ function runCli(argv, { stdout = process.stdout, stderr = process.stderr } = {})
     const { options } = parsed;
     const comments = readComments(options["comments-file"]);
     const subjects = () => branchSubjects({ root: options.root, defaultBranch: options.default, tip: tip.tip });
-    stdout.write(
-      `${JSON.stringify(classify({ comments, login: options.author, ...tip, branchSubjects: subjects }))}\n`,
-    );
+    const result = classify({ comments, login: options.author, ...tip, branchSubjects: subjects });
+    stdout.write(`${JSON.stringify(result)}\n`);
     return 0;
   } catch (error) {
     stderr.write(`${error.message}\n${USAGE}`);

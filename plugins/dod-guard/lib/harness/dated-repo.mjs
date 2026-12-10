@@ -40,12 +40,17 @@ function commitIndex(root, date, subject = "c") {
   return git(root, ["rev-parse", "HEAD"]);
 }
 
-function commitAt(root, date, files, subject = "c") {
+// Writes each {file: text} entry, where null deletes the file, and stages the whole folder.
+function stageFiles(root, files) {
   for (const [file, text] of Object.entries(files)) {
     applyFile(root, file, text);
   }
   git(root, ["add", "-A", "-f"]);
-  return commitIndex(root, date, subject);
+}
+
+function commitAt(root, date, files) {
+  stageFiles(root, files);
+  return commitIndex(root, date);
 }
 
 async function withDatedRepo(use) {
@@ -58,4 +63,4 @@ async function withDatedRepo(use) {
   }
 }
 
-export { commitAt, commitIndex, git, withDatedRepo };
+export { commitAt, commitIndex, git, stageFiles, withDatedRepo };
