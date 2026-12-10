@@ -72,14 +72,13 @@ test("Keeps: the restart keeps the old commits as history and moves only the bra
 });
 
 // Each plan names the old design's file, which the branch changed, so a replaced plan replaces the branch's work.
-function comment(id, createdAt, task) {
-  const body = `## Step plan: ${task}\n\nFile: src/old-design.txt\n\nbody`;
+function comment(id, createdAt) {
+  const body = "## Step plan: task-1\n\nFile: src/old-design.txt\n\nbody";
   // biome-ignore lint/style/useNamingConvention: GitHub's comment shape uses snake_case keys.
   return { id, created_at: createdAt, user: { login: ME }, author_association: "OWNER", body };
 }
 
-// The branch as the resume classifier reads it: its tip, the tip's committer date, its distance from master, and the
-// files it changed since it left master.
+// The branch as resume reads it: its tip, the tip's date, its distance from master and the files it changed since.
 function classified(root, comments) {
   const tip = git(root, ["rev-parse", "HEAD"]);
   const tipDate = git(root, ["log", "-1", "--format=%cI"]);
@@ -88,13 +87,10 @@ function classified(root, comments) {
   return classify({ comments, login: ME, tip, tipDate, ahead, changedFiles: changed });
 }
 
-test("Keeps: a design replacement restarts the branch with its commits kept, and the next resume continues", async () => {
+test("Keeps: a design replacement restarts the branch, keeps its commits, and resumes after", async () => {
   await withDatedRepo((root) => {
     const { oldTip } = makeScenario(root);
-    const comments = [
-      comment(FIRST_PLAN, "2026-01-10T00:00:00Z", "task-1"),
-      comment(REPLACEMENT_PLAN, "2026-02-01T00:00:00Z", "task-1"),
-    ];
+    const comments = [comment(FIRST_PLAN, "2026-01-10T00:00:00Z"), comment(REPLACEMENT_PLAN, "2026-02-01T00:00:00Z")];
     assert.equal(classified(root, comments).state, "superseded");
     assert.equal(runRestart(root).status, 0);
     assert.equal(exitCode(root, ["merge-base", "--is-ancestor", oldTip, "HEAD"]), 0);

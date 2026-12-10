@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// biome-ignore-all lint/correctness/noNodejsModules: This CLI runs under Node.js.
 // Classifies the issue branch that "Resume" in next-ticket finds, from the issue's comments and the branch tip that
 // holds the newest work.
 //   live-handoff: the newest handoff by the author names the tip, so submit-draft-pr owns the issue.
@@ -18,13 +19,9 @@
 // ahead of its origin is the tip classified. A diverged branch is an error.
 // stdout is one JSON line {"state","reason"}. Exit status: 0 classified, 2 usage error, unreadable comments, a
 // diverged branch, or a failed git read.
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import { readFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import path from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { classify, pickTip } from "./resume-state-classify.mjs";
@@ -48,13 +45,20 @@ function hasValidLocal(options) {
   return LOCAL_OPTIONS.every((name) => given(options, name)) && counts && isDate(options["local-tip-date"]);
 }
 
+const hasAnyLocal = (options) => LOCAL_OPTIONS.some((name) => given(options, name));
+
+// The local flags come all or none, so with none given there is nothing local to check.
+function isValid(options) {
+  return hasValidOrigin(options) && (!hasAnyLocal(options) || hasValidLocal(options));
+}
+
 function optionsOf(argv) {
-  const options = parseArgs(argv);
-  const hasLocal = options !== null && LOCAL_OPTIONS.some((name) => given(options, name));
-  if (options === null || !hasValidOrigin(options) || (hasLocal && !hasValidLocal(options))) {
+  // parseArgs returns null for a bare word, and the empty set of flags that stands in for it fails every check.
+  const options = parseArgs(argv) ?? {};
+  if (!isValid(options)) {
     throw new Error("every option is required, the local ones all or none; counts are counts and dates dates");
   }
-  return { options, hasLocal };
+  return { options, hasLocal: hasAnyLocal(options) };
 }
 
 function workTip({ options, hasLocal }) {

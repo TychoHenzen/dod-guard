@@ -6,8 +6,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { commitAt, git } from "../../../../lib/harness/dated-repo.mjs";
 import { runCli } from "../resume-state.mjs";
+import { ME } from "./resume-fixtures.mjs";
 
-const AUTHOR = "TychoHenzen";
 const BRANCH = "codex/1-issue";
 const MASTER_DATE = "2026-11-01T00:00:00Z";
 
@@ -41,7 +41,7 @@ function runResume(t, { root, comments, raw = JSON.stringify(comments), tip, ext
   writeFileSync(file, raw);
   const out = [];
   const err = [];
-  const argv = [`--comments-file=${file}`, `--author=${AUTHOR}`, `--root=${root ?? dir}`, "--default=master"];
+  const argv = [`--comments-file=${file}`, `--author=${ME}`, `--root=${root ?? dir}`, "--default=master"];
   argv.push(`--tip=${tip.tip}`, `--tip-date=${tip.tipDate}`, `--ahead=${tip.ahead}`, ...extra);
   const code = runCli(argv, {
     stdout: { write: (text) => out.push(text) },
@@ -50,4 +50,4 @@ function runResume(t, { root, comments, raw = JSON.stringify(comments), tip, ext
   return { code, out: out.join(""), err: err.join("") };
 }
 
-export { AUTHOR, BRANCH, makeBranch, readings, runResume };
+export { BRANCH, makeBranch, runResume };

@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { git, withDatedRepo } from "../../../lib/harness/dated-repo.mjs";
 import { classify } from "./resume-state-classify.mjs";
-import { AUTHOR, BRANCH, makeBranch, runResume } from "./testing/resume-repo.mjs";
+import { ME } from "./testing/resume-fixtures.mjs";
+import { BRANCH, makeBranch, runResume } from "./testing/resume-repo.mjs";
 
 const TIP_DATE = "2026-11-30T14:45:37Z";
 const BEFORE = "2026-11-24T05:33:25Z";
@@ -26,7 +27,7 @@ const T4_FILE = SAVE_FILES.at(-1);
 function plan(id, createdAt, { task, files, intro = "" }) {
   const lines = [`## Step plan: ${task}`, "", intro, "", ...files.map((file) => `File: ${file}`), "Commit: c"];
   // biome-ignore lint/style/useNamingConvention: GitHub's comment shape uses snake_case keys.
-  return { id, created_at: createdAt, user: { login: AUTHOR }, author_association: "OWNER", body: lines.join("\n") };
+  return { id, created_at: createdAt, user: { login: ME }, author_association: "OWNER", body: lines.join("\n") };
 }
 
 // CardCleaner#498's replacement T1 plan opened with this line, naming the branch tip and the master it started from.
@@ -35,7 +36,7 @@ const baseLine = (tip, master) =>
   "Edit on top of it; rewrite no commit.";
 
 const stateOf = (comments, changed, tip = TIP_498) =>
-  classify({ comments, login: AUTHOR, tip, tipDate: TIP_DATE, ahead: 3, changedFiles: () => changed }).state;
+  classify({ comments, login: ME, tip, tipDate: TIP_DATE, ahead: 3, changedFiles: () => changed }).state;
 
 test("E1: a replaced plan for a task with no commit on the branch is resumable", () => {
   const first = SAVE_FILES.map((file, index) => plan(index + 1, BEFORE, { task: `T${index + 1}`, files: [file] }));
