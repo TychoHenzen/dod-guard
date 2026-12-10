@@ -12,12 +12,22 @@ function createContext(snapshot) {
     if (!deliveries.has(number)) deliveries.set(number, judgeDelivery(index, number));
     return deliveries.get(number);
   };
-  const { roots, errors: rootErrors } = supersedesRecords(index);
+  const { roots, unreadable, errors: rootErrors } = supersedesRecords(index);
   const rootsOf = (original) => rootsNaming(roots, original);
+  const unreadableRootsOf = (original) => rootsNaming(unreadable, original);
   // Indexing problems and unsafe relations are holds before any rule runs. A held issue is never
   // closed or set Done because admitClose and admitWrite refuse it, so no rule checks holds itself.
   const holds = mergeHolds([...index.problems, ...rootErrors, ...preflightHolds(index)]);
-  return { index, delivery, deliveryOnceDone: createOnceDone(snapshot), roots, rootsOf, closes: [], holds };
+  return {
+    index,
+    delivery,
+    deliveryOnceDone: createOnceDone(snapshot),
+    roots,
+    rootsOf,
+    unreadableRootsOf,
+    closes: [],
+    holds,
+  };
 }
 
 export { createContext };

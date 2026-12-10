@@ -1,6 +1,7 @@
 // The replaced-original rule: an open original closes as completed once the delivery of every
 // root whose supersedes record names it is verified. An original split into several replacements
-// is held until the last one is verified, and its hold names each replacement that is not.
+// is held until the last one is verified, and its hold names each replacement that is not. An
+// original is also held while a supersedes record that cannot be read spells its number.
 
 import { issueFor, itemFor } from "../../../../lib/closure-index.mjs";
 import { isOpen } from "./closure-delivery.mjs";
@@ -17,6 +18,14 @@ function rootReasons(context, roots) {
   });
 }
 
+// A root whose record cannot be read but spells this original's number may name it, and its
+// delivery cannot be judged against a record that does not read.
+function unreadableReasons(context, original) {
+  return context
+    .unreadableRootsOf(original)
+    .map((root) => `root #${root} may also name #${original}: its supersedes record cannot be read`);
+}
+
 function originalHold(context, original, roots) {
   const issue = issueFor(context.index, original);
   if (!issue) {
@@ -25,7 +34,7 @@ function originalHold(context, original, roots) {
   if (!isOpen(issue)) {
     return null;
   }
-  const reasons = rootReasons(context, roots);
+  const reasons = [...rootReasons(context, roots), ...unreadableReasons(context, original)];
   if (reasons.length > 0) {
     return reasons;
   }

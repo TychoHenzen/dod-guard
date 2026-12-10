@@ -22,26 +22,49 @@ function supersedesValueError(value, repository) {
   return new Set(value).size === value.length ? null : "repeats an issue number";
 }
 
-// Returns { numbers: [] } when the body has no record, { numbers } for a valid
-// record, and { error } naming why the record cannot be used.
-function parseSupersedes(body, repository) {
-  const records = subsections(markdownSection(body, "Implementation notes"), "supersedes");
-  if (records.length === 0) return { numbers: [] };
-  if (records.length > 1) return { error: "duplicate supersedes record" };
-  const block = jsonBlock(records[0]);
-  const problem = block.error || supersedesValueError(block.value, repository);
-  return problem ? { error: `supersedes record ${problem}` } : { numbers: block.value };
+// A record cannot name an issue without writing its number, so every number in an unreadable
+// record's text is an issue it may name. Erring toward too many only holds more issues.
+function unreadableRecord(error, records) {
+  const mentioned = new Set(records.join("\n").match(/\d+/g) ?? []);
+  return { error, mentioned: [...mentioned].map(Number) };
 }
 
+// Returns { numbers: [] } when the body has no record, { numbers } for a valid
+// record, and { error, mentioned } naming why the record cannot be used and the
+// numbers its text spells.
+function parseSupersedes(body, repository) {
+  const records = subsections(markdownSection(body, "Implementation notes"), "supersedes");
+  if (records.length === 0) {
+    return { numbers: [] };
+  }
+  if (records.length > 1) {
+    return unreadableRecord("duplicate supersedes record", records);
+  }
+  const block = jsonBlock(records[0]);
+  const problem = block.error || supersedesValueError(block.value, repository);
+  if (problem) {
+    return unreadableRecord(`supersedes record ${problem}`, records);
+  }
+  return { numbers: block.value };
+}
+
+// `roots` maps each root to the issues its readable record names. `unreadable` maps each root whose
+// record cannot be read to the numbers that record's text spells.
 function supersedesRecords(index) {
   const roots = new Map();
+  const unreadableRoots = new Map();
   const errors = [];
   for (const number of index.order) {
-    const { numbers = [], error } = parseSupersedes(issueFor(index, number)?.body, index.repository);
-    if (error) errors.push({ issue: number, reasons: [error] });
-    if (numbers.length > 0) roots.set(number, numbers);
+    const { numbers = [], error, mentioned } = parseSupersedes(issueFor(index, number)?.body, index.repository);
+    if (error) {
+      errors.push({ issue: number, reasons: [error] });
+      unreadableRoots.set(number, mentioned);
+    }
+    if (numbers.length > 0) {
+      roots.set(number, numbers);
+    }
   }
-  return { roots, errors };
+  return { roots, unreadable: unreadableRoots, errors };
 }
 
 function rootsNaming(roots, original) {

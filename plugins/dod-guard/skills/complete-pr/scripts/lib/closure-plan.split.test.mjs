@@ -22,6 +22,8 @@ const SPLIT = 777;
 const FIRST_REPLACEMENT = 840;
 const SECOND_REPLACEMENT = 841;
 const REPLACEMENTS = [FIRST_REPLACEMENT, SECOND_REPLACEMENT];
+// An open third replacement whose supersedes record names #777 but cannot be read.
+const UNREADABLE_REPLACEMENT = 842;
 // An open issue with no sub-issues that no replacement names.
 const UNSPLIT = 900;
 const EVIDENCE_HEAD = /^## Closure evidence\n\n<!-- dod-guard-closure-evidence -->\n/;
@@ -124,6 +126,29 @@ test("a replacement closed as not planned without a delivery keeps the split iss
   const plan = planClosures(splitSnapshot({ 841: "notPlanned" }));
   assert.equal(closeOf(plan, SPLIT), undefined);
   assert.deepEqual(holdOf(plan, SPLIT).reasons, ["root #841 unverified: completion evidence missing"]);
+});
+
+// Both replacements delivered, plus open #842 whose supersedes record holds `numbers` and cannot be
+// read.
+function unreadableSnapshot(numbers) {
+  const snapshot = splitSnapshot();
+  snapshot.items.push(item(UNREADABLE_REPLACEMENT, "Todo"));
+  snapshot.issues.push(issue(UNREADABLE_REPLACEMENT, { body: supersedesBody(numbers) }));
+  return snapshot;
+}
+
+test("a replacement whose supersedes record cannot be read keeps the split issue held", () => {
+  const plan = planClosures(unreadableSnapshot([SPLIT, SPLIT]));
+  assert.equal(closeOf(plan, SPLIT), undefined);
+  assert.deepEqual(holdOf(plan, SPLIT).reasons, ["root #842 may also name #777: its supersedes record cannot be read"]);
+  assert.deepEqual(holdOf(plan, UNREADABLE_REPLACEMENT).reasons, ["supersedes record repeats an issue number"]);
+});
+
+test("an unreadable record that never spells the split issue's number leaves its close alone", () => {
+  const plan = planClosures(unreadableSnapshot(["#911"]));
+  assert.equal(closeOf(plan, SPLIT).stateReason, "completed");
+  assert.equal(holdOf(plan, SPLIT), undefined);
+  assert.deepEqual(holdOf(plan, UNREADABLE_REPLACEMENT).reasons, ['supersedes record has malformed entry "#911"']);
 });
 
 test("a hierarchy request never closes the split issue as not planned", () => {
