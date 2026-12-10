@@ -38,6 +38,8 @@ function structuredRecorder(request, runner) {
   const { children, handoffFile, repository } = request;
   const handoff = readMatrix(handoffFile);
   const api = descriptionApi(repository, runner);
+  // The merge loop runs the gate first: it reads the run records that the correction would rename
+  // "an earlier commit".
   return {
     requirePendingCi: (merge) => requirePendingCiRuns({ api, merge, repository }),
     correctDescription: (merge) => syncDescription({ api, children, handoff, merge, repository }),

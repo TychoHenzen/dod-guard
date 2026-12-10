@@ -49,7 +49,7 @@ test("E2: each base record line that is left out is named on its own", async () 
     ["Mergeability", MISSING.mergeability],
   ];
   for (const [label, line] of cases) {
-    // biome-ignore lint/performance/noAwaitInLoops: Each case runs the proof once, and the order keeps failures readable.
+    // biome-ignore lint/performance/noAwaitInLoops: Each case runs the proof once.
     const result = await finalizeWith(without(label));
 
     assert.deepEqual(result.json.remainder, [line], label);
@@ -78,7 +78,7 @@ test("Keeps: a checkpoint with all three base record lines verifies, with or wit
   const plain = BASE_RECORD.replaceAll("- ", "");
 
   for (const record of [BASE_RECORD, plain]) {
-    // biome-ignore lint/performance/noAwaitInLoops: Each case runs the proof once, and the order keeps failures readable.
+    // biome-ignore lint/performance/noAwaitInLoops: Each case runs the proof once.
     assert.deepEqual(await finalizeWith(record), { status: 0, json: { outcome: "verified", remainder: [] } });
   }
 });

@@ -72,8 +72,8 @@ function requirePendingCiRuns(request) {
     problems = [`its pending exact-head CI could not be read: ${errorMessage(error)}`];
   }
   if (problems.length > 0) {
-    const lead = `Pull request #${pullNumber} has no passing run at ${headSha} for a check listed as pending exact-head CI`;
-    stop(STOP_CODE, `${lead}: ${problems.join("; ")}.`, recovery(headSha));
+    const lead = `Pull request #${pullNumber} has no passing run at ${headSha}`;
+    stop(STOP_CODE, `${lead} for a check listed as pending exact-head CI: ${problems.join("; ")}.`, recovery(headSha));
   }
 }
 

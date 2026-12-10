@@ -12,7 +12,6 @@ import { ISSUE_BODY, ISSUE_NUMBER, MERGED_HEAD, matrixRows } from "./described-p
 
 const PATCH_BODY = "body=";
 const ISSUE_PATH = /issues\/(\d+)$/;
-const RUN_PATH = /actions\/runs\/(\d+)$/;
 // One folder per test file holds every handoff file it writes. The test run fails on any temp
 // folder left behind, so the folder is removed once the file's tests finish.
 const handoffDirectory = mkdtempSync(join(tmpdir(), "described-merge-"));
@@ -22,11 +21,10 @@ after(() => {
   rmSync(handoffDirectory, { force: true, recursive: true });
 });
 
-// A gh runner for the pull request, its issue and its workflow runs. state.body is the stored
-// description, and write replaces the update, so a test can refuse it or change what is stored.
-// state.runReads lists the run ids read, in order.
-export function describedRunner({ body, issues = { [ISSUE_NUMBER]: ISSUE_BODY }, runs = {}, write }) {
-  const state = { body, runReads: [], writes: 0 };
+// A gh runner for the pull request and its issue. state.body is the stored description, and write
+// replaces the update, so a test can refuse it or change what is stored.
+export function describedRunner({ body, issues = { [ISSUE_NUMBER]: ISSUE_BODY }, write }) {
+  const state = { body, writes: 0 };
   const store = (text) => {
     state.body = text;
   };
@@ -41,15 +39,6 @@ export function describedRunner({ body, issues = { [ISSUE_NUMBER]: ISSUE_BODY },
     const issue = ISSUE_PATH.exec(args.at(-1));
     if (issue) {
       return respond({ body: issues[issue[1]] });
-    }
-    const run = RUN_PATH.exec(args.at(-1));
-    if (run) {
-      state.runReads.push(run[1]);
-      const found = runs[run[1]] ?? {};
-      if (found instanceof Error) {
-        return { status: 1, stdout: "", stderr: found.message };
-      }
-      return respond(found);
     }
     return respond({ body: state.body });
   };
