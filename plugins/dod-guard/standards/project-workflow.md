@@ -245,7 +245,7 @@ Each record is a `### <name>` subsection. The `task-list`, `lens-ownership`,
 fenced `json` block holding an array; the other three are prose. This command
 reads all seven from a saved issue body and runs the pre-push proof on the
 planned matrix, including the lens-row rules that complete-pr's finalization
-gate applies after the merge:
+gate applies before it readies or merges the pull request:
 
 ```text
 node <plugin-root>/skills/next-ticket/scripts/handoff-proof.mjs refinement --body-file=<path> [--children=<path>] [--plans=<path> --root=<dir>] [--pbi-format]
