@@ -2,7 +2,7 @@
 import { createCiRecovery, ensureCiWorkflowRun } from "./ci-workflow-gate.mjs";
 import { requireClosingIssue } from "./closing-issue-gate.mjs";
 import { stop } from "./completion-error.mjs";
-import { syncBehindBranch } from "./guarded-base-update.mjs";
+import { syncBehindBranch, syncHeadMissingBaseCommits } from "./guarded-base-update.mjs";
 import { waitForHeadConvergence } from "./head-convergence.mjs";
 import {
   inspectRequiredChecks,
@@ -36,13 +36,15 @@ function requireOpenMergeable(pullRequest, pullNumber) {
 async function advanceOpenPullRequest(client, step) {
   const { checks, checksPassed, completion, pullRequest, trustedHead } = step;
   const { defaultBranch, options, pullNumber, repository } = completion;
+  const update = { defaultBranch, options, pullNumber, repository, trustedHead };
   if (pullRequest.mergeState === "BEHIND") {
-    await syncBehindBranch(client, { defaultBranch, options, pullNumber, repository, trustedHead });
+    await syncBehindBranch(client, update);
   }
   if (!checksPassed) {
     await client.wait(options.pollMs);
     return trustedHead;
   }
+  await syncHeadMissingBaseCommits(client, update);
   // Only the structured route has this step. It stops the run rather than merge a stale description.
   await options.completion?.correctDescription?.({ checks, headSha: trustedHead, pullNumber });
   await requireNoUnresolvedThreads(client, pullNumber);

@@ -62,9 +62,8 @@ function stopForSyncedBranch(previousHead, syncedHead) {
 }
 
 // Never returns: a synced head has no handoff evidence yet, so the run ends before any merge.
-async function syncBehindBranch(client, update) {
+async function updateFromBase(client, update, baseHead) {
   const { defaultBranch, options, pullNumber, repository, trustedHead } = update;
-  const baseHead = await readBaseBranchTip(client, defaultBranch);
   await client.updateBranch(pullNumber, trustedHead);
   const updatedPullRequest = await waitForGuardedUpdate(client, {
     baseHead,
@@ -77,4 +76,24 @@ async function syncBehindBranch(client, update) {
   stopForSyncedBranch(trustedHead, updatedPullRequest.headSha);
 }
 
-export { syncBehindBranch };
+// For a pull request that GitHub reports as BEHIND. Never returns.
+async function syncBehindBranch(client, update) {
+  const baseHead = await readBaseBranchTip(client, update.defaultBranch);
+  await updateFromBase(client, update, baseHead);
+}
+
+// GitHub reports one merge state, so UNSTABLE, CLEAN or BLOCKED can hide BEHIND, and an owner's merge is not held
+// to the up-to-date rule while admins are exempt. Where the base requires up-to-date branches, the commit graph
+// decides instead: a trusted head that lacks a commit of the live base tip is synced and the run stops.
+async function syncHeadMissingBaseCommits(client, update) {
+  const { defaultBranch, trustedHead } = update;
+  if (!(await client.requiresUpToDateBranches(defaultBranch))) {
+    return;
+  }
+  const baseHead = await readBaseBranchTip(client, defaultBranch);
+  if ((await client.countCommitsBehind(baseHead, trustedHead)) > 0) {
+    await updateFromBase(client, update, baseHead);
+  }
+}
+
+export { syncBehindBranch, syncHeadMissingBaseCommits };
