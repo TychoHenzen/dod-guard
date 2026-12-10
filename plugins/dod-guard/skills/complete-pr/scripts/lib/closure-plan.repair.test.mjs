@@ -2,8 +2,9 @@
 import assert from "node:assert/strict";
 // biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
-import { issue, item, recordedSnapshot } from "./closure.test-support.mjs";
 import { planClosures } from "./closure-plan.mjs";
+import { issue, item } from "./harness/closure-entries.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 const HAND_CLOSED_ISSUE = 2001;
 const REPLACED_ORIGINAL = 777;

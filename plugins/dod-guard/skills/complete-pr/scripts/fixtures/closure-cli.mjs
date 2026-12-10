@@ -10,7 +10,7 @@ import process from "node:process";
 import { after } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runCli } from "../closure.mjs";
-import { REPOSITORY } from "../lib/closure.test-support.mjs";
+import { REPOSITORY } from "../lib/harness/closure-deliveries.mjs";
 import { fakeRest } from "../lib/closure-snapshot.test-support.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../closure.mjs", import.meta.url));

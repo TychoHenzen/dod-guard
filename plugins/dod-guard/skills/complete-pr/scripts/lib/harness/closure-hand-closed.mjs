@@ -1,4 +1,5 @@
-import { issue, item, recordedSnapshot } from "../closure.test-support.mjs";
+import { issue, item } from "./closure-entries.mjs";
+import { recordedSnapshot } from "./closure-snapshots.mjs";
 
 // Owner hand closes shaped like #684 (sub-issues #779-#782) and the childless #875: closed as
 // stateReason with no supersedes root, completion record, or closure comment. options.parentOpen

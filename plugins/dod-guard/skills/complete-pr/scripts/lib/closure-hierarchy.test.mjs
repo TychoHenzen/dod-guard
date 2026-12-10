@@ -1,25 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  chainSnapshot,
-  closedWithoutEvidence,
-  completionComment,
-  DELIVERIES,
-  FOREIGN_REPOSITORY,
-  fakeGitHub,
-  holdOf,
-  issue,
-  item,
-  mutating,
-  pull,
-  REPOSITORY,
-  recordedSnapshot,
-  snapshotAfter,
-  supersedesBody,
-} from "./closure.test-support.mjs";
 import { applyClosures } from "./closure-apply.mjs";
 import { planClosures } from "./closure-plan.mjs";
 import { renderClosureEvidence } from "./closure-records.mjs";
+import { supersedesBody } from "./harness/closure-bodies.mjs";
+import { DELIVERIES, FOREIGN_REPOSITORY, REPOSITORY } from "./harness/closure-deliveries.mjs";
+import { completionComment, issue, item, pull } from "./harness/closure-entries.mjs";
+import { mutating } from "./harness/closure-fake-calls.mjs";
+import { fakeGitHub } from "./harness/closure-fake-github.mjs";
+import { holdOf, snapshotAfter } from "./harness/closure-reads.mjs";
+import { chainSnapshot, closedWithoutEvidence, recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 test("closes #683 once every sub-issue is superseded by a verified root", () => {
   const plan = planClosures(recordedSnapshot());

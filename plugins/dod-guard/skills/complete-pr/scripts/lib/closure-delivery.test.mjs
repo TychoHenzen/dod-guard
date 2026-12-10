@@ -2,17 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { indexSnapshot } from "../../../../lib/closure-index.mjs";
 import { classifyQueue } from "../../../../lib/queue-classifier.mjs";
-import {
-  closedWithoutEvidence,
-  completionComment,
-  DELIVERIES,
-  issue,
-  item,
-  REPOSITORY,
-  recordedSnapshot,
-  setField,
-} from "./closure.test-support.mjs";
 import { judgeDelivery } from "./closure-delivery.mjs";
+import { DELIVERIES, REPOSITORY } from "./harness/closure-deliveries.mjs";
+import { completionComment, issue, item } from "./harness/closure-entries.mjs";
+import { itemOf, setField } from "./harness/closure-project-fields.mjs";
+import { closedWithoutEvidence, recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 const CHECKPOINT_REASON = "active checkpoint for issue #832 is not explicitly false";
 
@@ -35,7 +29,7 @@ function claimsFinished(snapshot) {
 // #831 is the root, #832 its child, and pull request 836 is the delivery. Both issues record it.
 function recordedBothWays() {
   const snapshot = claimsFinished(closedWithoutEvidence());
-  setField(snapshot, 832, "Linked pull requests", [{ repository: REPOSITORY, number: 836 }]);
+  setField(itemOf(snapshot, 832), "Linked pull requests", [{ repository: REPOSITORY, number: 836 }]);
   issueOf(snapshot, 831).comments = [completionComment(831)];
   issueOf(snapshot, 832).comments = [completionComment(831)];
   return snapshot;
@@ -63,7 +57,7 @@ test("a sub-issue with no completion record holds the delivery despite its snaps
 
 test("a listed sub-issue outside the group holds the delivery", () => {
   const snapshot = recordedBothWays();
-  setField(snapshot, 832, "Parent issue", null);
+  setField(itemOf(snapshot, 832), "Parent issue", null);
   const judged = judgeDelivery(indexSnapshot(snapshot), 831);
   assert.equal(judged.status, "unverified");
   assert.ok(judged.reasons.includes("sub-issue #832 is not grouped under #831"), judged.reasons.join("; "));
@@ -73,14 +67,14 @@ test("a parented delivery root still verifies", () => {
   const snapshot = recordedBothWays();
   snapshot.items.push(item(830, "Backlog"));
   snapshot.issues.push(issue(830, { children: [831] }));
-  setField(snapshot, 831, "Parent issue", { repository: REPOSITORY, number: 830 });
+  setField(itemOf(snapshot, 831), "Parent issue", { repository: REPOSITORY, number: 830 });
   issueOf(snapshot, 831).parent = { repository: REPOSITORY, number: 830 };
   assert.equal(judgeDelivery(indexSnapshot(snapshot), 831).status, "verified");
 });
 
 test("a child that records its own delivery verifies, while the queue groups it under its parent", () => {
   const snapshot = recordedSnapshot();
-  setField(snapshot, 841, "Parent issue", { repository: REPOSITORY, number: 840 });
+  setField(itemOf(snapshot, 841), "Parent issue", { repository: REPOSITORY, number: 840 });
   issueOf(snapshot, 841).parent = { repository: REPOSITORY, number: 840 };
   issueOf(snapshot, 840).children = [{ repository: REPOSITORY, number: 841 }];
   assert.equal(judgeDelivery(indexSnapshot(snapshot), 841).status, "verified");
@@ -91,7 +85,7 @@ test("a child that records its own delivery verifies, while the queue groups it 
 
 test("a delivery root whose parent has no Project item verifies, and the queue still holds that group", () => {
   const snapshot = recordedBothWays();
-  setField(snapshot, 831, "Parent issue", { repository: REPOSITORY, number: 830 });
+  setField(itemOf(snapshot, 831), "Parent issue", { repository: REPOSITORY, number: 830 });
   issueOf(snapshot, 831).parent = { repository: REPOSITORY, number: 830 };
   const judged = judgeDelivery(indexSnapshot(snapshot), 831);
   assert.equal(judged.status, "verified", judged.reasons.join("; "));
@@ -106,8 +100,8 @@ test("a root whose item links no pull request is held for that, not for a date",
   const snapshot = recordedBothWays();
   const root = 831;
   assert.equal(judgeDelivery(indexSnapshot(snapshot), root).status, "verified");
-  setField(snapshot, root, "Linked pull requests", []);
-  setField(snapshot, 832, "Linked pull requests", []);
+  setField(itemOf(snapshot, root), "Linked pull requests", []);
+  setField(itemOf(snapshot, 832), "Linked pull requests", []);
   const judged = judgeDelivery(indexSnapshot(snapshot), root);
   assert.equal(judged.status, "unverified");
   assert.ok(judged.reasons.includes("no merged pull request linked to the delivery"), judged.reasons.join("; "));

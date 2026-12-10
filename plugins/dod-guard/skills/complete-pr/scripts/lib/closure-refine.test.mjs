@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fakeGitHub, holdOf, recordedSnapshot, setField, snapshotAfter } from "./closure.test-support.mjs";
 import { applyClosures } from "./closure-apply.mjs";
 import { planClosures } from "./closure-plan.mjs";
+import { fakeGitHub } from "./harness/closure-fake-github.mjs";
+import { itemOf, setField } from "./harness/closure-project-fields.mjs";
+import { holdOf, snapshotAfter } from "./harness/closure-reads.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 // At refinement time #840 and #841 had not merged, so they carry no
 // completion record yet.
@@ -42,7 +45,7 @@ test("refinement keeps an issue that still owns delivery scope open", () => {
     "child #778 held: root #841 unverified: completion evidence missing",
   ]);
   const linked = atRefinement();
-  setField(linked, 683, "Linked pull requests", [{ number: 999, repository: linked.repository }]);
+  setField(itemOf(linked, 683), "Linked pull requests", [{ number: 999, repository: linked.repository }]);
   assert.deepEqual(holdOf(planClosures(linked, { hierarchy: 683 }), 683).reasons, [
     "linked pull request #999",
     "child #777 held: root #840 unverified: completion evidence missing",

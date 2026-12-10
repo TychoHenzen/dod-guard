@@ -2,15 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { runCli } from "./closure.mjs";
 import { capture, saved, savedText } from "./fixtures/closure-cli.mjs";
-import {
-  fakeGitHub,
-  mergeResult,
-  patchesTo,
-  quotingComment,
-  REPOSITORY,
-  recordedSnapshot,
-} from "./lib/closure.test-support.mjs";
+import { quotingComment } from "./lib/harness/closure-bodies.mjs";
+import { mergeResult, REPOSITORY } from "./lib/harness/closure-deliveries.mjs";
+import { fakeGitHub } from "./lib/harness/closure-fake-github.mjs";
+import { patchesTo } from "./lib/harness/closure-reads.mjs";
 import { HANDOFF } from "./lib/harness/closure-record-handoff.mjs";
+import { recordedSnapshot } from "./lib/harness/closure-snapshots.mjs";
 
 test("apply and record run through the injected gh runner", async () => {
   const snapshot = recordedSnapshot({ roots: [840] });

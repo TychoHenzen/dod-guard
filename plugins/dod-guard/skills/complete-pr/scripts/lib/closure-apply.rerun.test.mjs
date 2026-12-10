@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fakeGitHub, mutating, recordedSnapshot, snapshotAfter } from "./closure.test-support.mjs";
 import { applyClosures } from "./closure-apply.mjs";
 import { planClosures } from "./closure-plan.mjs";
 import {
@@ -12,6 +11,10 @@ import {
   stepNames,
   stoppedBeforeDone,
 } from "./harness/closure-apply-steps.mjs";
+import { mutating } from "./harness/closure-fake-calls.mjs";
+import { fakeGitHub } from "./harness/closure-fake-github.mjs";
+import { snapshotAfter } from "./harness/closure-reads.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 test("a rerun after a failed close posts no second comment and finishes the close", () => {
   const snapshot = recordedSnapshot({ roots: [840] });

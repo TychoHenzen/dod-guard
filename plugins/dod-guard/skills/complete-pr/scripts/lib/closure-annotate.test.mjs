@@ -5,18 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import {
-  completionComment,
-  DELIVERIES,
-  FOREIGN_REPOSITORY,
-  issue,
-  item,
-  pull,
-  REPOSITORY,
-  recordedSnapshot,
-  setField,
-} from "./closure.test-support.mjs";
 import { annotateSnapshot } from "./closure-delivery.mjs";
+import { DELIVERIES, FOREIGN_REPOSITORY, REPOSITORY } from "./harness/closure-deliveries.mjs";
+import { completionComment, issue, item, pull } from "./harness/closure-entries.mjs";
+import { itemOf, setField } from "./harness/closure-project-fields.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 function issueOf(snapshot, number) {
   return snapshot.issues.find((entry) => entry.number === number);
@@ -150,7 +143,7 @@ test("select-next holds issue 950 for a foreign parent its Project field lacks",
 // holds issue 950 under its own root, and no group forms under the foreign parent's number.
 test("select-next holds issue 950 for a foreign parent its Project field carries", async () => {
   const snapshot = unparentedWithForeignParent();
-  setField(snapshot, 950, "Parent issue", { repository: FOREIGN_REPOSITORY, number: 12 });
+  setField(itemOf(snapshot, 950), "Parent issue", { repository: FOREIGN_REPOSITORY, number: 12 });
   const annotated = annotateSnapshot(snapshot);
   assert.deepEqual(issueOf(annotated, 950).parent, { repository: FOREIGN_REPOSITORY, number: 12 });
   const result = await selectNext(annotated);
