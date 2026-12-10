@@ -6,7 +6,7 @@ import test from "node:test";
 import { checkRunsResponse, exactHeadPullRequest } from "./fixtures/required-checks-runners.mjs";
 import { GitHubClient } from "./github-client.mjs";
 import { okResponse } from "./github-client.test-support.mjs";
-import { readMergedRequiredChecks, readRequiredChecks } from "./required-checks.mjs";
+import { readMergedRequiredChecks, readRequiredChecks, readRequiresUpToDateBranches } from "./required-checks.mjs";
 
 // Answers the protection read with the given response and gives the check-run and status reads
 // empty success, so a read that wrongly carries on shows up as a returned list rather than a runner error.
@@ -57,13 +57,18 @@ function readsCheckRunsOrStatuses(calls) {
 }
 
 // readRequiredChecks is the live reader. readMergedRequiredChecks is the one the closure snapshot
-// calls for a merged pull request. getRequiredChecks is complete-pr's way in.
+// calls for a merged pull request. getRequiredChecks is complete-pr's way in. requiresUpToDateBranches
+// reads the same protection for its up-to-date rule before a merge.
 const requiredCheckReaders = [
   ["readRequiredChecks", (runner) => readRequiredChecks("owner/repo", exactHeadPullRequest(), runner)],
   ["readMergedRequiredChecks", (runner) => readMergedRequiredChecks("owner/repo", exactHeadPullRequest(), runner)],
   [
     "getRequiredChecks",
     (runner) => new GitHubClient("owner/repo", 24, runner).getRequiredChecks(exactHeadPullRequest()),
+  ],
+  [
+    "requiresUpToDateBranches",
+    (runner) => new GitHubClient("owner/repo", 24, runner).requiresUpToDateBranches("master"),
   ],
 ];
 
@@ -92,6 +97,22 @@ test("getRequiredChecks reads an absent branch protection (HTTP 404) as no requi
 
   assert.deepEqual(readRequiredChecks("owner/repo", exactHeadPullRequest(), runner), []);
   assert.equal(readsCheckRunsOrStatuses(calls), false);
+});
+
+test("reads the up-to-date rule from the strict flag, and an absent protection as no rule", () => {
+  const strictProtection = okResponse(JSON.stringify({ checks: [], strict: true }));
+  const looseProtection = okResponse(JSON.stringify({ checks: [], strict: false }));
+  const answers = [strictProtection, looseProtection, notFoundProtection].map((response) => {
+    const { calls, runner } = protectionFailureRunner(response);
+    const required = readRequiresUpToDateBranches("owner/repo", "master", runner);
+    return [required, calls.map((args) => args.at(-1))];
+  });
+
+  assert.deepEqual(answers, [
+    [true, [protectionEndpoint]],
+    [false, [protectionEndpoint]],
+    [false, [protectionEndpoint]],
+  ]);
 });
 
 test("getRequiredChecks names the commit-status endpoint when that read fails", () => {

@@ -40,19 +40,32 @@ function readCommitStatuses(repository, headSha, commandRunner) {
   );
 }
 
-export function readRequiredChecks(repository, pullRequest, commandRunner) {
-  const branch = encodeBranch(pullRequest.baseBranch);
+// Returns null when the branch has no required status checks, else the protection's required_status_checks body.
+function readStatusCheckProtection(repository, branchName, commandRunner) {
+  const branch = encodeBranch(branchName);
   const protectionEndpoint = `repos/${repository}/branches/${branch}/protection/required_status_checks`;
   const protectionResponse = readNamed("branch protection", protectionEndpoint, () =>
     ghJson(["api", protectionEndpoint], [0, 1], commandRunner),
   );
   if (isHttpNotFound(protectionResponse.result)) {
-    return [];
+    return null;
   }
   if (protectionResponse.result.status !== 0) {
     throw protectionReadError(protectionEndpoint, protectionResponse.result);
   }
-  const protection = protectionResponse.data ?? {};
+  return protectionResponse.data ?? {};
+}
+
+// The "require branches to be up to date before merging" rule is the strict flag of the required status checks.
+export function readRequiresUpToDateBranches(repository, branchName, commandRunner) {
+  return readStatusCheckProtection(repository, branchName, commandRunner)?.strict === true;
+}
+
+export function readRequiredChecks(repository, pullRequest, commandRunner) {
+  const protection = readStatusCheckProtection(repository, pullRequest.baseBranch, commandRunner);
+  if (protection === null) {
+    return [];
+  }
   const checkRuns = readExactHeadCheckRuns(
     `repos/${repository}/commits/${pullRequest.headSha}/check-runs?per_page=100`,
     commandRunner,

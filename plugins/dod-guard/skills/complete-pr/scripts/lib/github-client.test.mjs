@@ -30,6 +30,50 @@ test("reads the live base branch tip from its branch ref and returns null when t
   assert.equal(absent.getBaseBranchRef("master"), null);
 });
 
+// Each client method, a call of it, and a marker its first request must carry.
+const FORWARDING_ROWS = [
+  ["getRepository", (client) => client.getRepository(), "repos/owner/repo"],
+  ["getPullRequest", (client) => client.getPullRequest(), "repos/owner/repo/pulls/24"],
+  ["getPullRequestRefs", (client) => client.getPullRequestRefs(), "repos/owner/repo/git/matching-refs/pull/24/"],
+  ["markReady", (client) => client.markReady(24), "repos/owner/repo/pulls/24"],
+  ["getUnresolvedReviewThreads", (client) => client.getUnresolvedReviewThreads(24), "graphql"],
+  ["enableRepositoryAutoMerge", (client) => client.enableRepositoryAutoMerge(), "allow_auto_merge=true"],
+  ["mergePullRequest", (client) => client.mergePullRequest(24, "head-1"), "repos/owner/repo/pulls/24/merge"],
+  [
+    "getRequiredChecks",
+    (client) => client.getRequiredChecks({ baseBranch: "master", headSha: "head-1" }),
+    "repos/owner/repo/branches/master/protection/required_status_checks",
+  ],
+  [
+    "getCiWorkflowRuns",
+    (client) => client.getCiWorkflowRuns("head-1"),
+    "repos/owner/repo/actions/workflows/ci.yml/runs?head_sha=head-1&per_page=100",
+  ],
+  // biome-ignore lint/security/noSecrets: Client method name, not a credential.
+  ["hasCiCheckRuns", (client) => client.hasCiCheckRuns("head-1"), "repos/owner/repo/commits/head-1/check-runs"],
+  [
+    "dispatchCiWorkflow",
+    (client) => client.dispatchCiWorkflow("codex/24-x"),
+    "repos/owner/repo/actions/workflows/ci.yml/dispatches",
+  ],
+  ["updateBranch", (client) => client.updateBranch(24, "head-1"), "repos/owner/repo/pulls/24/update-branch"],
+  ["getCommit", (client) => client.getCommit("c1"), "repos/owner/repo/commits/c1"],
+  [
+    "countCommitsBehind",
+    (client) => client.countCommitsBehind("base-2", "head-1"),
+    "repos/owner/repo/compare/base-2...head-1?per_page=1",
+  ],
+  [
+    "requiresUpToDateBranches",
+    (client) => client.requiresUpToDateBranches("master"),
+    "repos/owner/repo/branches/master/protection/required_status_checks",
+  ],
+  ["getLinkedIssues", (client) => client.getLinkedIssues(24), "repos/owner/repo/pulls/24"],
+  ["getIssueProjectStatuses", (client) => client.getIssueProjectStatuses(24), "users/owner/projectsV2?per_page=100"],
+  ["getBranchRef", (client) => client.getBranchRef("codex/24-x"), "repos/owner/repo/git/ref/heads/codex/24-x"],
+  ["deleteBranchRef", (client) => client.deleteBranchRef("codex/24-x"), "repos/owner/repo/git/refs/heads/codex/24-x"],
+];
+
 test("GitHubClient forwards every method to its resource with the injected runner", () => {
   const calls = [];
   const runner = (args) => {
@@ -37,51 +81,20 @@ test("GitHubClient forwards every method to its resource with the injected runne
     throw new Error("stop after the first request");
   };
   const client = new GitHubClient("owner/repo", 24, runner);
-  const rows = [
-    ["getRepository", () => client.getRepository(), "repos/owner/repo"],
-    ["getPullRequest", () => client.getPullRequest(), "repos/owner/repo/pulls/24"],
-    ["getPullRequestRefs", () => client.getPullRequestRefs(), "repos/owner/repo/git/matching-refs/pull/24/"],
-    ["markReady", () => client.markReady(24), "repos/owner/repo/pulls/24"],
-    ["getUnresolvedReviewThreads", () => client.getUnresolvedReviewThreads(24), "graphql"],
-    ["enableRepositoryAutoMerge", () => client.enableRepositoryAutoMerge(), "allow_auto_merge=true"],
-    ["mergePullRequest", () => client.mergePullRequest(24, "head-1"), "repos/owner/repo/pulls/24/merge"],
-    [
-      "getRequiredChecks",
-      () => client.getRequiredChecks({ baseBranch: "master", headSha: "head-1" }),
-      "repos/owner/repo/branches/master/protection/required_status_checks",
-    ],
-    [
-      "getCiWorkflowRuns",
-      () => client.getCiWorkflowRuns("head-1"),
-      "repos/owner/repo/actions/workflows/ci.yml/runs?head_sha=head-1&per_page=100",
-    ],
-    // biome-ignore lint/security/noSecrets: Client method name, not a credential.
-    ["hasCiCheckRuns", () => client.hasCiCheckRuns("head-1"), "repos/owner/repo/commits/head-1/check-runs"],
-    [
-      "dispatchCiWorkflow",
-      () => client.dispatchCiWorkflow("codex/24-x"),
-      "repos/owner/repo/actions/workflows/ci.yml/dispatches",
-    ],
-    ["updateBranch", () => client.updateBranch(24, "head-1"), "repos/owner/repo/pulls/24/update-branch"],
-    ["getCommit", () => client.getCommit("c1"), "repos/owner/repo/commits/c1"],
-    ["getLinkedIssues", () => client.getLinkedIssues(24), "repos/owner/repo/pulls/24"],
-    ["getIssueProjectStatuses", () => client.getIssueProjectStatuses(24), "users/owner/projectsV2?per_page=100"],
-    ["getBranchRef", () => client.getBranchRef("codex/24-x"), "repos/owner/repo/git/ref/heads/codex/24-x"],
-    ["deleteBranchRef", () => client.deleteBranchRef("codex/24-x"), "repos/owner/repo/git/refs/heads/codex/24-x"],
-  ];
 
-  for (const [name, call, marker] of rows) {
+  for (const [name, call, marker] of FORWARDING_ROWS) {
     calls.length = 0;
     // The marker is matched against the joined argument string, because a substring such as
     // "repos/owner/repo/pulls/24" is not an exact element of the args array.
-    assert.throws(call, /stop after the first request/);
+    assert.throws(() => call(client), /stop after the first request/);
     assert.ok(
       calls[0].join(" ").includes(marker),
       `${name}: first request ${JSON.stringify(calls[0])} lacks ${marker}`,
     );
   }
 
-  assert.deepEqual(rows.map(([name]) => name).sort(), [
+  assert.deepEqual(FORWARDING_ROWS.map(([name]) => name).sort(), [
+    "countCommitsBehind",
     "deleteBranchRef",
     "dispatchCiWorkflow",
     "enableRepositoryAutoMerge",
@@ -99,6 +112,7 @@ test("GitHubClient forwards every method to its resource with the injected runne
     "hasCiCheckRuns",
     "markReady",
     "mergePullRequest",
+    "requiresUpToDateBranches",
     "updateBranch",
   ]);
 });
