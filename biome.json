@@ -101,6 +101,21 @@
       }
     },
     {
+      "includes": ["**/*.ts"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useImportExtensions": {
+              "level": "warn",
+              "options": {
+                "extensionMappings": { "ts": "js" }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/*/src/**/*.ts", "packages/*/tests/**/*.ts", "scripts/ci/**/*.mjs"],
       "linter": {
         "rules": {

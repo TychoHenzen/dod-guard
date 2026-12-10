@@ -54,7 +54,11 @@ answer it confirms; the summary's requests object counts charged and notModified
 reads. The store lives in the folder DOD_GUARD_GITHUB_CACHE names, or else as
 dod-guard/github-etags under LOCALAPPDATA, XDG_CACHE_HOME or ~/.cache, in that
 order. DOD_GUARD_GITHUB_CACHE=off turns the store off, so every read goes to
-GitHub without an ETag and is charged.`;
+GitHub without an ETag and is charged. Before it builds the snapshot, the
+command asks GitHub for every page the last snapshot of the repository read,
+eight at a time, and the build then reads each page GitHub confirmed or
+replaced from the store without asking again. The store keeps that list of
+pages per repository.`;
 
 function outputOf(command, rest, runner) {
   const run = COMMANDS[command];

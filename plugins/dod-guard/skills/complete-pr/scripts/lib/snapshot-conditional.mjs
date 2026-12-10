@@ -16,6 +16,8 @@ import { acceptedResult, runGh } from "./gh-spawn.mjs";
 import { PAGED, readList } from "./snapshot-conditional-list.mjs";
 import { readPage } from "./snapshot-conditional-page.mjs";
 import { etagStore } from "./snapshot-etag-store.mjs";
+import { nothingConfirmed, prereadConfirmed } from "./snapshot-preread-run.mjs";
+import { writeUrls } from "./snapshot-preread-urls.mjs";
 
 export const CACHE_ENV = "DOD_GUARD_GITHUB_CACHE";
 const DISABLED = "off";
@@ -46,12 +48,16 @@ function respond(read, context) {
 
 // A gh runner in gh-runner's convention that makes the snapshot's reads conditional. `requests` counts
 // what GitHub answered: `charged` reads its primary rate limit counted and `notModified` ones it did not.
-// Calls it passes through to gh are counted in `passedThrough`.
-export function conditionalRunner({ directory, spawn = spawnSync, now = Date.now }) {
+// Calls it passes through to gh are counted in `passedThrough`. `ahead` is what a pre-read confirmed
+// before the first read (snapshot-preread-run.mjs): the runner reads those pages from the store without
+// asking again, and its counts start from what GitHub answered to the pre-read. `asked` collects every
+// URL the runner reads, for the next snapshot's pre-read.
+export function conditionalRunner({ directory, spawn = spawnSync, now = Date.now, ahead = nothingConfirmed() }) {
   const store = etagStore(directory, { now });
   store.prune();
-  const requests = { charged: 0, notModified: 0, passedThrough: 0 };
-  const context = { store, spawn, requests };
+  const requests = { ...ahead.requests, passedThrough: 0 };
+  const asked = new Set();
+  const context = { store, spawn, requests, confirmed: ahead.confirmed, asked };
   const runner = (args, acceptedExitCodes = [0]) => {
     const read = readOf(args);
     if (read === null) {
@@ -61,6 +67,7 @@ export function conditionalRunner({ directory, spawn = spawnSync, now = Date.now
     return acceptedResult(respond(read, context), acceptedExitCodes);
   };
   runner.requests = requests;
+  runner.asked = asked;
   return runner;
 }
 
@@ -80,8 +87,15 @@ export function cacheDirectory(env = process.env) {
 }
 
 // The runner the snapshot command uses: conditional reads through the shared store, or plain gh when
-// DOD_GUARD_GITHUB_CACHE is "off".
-export function snapshotRunner(env) {
+// DOD_GUARD_GITHUB_CACHE is "off". The pages the last snapshot of `repository` read are confirmed
+// ahead of the reads, several at a time (snapshot-preread.mjs), and `remember` saves the pages this
+// snapshot read for the next one. The command calls it once the snapshot is written.
+export function snapshotRunner({ env, repository, confirm = prereadConfirmed } = {}) {
   const directory = cacheDirectory(env);
-  return directory === null ? runGh : conditionalRunner({ directory });
+  if (directory === null) {
+    return runGh;
+  }
+  const runner = conditionalRunner({ directory, ahead: confirm({ directory, repository }) });
+  runner.remember = () => writeUrls(directory, repository, [...runner.asked]);
+  return runner;
 }
