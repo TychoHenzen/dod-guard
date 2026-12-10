@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import process from "node:process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { supersedesBody } from "../../complete-pr/scripts/lib/closure.test-support.mjs";
+import { supersedesBody } from "../../complete-pr/scripts/lib/harness/closure-bodies.mjs";
 import { issue, item } from "./select-next.test-support.mjs";
 import { recordedDelivery } from "./select-next-delivery.test-support.mjs";
 import { withSnapshotFile } from "./snapshot-file.test-support.mjs";

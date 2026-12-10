@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { runCli } from "./closure.mjs";
 import { capture, saved, savedText } from "./fixtures/closure-cli.mjs";
-import { DELIVERIES, mergeResult, REPOSITORY } from "./lib/closure.test-support.mjs";
+import { DELIVERIES, mergeResult, REPOSITORY } from "./lib/harness/closure-deliveries.mjs";
 import { HANDOFF } from "./lib/harness/closure-record-handoff.mjs";
 
 test("record rejects a malformed --children list before any call", async () => {

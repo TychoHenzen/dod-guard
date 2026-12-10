@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { completionComment, DELIVERIES, quotingComment } from "./closure.test-support.mjs";
 import {
   isRecord,
   parseCompletionRecord,
@@ -9,6 +8,9 @@ import {
   renderClosureEvidence,
   renderCompletionRecord,
 } from "./closure-records.mjs";
+import { quotingComment } from "./harness/closure-bodies.mjs";
+import { DELIVERIES } from "./harness/closure-deliveries.mjs";
+import { completionComment } from "./harness/closure-entries.mjs";
 
 test("renders and parses one completion evidence record", () => {
   const comment = completionComment(840, { pendingRows: ["AC-11"] });

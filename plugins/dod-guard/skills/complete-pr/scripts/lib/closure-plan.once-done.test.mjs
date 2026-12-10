@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { completionComment, recordedSnapshot, setField } from "./closure.test-support.mjs";
 import { planClosures } from "./closure-plan.mjs";
+import { completionComment } from "./harness/closure-entries.mjs";
+import { itemOf, setField } from "./harness/closure-project-fields.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 const ROOT = 818;
 const ROOT_PULL = 819;
@@ -19,7 +21,7 @@ function pullOf(snapshot) {
 // posted, and its Project item still In Progress because no run wrote Done.
 function mergedButNotDone() {
   const snapshot = recordedSnapshot({ roots: [] });
-  setField(snapshot, ROOT, "Status", { name: "In Progress" });
+  setField(itemOf(snapshot, ROOT), "Status", { name: "In Progress" });
   rootOf(snapshot)[STATE_REASON] = "completed";
   return snapshot;
 }
@@ -62,6 +64,6 @@ test("no repair when the delivery is not verified apart from the Done status", (
 
 test("an item already Done gets no repair", () => {
   const snapshot = mergedButNotDone();
-  setField(snapshot, ROOT, "Status", { name: "Done" });
+  setField(itemOf(snapshot, ROOT), "Status", { name: "Done" });
   assert.deepEqual(planClosures(snapshot).statusRepairs, []);
 });

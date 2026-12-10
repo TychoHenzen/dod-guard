@@ -222,9 +222,17 @@ start; never write it long and then cut it.
   `--input <file>` or `-F body=@<file>`, then read the resource back. After posting
   a comment, read the comments back and confirm exactly one carries the posted
   heading before any retry. With zero, repost once and read again. With two or
-  more, keep the earliest, report the duplicates, and post nothing more.
-  The one exception is `## Implementation handoff`: the newest one by the authenticated user, by creation
-  time, is the current record, never the earliest, and `skills/next-ticket/scripts/handoff-select.mjs` writes the demoted text of each older one for a `PATCH`.
+  more, keep the earliest, report the duplicates, and post nothing more. That
+  holds for every heading except the two below, so an accidental double post of
+  any other comment is still reported. Under each of the two, a newer comment
+  replaces an older one on purpose:
+  - `## Step plan: <task-id>`: a plan posted again for the same task is a
+    deliberate replacement. As the step plan rule in
+    `standards/project-workflow.md` says, the newest one by creation time is the
+    plan, so keep the newest and report no duplicate. Confirm the newest carries
+    the text just posted; when it does not, repost once and read again.
+  - `## Implementation handoff`: the newest one by the authenticated user, by creation
+    time, is the current record, never the earliest, and `skills/next-ticket/scripts/handoff-select.mjs` writes the demoted text of each older one for a `PATCH`.
 - To edit a comment, first save its text: `gh api repos/<owner>/<repo>/issues/comments/<id> --jq .body`
   written to a UTF-8 file (from Windows PowerShell 5.1 use the Write tool or `Out-File -Encoding utf8`,
   never `>`). Without `--jq .body` the response is the JSON object, and sending that file back

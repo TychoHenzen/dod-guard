@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DELIVERIES, holdOf, recordedSnapshot } from "./closure.test-support.mjs";
 import { planClosures } from "./closure-plan.mjs";
+import { DELIVERIES } from "./harness/closure-deliveries.mjs";
+import { holdOf } from "./harness/closure-reads.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 import { readMergedRequiredChecks, readRequiredChecks } from "./required-checks.mjs";
 
 // PBI #948 AC-1: a merged pull request shaped like PR #857 (four checks passed, quality-guard never

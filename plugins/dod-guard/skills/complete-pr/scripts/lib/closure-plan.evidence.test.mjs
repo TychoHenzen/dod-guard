@@ -1,16 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  holdOf,
-  issue,
-  item,
-  quotingComment,
-  REPOSITORY,
-  recordedSnapshot,
-  setField,
-} from "./closure.test-support.mjs";
 import { planClosures } from "./closure-plan.mjs";
 import { renderClosureEvidence } from "./closure-records.mjs";
+import { quotingComment } from "./harness/closure-bodies.mjs";
+import { REPOSITORY } from "./harness/closure-deliveries.mjs";
+import { issue, item } from "./harness/closure-entries.mjs";
+import { itemOf, setField } from "./harness/closure-project-fields.mjs";
+import { holdOf } from "./harness/closure-reads.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 function closeOf(plan, issue) {
   return plan.closes.find((close) => close.issue === issue);
@@ -18,7 +15,7 @@ function closeOf(plan, issue) {
 
 test("status repair leaves a close with no completion record or closure comment alone", () => {
   const snapshot = recordedSnapshot({ roots: [818], record: { 818: null } });
-  setField(snapshot, 818, "Status", { name: "In Progress" });
+  setField(itemOf(snapshot, 818), "Status", { name: "In Progress" });
   Object.assign(
     snapshot.issues.find(({ number }) => number === 818),
     { state_reason: "completed" },

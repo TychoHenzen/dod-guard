@@ -1,12 +1,12 @@
 // The round-trip fixtures: what GitHub would answer for each linked Project
 // and target repository, built from the shared REST shapes.
+import { supersedesBody } from "../lib/harness/closure-bodies.mjs";
 import {
-  completionComment,
   DELIVERIES,
   FOREIGN_REPOSITORY,
   REPOSITORY,
-  supersedesBody,
-} from "../lib/closure.test-support.mjs";
+} from "../lib/harness/closure-deliveries.mjs";
+import { completionComment } from "../lib/harness/closure-entries.mjs";
 import {
   ENDPOINT,
   linkedProjectNode,

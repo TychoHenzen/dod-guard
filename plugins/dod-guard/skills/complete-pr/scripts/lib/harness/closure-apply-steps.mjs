@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import { fakeGitHub, mutating, recordedSnapshot } from "../closure.test-support.mjs";
 import { applyClosures } from "../closure-apply.mjs";
 import { recordComments } from "../closure-records.mjs";
+import { mutating } from "./closure-fake-calls.mjs";
+import { fakeGitHub } from "./closure-fake-github.mjs";
+import { recordedSnapshot } from "./closure-snapshots.mjs";
 
 export const FULL_CLOSE = ["read", "comment", "close", "readback", "project-status"];
 export const CLOSE_NO_COMMENT = ["read", "close", "readback", "project-status"];

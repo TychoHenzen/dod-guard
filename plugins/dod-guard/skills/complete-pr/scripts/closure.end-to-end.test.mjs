@@ -5,7 +5,9 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { runCli } from "./closure.mjs";
 import { capture, saved } from "./fixtures/closure-cli.mjs";
-import { fakeGitHub, recordedSnapshot, setField } from "./lib/closure.test-support.mjs";
+import { fakeGitHub } from "./lib/harness/closure-fake-github.mjs";
+import { itemOf, setField } from "./lib/harness/closure-project-fields.mjs";
+import { recordedSnapshot } from "./lib/harness/closure-snapshots.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./closure.mjs", import.meta.url));
 const CLOSE_ORDER = [775, 776, 777, 778, 683];
@@ -109,7 +111,7 @@ test("end to end: the recorded state with #840 and #841 unmerged holds and repor
 
 test("end to end: apply sets Done for a merged issue left In Progress", async () => {
   const snapshot = recordedSnapshot({ roots: [] });
-  setField(snapshot, 818, "Status", { name: "In Progress" });
+  setField(itemOf(snapshot, 818), "Status", { name: "In Progress" });
   snapshot.issues.find(({ number }) => number === 818).state_reason = "completed";
   const github = fakeGitHub(snapshot);
   const io = capture();

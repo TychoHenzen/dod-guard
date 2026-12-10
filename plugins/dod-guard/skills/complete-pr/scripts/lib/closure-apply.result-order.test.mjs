@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fakeGitHub, recordedSnapshot } from "./closure.test-support.mjs";
 import { applyClosures } from "./closure-apply.mjs";
+import { fakeGitHub } from "./harness/closure-fake-github.mjs";
+import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 
 const RESULT_KEYS = ["applied", "repaired", "steps", "plan"];
 

@@ -361,7 +361,12 @@ GitHub last answered for that URL, kept in a store every caller shares (the fold
 `DOD_GUARD_GITHUB_CACHE` names, or else `dod-guard/github-etags` under
 `LOCALAPPDATA`, `XDG_CACHE_HOME` or `~/.cache`; setting it to `off` turns the store
 off, so every read is charged), and a 304 Not Modified, which GitHub's rate limit
-does not charge, reuses the stored answer it confirms. The command's summary
+does not charge, reuses the stored answer it confirms. Before it builds the
+snapshot, the command requests again every page that the previous snapshot of
+this repository read, eight at a time, using the stored ETags. The build then
+takes each page that GitHub confirmed or replaced from the store, and requests
+every other page in the usual way. This is why a snapshot of an unchanged
+Project takes seconds, not minutes. The command's summary
 counts the charged and not-modified reads in `requests`. The command accepts the
 items list only when its row count matches the `items.totalCount` that the
 Project read reports (an archived item may count on either side); a mismatch
