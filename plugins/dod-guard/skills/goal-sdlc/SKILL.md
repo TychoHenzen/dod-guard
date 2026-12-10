@@ -10,8 +10,8 @@ Read `standards/working-defaults.md` and `standards/github-request-discipline.md
 ## Owners
 
 - [refine-backlog-item](../refine-backlog-item/SKILL.md): Backlog, a Todo root that select-next reports as `needs-refinement` (Status stays Todo), or next-ticket stopped with `step-plan-missing`.
-- [next-ticket](../next-ticket/SKILL.md): Todo, or In Progress with no pushed handoff.
-- [submit-draft-pr](../submit-draft-pr/SKILL.md): In Progress, pushed handoff, no converged draft PR.
+- [next-ticket](../next-ticket/SKILL.md): Todo, or In Progress with no pushed handoff, or In Progress whose pushed handoff names the branch tip but fails the post-push proof with a line naming a planned row or a row bound to another head. Its Resume reads that handoff as `stale-handoff` and rebuilds it at that commit.
+- [submit-draft-pr](../submit-draft-pr/SKILL.md): In Progress, pushed handoff that is not stale, no converged draft PR.
 - [review-pr](../review-pr/SKILL.md): converged draft PR, no review.
 - [fix-pr-review](../fix-pr-review/SKILL.md): reviewed, and any review thread unresolved, whatever its author or severity. Its finding ids are every unresolved thread's `GH-<id>`, the id of the thread's first comment.
 - [complete-pr](../complete-pr/SKILL.md): reviewed, no unresolved review thread. complete-pr refuses to merge while any thread is open.

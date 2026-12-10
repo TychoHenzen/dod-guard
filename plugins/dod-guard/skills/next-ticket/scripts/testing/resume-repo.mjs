@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { commitAt, commitIndex, git, stageFiles } from "../../../../lib/harness/dated-repo.mjs";
 import { runCli } from "../resume-state.mjs";
+import { BODY_TEXT } from "./handoff-proof-harness.mjs";
 import { ME } from "./resume-fixtures.mjs";
 
 const BRANCH = "codex/1-issue";
@@ -33,17 +34,27 @@ function makeBranch(root, commits, date) {
   return readings(root, "HEAD");
 }
 
-// Runs the CLI on these comments, or on the `raw` text of a comments file, with the branch readings in `tip`. Without
-// `root`, the checkout is a folder that is not a repository. A flag in `extra` overrides the one before it.
-function runResume(t, { root, comments, raw = JSON.stringify(comments), tip, extra = [] }) {
+// Runs the CLI on these comments, or on the `raw` text of a comments file, with the branch readings in `tip` and the
+// issue `body`, the #904 body by default. Without `root`, the checkout is a folder that is not a repository. A flag in
+// `extra` overrides the one before it.
+function runResume(t, { root, comments, raw = JSON.stringify(comments), body = BODY_TEXT, tip, extra = [] }) {
   const dir = mkdtempSync(path.join(tmpdir(), "resume-state-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = path.join(dir, "comments.json");
   writeFileSync(file, raw);
+  const bodyFile = path.join(dir, "body.md");
+  writeFileSync(bodyFile, body);
   const out = [];
   const err = [];
-  const argv = [`--comments-file=${file}`, `--author=${ME}`, `--root=${root ?? dir}`, "--default=master"];
-  argv.push(`--tip=${tip.tip}`, `--tip-date=${tip.tipDate}`, `--ahead=${tip.ahead}`, ...extra);
+  const argv = [`--comments-file=${file}`, `--body-file=${bodyFile}`, `--author=${ME}`];
+  argv.push(
+    `--root=${root ?? dir}`,
+    "--default=master",
+    `--tip=${tip.tip}`,
+    `--tip-date=${tip.tipDate}`,
+    `--ahead=${tip.ahead}`,
+    ...extra,
+  );
   const code = runCli(argv, {
     stdout: { write: (text) => out.push(text) },
     stderr: { write: (text) => err.push(text) },

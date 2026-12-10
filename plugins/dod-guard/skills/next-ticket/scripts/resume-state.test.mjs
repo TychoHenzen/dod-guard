@@ -18,11 +18,13 @@ import {
 
 const STRANGER = { login: "stranger", association: "NONE" };
 const branchSubjects = () => [subjectOf("task-2")];
+// The post-push proof passes on every handoff here; resume-state-handoff.test.mjs covers what it reports.
+const passes = () => ({ outcome: "verified", remainder: [] });
 const classified = (comments, ahead = 3) =>
-  classify({ comments, login: ME, tip: TIP, tipDate: TIP_DATE, ahead, branchSubjects });
+  classify({ comments, login: ME, tip: TIP, tipDate: TIP_DATE, ahead, branchSubjects, proveHandoff: passes });
 const stateOf = (comments, ahead) => classified(comments, ahead).state;
 
-test("a handoff by the author that names the tip is live", () => {
+test("a handoff by the author that names the tip and passes the post-push proof is live", () => {
   assert.equal(stateOf([handoff(1, "6d6c8aa")]), "live-handoff");
   assert.equal(stateOf([handoff(1, "6d6c8aa"), plan(2, BEFORE), plan(3, AFTER)]), "live-handoff");
 });
@@ -53,7 +55,8 @@ test("a replacement before the tip, a branch with no work, or an untrusted autho
 test("the branch's commits are read only when a replaced plan could restart the branch", () => {
   const unread = () => assert.fail("the branch's commits were read");
   const state = (comments, ahead = 3) =>
-    classify({ comments, login: ME, tip: TIP, tipDate: TIP_DATE, ahead, branchSubjects: unread }).state;
+    classify({ comments, login: ME, tip: TIP, tipDate: TIP_DATE, ahead, branchSubjects: unread, proveHandoff: passes })
+      .state;
   assert.equal(state([handoff(1, "6d6c8aa"), plan(5, BEFORE), plan(6, AFTER)]), "live-handoff");
   assert.equal(state([plan(5, AFTER)]), "resumable");
   assert.equal(state([plan(5, BEFORE), plan(6, AFTER)], 0), "resumable");
