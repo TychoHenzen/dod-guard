@@ -231,7 +231,13 @@ notes`. The exact prose can vary, but the names and meaning stay stable:
   refinement plans before any proof runs. Each row has every matrix field except
   `observed` and `headSha`, and a status of `pending`, or `inapplicable` with a
   `reason`. A row whose criterion excepts accepted residuals also carries `"acceptsResiduals": true`, and the refinement proof reports any other value. The rows cover every mandatory user path and give each criterion a
-  `pending` row. `next-ticket` fills them into the `## Acceptance matrix` with
+  `pending` row. The refinement proof requires one row for each of five paths,
+  `identity/authorization`, `interactive-control`, `browser/e2e`, `data/error`
+  and `recovery`, and reports `missing acceptance row for <path>` for each one
+  without a row. A row covers one path only, and an `inapplicable` row with its
+  `reason` covers its path. Only four of the five belong to a review lens (see
+  `lens-ownership`); `identity/authorization` belongs to none and still needs
+  its row. `next-ticket` fills them into the `## Acceptance matrix` with
   the observed result, status, and pushed head.
 
 Each record is a `### <name>` subsection. The `task-list`, `lens-ownership`,
