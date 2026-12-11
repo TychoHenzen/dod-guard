@@ -6,7 +6,8 @@ import { join } from "node:path";
 import process from "node:process";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { IssueShapeError, normalizeGitHubHierarchy } from "./lib/issue-hierarchy.mjs";
+import { normalizeGitHubHierarchy } from "./lib/issue-hierarchy.mjs";
+import { IssueShapeError } from "./lib/issue-shape.mjs";
 
 const SCRIPT = fileURLToPath(new URL("fix-support.mjs", import.meta.url));
 const USAGE_EXIT = 3;
@@ -21,6 +22,7 @@ const ISSUE = {
   title: "Review pull requests",
   url: "https://github.com/owner/repo/issues/33",
 };
+const EDGES_SHAPE = /got subIssues as an object with keys edges$/m;
 const savedDirectories = [];
 
 function savedJson(value) {
@@ -82,4 +84,12 @@ test("an array, a list of issues or a non-string body is not an issue object", (
       },
     );
   }
+});
+
+test("sub-issues saved from an edges query stop with exit 3 and name the subIssues shape", () => {
+  const run = normalizeFile({ ...ISSUE, subIssues: { edges: [{ node: ISSUE.subIssues.nodes[0] }] } });
+  assert.equal(run.status, USAGE_EXIT);
+  assert.equal(run.stdout, "");
+  assert.match(run.stderr, EXPECTED_SHAPE);
+  assert.match(run.stderr, EDGES_SHAPE);
 });
