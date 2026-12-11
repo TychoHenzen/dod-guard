@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadFiles } from "../../../../../skills/quality-refactor/scripts/lib/walk.mjs";
+import { loadFiles } from "#quality-guard-walk";
 
 function fakeFile(path, rel, lang = "cs") {
   return { path, rel, lang };

@@ -1,4 +1,7 @@
-import { createDirectLspClient } from "../../../src/semantic/direct-lsp/direct-lsp.js";
+import {
+  createDirectLspClient,
+  type DirectLspOptions,
+} from "../../../src/semantic/direct-lsp/direct-lsp.js";
 import { FakeProcess } from "./direct-lsp-test-process.js";
 import { Scheduler } from "./direct-lsp-test-scheduler.js";
 
@@ -17,6 +20,7 @@ export function settle(): Promise<void> {
 export async function ready(
   process: FakeProcess,
   scheduler = new Scheduler(),
+  overrides: Partial<DirectLspOptions> = {},
 ): Promise<{
   client: ReturnType<typeof createDirectLspClient>;
   scheduler: Scheduler;
@@ -28,6 +32,7 @@ export async function ready(
     safe_initialization_options: { safe: true },
     request_timeout_ms: 10,
     scheduler,
+    ...overrides,
   });
   const start = client.start(process);
   const initialize = process.sent[0] as { id: number };

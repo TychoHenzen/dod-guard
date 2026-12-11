@@ -1,4 +1,4 @@
-import type { ArchitectureFileFact } from "../../../src/commit-gate/architecture-file-fact.js";
+import type { ArchitectureFileFact } from "#commit-gate/architecture-file-fact";
 import { parseQualityConfig } from "../../../src/commit-gate/config.js";
 
 // test-sources: ./architecture-similarity-assessment.ts ./architecture-similarity-changes.ts ./architecture-similarity-clusters.ts ./architecture-similarity-outlier.ts ./architecture-similarity-signature.ts

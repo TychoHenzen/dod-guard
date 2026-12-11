@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { collectManifests } from "../../../../../skills/quality-refactor/scripts/lib/manifests.mjs";
+import { collectManifests } from "#quality-guard-manifests";
 import { withTempDir } from "./manifests-test-support.test.mjs";
 
 test("collectManifests finds a sibling .tscn file and returns its text", () => {

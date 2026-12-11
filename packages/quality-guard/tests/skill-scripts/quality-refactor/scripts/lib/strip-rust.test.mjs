@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { strip } from "../../../../../skills/quality-refactor/scripts/lib/strip.mjs";
+import { strip } from "#quality-guard-strip";
 
 test("Rust lifetimes in generic parameters survive", () => {
   const src = "fn f<'a>(x: i32) -> i32 { x }";

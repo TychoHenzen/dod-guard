@@ -1,7 +1,7 @@
-import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
-import { lineIndex } from "../../../../../skills/quality-refactor/scripts/lib/offsets.mjs";
-import { scanFile } from "../../../../../skills/quality-refactor/scripts/lib/rules-file.mjs";
-import { checkReachability } from "../../../../../skills/quality-refactor/scripts/lib/rules-project.mjs";
+import { buildConfig } from "#quality-guard-config";
+import { lineIndex } from "#quality-guard-offsets";
+import { scanFile } from "#quality-guard-rules-file";
+import { checkReachability } from "#quality-guard-rules-project";
 
 export function fileWithCode(rel, code, { isTest = false, lang = "ts" } = {}) {
   return { rel, lang, isTest, source: code, lines: code.split("\n") };

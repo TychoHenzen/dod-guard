@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { renderComment } from "../../../../../skills/quality-refactor/scripts/lib/pr-gate-report.mjs";
+import { renderComment } from "#quality-guard-pr-gate-report";
 import { finding } from "./pr-gate-test-support.mjs";
 
 const quota = {

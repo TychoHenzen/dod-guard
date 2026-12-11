@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { analyzeSimilarity } from "../../../src/commit-gate/architecture-similarity.js";
+import { analyzeSimilarity } from "#commit-gate/architecture-similarity";
 import {
   config,
   fact,

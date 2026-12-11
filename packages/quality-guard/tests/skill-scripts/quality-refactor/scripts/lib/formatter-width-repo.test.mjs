@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { createWidthResolver } from "../../../../../skills/quality-refactor/scripts/lib/formatter-width.mjs";
+import { createWidthResolver } from "#quality-guard-formatter-width";
 import { at, FALLBACK, tempTree } from "./formatter-width-test-support.mjs";
 
 const REPO = fileURLToPath(new URL("../../../../../../../", import.meta.url));

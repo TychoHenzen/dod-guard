@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { requireSeverity } from "../../../../../skills/quality-refactor/scripts/lib/severity.mjs";
+import { requireSeverity } from "#quality-guard-severity";
 
 const UNKNOWN_ERROR = /unknown quality severity: error/;
 const UNKNOWN_WARN = /unknown quality severity: warn/;

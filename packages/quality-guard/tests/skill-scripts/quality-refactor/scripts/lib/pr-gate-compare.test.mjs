@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { classifyChanges } from "../../../../../skills/quality-refactor/scripts/lib/pr-gate-compare.mjs";
+import { classifyChanges } from "#quality-guard-pr-gate-compare";
 import {
   classify,
   finding,

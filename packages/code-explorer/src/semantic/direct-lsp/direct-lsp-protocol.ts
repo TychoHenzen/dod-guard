@@ -11,8 +11,8 @@ export const MAX_BODY_BYTES = 1024 * 1024;
 export const SHUTDOWN_TIMEOUT_MS = 5_000;
 // The --version probe and initialize both wait for a backend process to start.
 // Windows scans a newly written executable before its first run, which took
-// up to 12.6 s with 16 new executables starting at once, so the 5 s request
-// cap is too short for a start. Each wait gets 20 s, which stays under the
+// up to 12.6 s with 16 new executables starting at once, so the 10 s request
+// timeout is too short for a start. Each wait gets 20 s, which stays under the
 // 30 s status budget.
 export const BACKEND_START_TIMEOUT_MS = 20_000;
 export const RESTART_WINDOW_MS = 60_000;
@@ -35,10 +35,15 @@ export const READ_ONLY_METHODS = new Set([
   "textDocument/documentSymbol",
   "workspace/symbol",
 ]);
-export function boundedTimeout(value: number): number {
-  return Number.isFinite(value) && value > 0
-    ? Math.min(Math.floor(value), SHUTDOWN_TIMEOUT_MS)
-    : SHUTDOWN_TIMEOUT_MS;
+// The README promises a request the 10 s backend request timeout.
+export const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
+// ASSUMPTION: a caller may raise the timeout to 60 s, the navigation layer's
+// backend call ceiling, because no answer arriving later reaches a tool call.
+export const MAX_REQUEST_TIMEOUT_MS = 60_000;
+export function requestTimeoutMs(value: number | undefined): number {
+  return value !== undefined && Number.isFinite(value) && value > 0
+    ? Math.min(Math.floor(value), MAX_REQUEST_TIMEOUT_MS)
+    : DEFAULT_REQUEST_TIMEOUT_MS;
 }
 
 export function isRpcMessage(value: unknown): value is Record<string, unknown> {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { strip } from "../../../../../skills/quality-refactor/scripts/lib/strip.mjs";
+import { strip } from "#quality-guard-strip";
 
 test("a Rust named format capture yields its identifier", () => {
   const { interpolations } = strip('let msg = format!("{count} items");', "rs");

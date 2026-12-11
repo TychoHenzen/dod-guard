@@ -1,4 +1,4 @@
-import { classifyChanges } from "../../../../../skills/quality-refactor/scripts/lib/pr-gate-compare.mjs";
+import { classifyChanges } from "#quality-guard-pr-gate-compare";
 
 /** A scanner finding; every field can be overridden. */
 export const finding = (overrides = {}) => ({
