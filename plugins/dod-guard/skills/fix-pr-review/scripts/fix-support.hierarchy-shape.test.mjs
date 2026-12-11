@@ -6,7 +6,7 @@ import { join } from "node:path";
 import process from "node:process";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { IssueShapeError, normalizeGitHubHierarchy } from "./lib/fix-support.mjs";
+import { IssueShapeError, normalizeGitHubHierarchy } from "./lib/issue-hierarchy.mjs";
 
 const SCRIPT = fileURLToPath(new URL("fix-support.mjs", import.meta.url));
 const USAGE_EXIT = 3;

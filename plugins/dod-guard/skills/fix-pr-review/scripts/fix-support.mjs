@@ -2,13 +2,10 @@
 import process from "node:process";
 import { parseArgs } from "../../../lib/args.mjs";
 import { readJsonFile } from "../../../lib/read-text.mjs";
-import {
-  IssueShapeError,
-  normalizeGitHubHierarchy,
-  normalizeGitHubReviewThreads,
-  redactSecrets,
-} from "./lib/fix-support.mjs";
+import { normalizeGitHubReviewThreads } from "./lib/fix-support.mjs";
+import { IssueShapeError, normalizeGitHubHierarchy } from "./lib/issue-hierarchy.mjs";
 import { pullRequestMergeState } from "./lib/merge-state.mjs";
+import { redactSecrets } from "./lib/redact-secrets.mjs";
 
 const SELECTION_SEPARATOR = /[\s,]+/;
 const USAGE = [

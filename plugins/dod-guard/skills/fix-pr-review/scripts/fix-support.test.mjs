@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { normalizeGitHubHierarchy, normalizeGitHubReviewThreads, redactSecrets } from "./lib/fix-support.mjs";
+import { normalizeGitHubReviewThreads } from "./lib/fix-support.mjs";
+import { normalizeGitHubHierarchy } from "./lib/issue-hierarchy.mjs";
+import { redactSecrets } from "./lib/redact-secrets.mjs";
 
 const CHILD_ISSUE_NUMBER = 34;
 const MISSING_GITHUB_FINDING = /GH-99/;
