@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { isLinkedProjectRead } from "./linked-project-read.mjs";
 import { isStatusOptionsWrite, statusOptionsWriteRequest, WORKFLOW_STATUSES } from "./status-options-write.mjs";

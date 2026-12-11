@@ -1,12 +1,7 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import fs from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import path from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { describeStall } from "./lib/testing/run-detached-pidfile.mjs";
 import { launch, SLEEP_SCRIPT, tempStateDir } from "./run-detached.test-support.mjs";

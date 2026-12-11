@@ -1,16 +1,9 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { spawnSync } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { mkdtempSync, rmSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { tmpdir } from "node:os";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { dirname, join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test, { after } from "node:test";
 
 const SCRIPT = join(import.meta.dirname, "complete-pr.mjs");

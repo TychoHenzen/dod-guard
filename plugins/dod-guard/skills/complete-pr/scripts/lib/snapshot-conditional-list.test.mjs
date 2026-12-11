@@ -1,10 +1,6 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: The tests rewrite a stored entry's next link.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: The tests join the store folder and its file names.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { conditionalSetup } from "./snapshot-conditional.test-support.mjs";
 import { PRUNE_MARK } from "./snapshot-etag-store.mjs";

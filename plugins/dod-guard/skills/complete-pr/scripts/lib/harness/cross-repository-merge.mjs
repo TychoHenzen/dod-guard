@@ -1,6 +1,5 @@
 // A pull request in TychoHenzen/dod-guard whose description closes its own #12 and TychoHenzen/other#84, for the
 // tests of which issues the merge helper records completion on. Issue #1413.
-// biome-ignore-all lint/correctness/noNodejsModules: temp files are part of the test harness
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

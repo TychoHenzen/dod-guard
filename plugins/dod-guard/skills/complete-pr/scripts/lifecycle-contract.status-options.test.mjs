@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { statusOptionsWriteRequest, WORKFLOW_STATUSES } from "../../../lib/status-options-write.mjs";
 import { createRecordingTransport } from "./lifecycle-fixture.mjs";

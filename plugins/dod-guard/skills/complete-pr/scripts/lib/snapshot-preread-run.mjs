@@ -1,11 +1,8 @@
 // Starts the closure snapshot's pre-read (snapshot-preread-cli.mjs) and waits for it. The pre-read only
 // saves time: when it cannot run, or prints nothing that reads, the snapshot asks GitHub for every page
 // itself, as it did before there was a pre-read.
-// biome-ignore lint/correctness/noNodejsModules: The pre-read runs as a Node process of its own.
 import { spawnSync } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: The pre-read runs under the Node that runs this command.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: The pre-read command sits beside this module.
 import { fileURLToPath } from "node:url";
 
 const CLI = fileURLToPath(new URL("./snapshot-preread-cli.mjs", import.meta.url));

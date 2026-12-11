@@ -1,6 +1,5 @@
 // Which run records a pull request description holds for each pending exact-head CI check, and
 // whether a run is the kind its check asks for.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DRAFT_HEAD, MERGED_HEAD } from "./harness/described-pull.mjs";

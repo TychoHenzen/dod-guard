@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noNodejsModules: The command reads and writes its state file.
 import { readFileSync, writeFileSync } from "node:fs";
 import { startTriage } from "./conflict-triage.mjs";
 import { TriageStop } from "./conflict-triage-git.mjs";

@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: node:test is the repository's runner
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: node:test is the repository's runner
 import test from "node:test";
 import { buildHandoff, gate, HEAD_904, ROWS_904 } from "./testing/handoff-proof-harness.mjs";
 

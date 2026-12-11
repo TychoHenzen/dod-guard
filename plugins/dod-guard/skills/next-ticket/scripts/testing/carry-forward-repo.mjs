@@ -1,10 +1,6 @@
-// biome-ignore lint/correctness/noNodejsModules: test fixture drives a real git repository
 import { spawnSync } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: test fixture writes files to a temp repository
 import fs from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: test fixture builds temp paths
 import os from "node:os";
-// biome-ignore lint/correctness/noNodejsModules: test fixture builds repository paths
 import path from "node:path";
 
 function git(root, args) {

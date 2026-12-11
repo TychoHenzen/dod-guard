@@ -1,10 +1,6 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: The tests list what a store folder holds.
 import { readdirSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: The tests join the expected store folders.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { CACHE_ENV, cacheDirectory } from "./snapshot-conditional.mjs";
 import { conditionalSetup } from "./snapshot-conditional.test-support.mjs";

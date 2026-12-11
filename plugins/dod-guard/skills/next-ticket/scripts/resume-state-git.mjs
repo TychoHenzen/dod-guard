@@ -1,5 +1,4 @@
 // The one git read behind resume-state.mjs: the subjects of the commits that hold an issue branch's work.
-// biome-ignore lint/correctness/noNodejsModules: This reader drives the local Git CLI from Node.js.
 import { spawnSync } from "node:child_process";
 import { isRestartSubject } from "./restart-subject.mjs";
 

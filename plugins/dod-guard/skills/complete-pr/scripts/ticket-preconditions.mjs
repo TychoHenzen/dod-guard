@@ -7,9 +7,7 @@
 // trusted. Project membership and Status come from one GraphQL query on the issue
 // (its projectItems), not the REST items list, whose pages are unstable. A failed or
 // incomplete read is exit 2 and never issue-not-in-project.
-// biome-ignore lint/correctness/noNodejsModules: A shipped Node command.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: A shipped Node command.
 import { pathToFileURL } from "node:url";
 import { runGh } from "./lib/gh-runner.mjs";
 import { EXIT, evaluate } from "./lib/ticket-precondition-checks.mjs";

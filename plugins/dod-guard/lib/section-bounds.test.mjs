@@ -1,5 +1,4 @@
 // sectionBounds and markdownSection read one heading rule, so a heading is a section to both or to neither.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import test from "node:test";
 import { markdownSection, markedLines, sectionBounds } from "./acceptance-criteria.mjs";

@@ -5,7 +5,6 @@
 // text is over its cap or holds UTF-8 read as cp1252, nothing may be posted, and
 // it must be written again. Exit 2 is a usage error, an unknown kind, or an
 // unreadable file.
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import process from "node:process";
 import { parseArgs } from "./args.mjs";
 import { misreadProblem } from "./cp1252-misread.mjs";

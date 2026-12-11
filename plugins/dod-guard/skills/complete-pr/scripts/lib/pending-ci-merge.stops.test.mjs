@@ -1,6 +1,5 @@
 // When the structured merge stops for a check its issue lists as pending exact-head CI (#1402):
 // every case stops before the merge and names the check.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mergeWith } from "./harness/described-merge.mjs";

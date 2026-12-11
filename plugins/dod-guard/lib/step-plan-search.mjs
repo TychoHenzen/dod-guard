@@ -1,5 +1,4 @@
 // Runs the proxy checks of parsed step plans over a checkout. Reading files is the only side effect.
-// biome-ignore-all lint/correctness/noNodejsModules: next-ticket runs this module under Node.js to read a checkout
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { filesUnder } from "./step-plan-walk.mjs";

@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noNodejsModules: A Node test file.
 import assert from "node:assert/strict";
 // Shared fixtures for the ticket-preconditions tests. They are split by concern across two test files.
 

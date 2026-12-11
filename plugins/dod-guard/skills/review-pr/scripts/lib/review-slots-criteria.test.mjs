@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { pbiJson } from "./review-pr.test-support.mjs";
 import { pbiIssue, reviewSlots, subIssueList } from "./review-slots.mjs";

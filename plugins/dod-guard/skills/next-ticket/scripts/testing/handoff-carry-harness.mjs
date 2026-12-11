@@ -2,15 +2,10 @@
 // B (a comment, blank line and re-indent change), C (a code change), D (a trailing comment on a
 // code line) and E (an edit inside a template literal), the evidence file, and a runner that
 // starts handoff-build.mjs as a child process over the #904 body.
-// biome-ignore lint/correctness/noNodejsModules: test fixture runs the CLI as a child process
 import { spawnSync } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: test fixture removes its temporary repository
 import { rmSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: test fixture builds the CLI path
 import path from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: test fixture runs the CLI under the current node
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: test fixture builds the CLI path
 import { fileURLToPath } from "node:url";
 import { commitFiles, makeRepo } from "./carry-forward-repo.mjs";
 import { evidenceFor as observedEvidence } from "./handoff-build-harness.mjs";

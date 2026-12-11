@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { moveCurrentCheckoutToDefault } from "./default-switch.mjs";
 import { createGitFixture, result, submoduleUpdateEntry, TARGET_BRANCH } from "./testing/local-git-fixture.mjs";

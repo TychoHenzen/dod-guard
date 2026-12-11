@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import { closeSync, existsSync, ftruncateSync, openSync, writeSync } from "node:fs";
 import { readJsonFile } from "../../../../lib/read-text.mjs";
 import { ignoredPaths } from "./ignored-paths.mjs";

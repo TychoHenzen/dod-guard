@@ -15,13 +15,9 @@
 // {outcome: "restart-not-clean", remainder} when the restored tree differs from origin/<default>, in which case
 // nothing is committed and the old tip's files are restored again, so the branch is left clean as it was given.
 // Exit status: 0 restarted, 1 restart-not-clean, 2 usage error, wrong branch or failed git call.
-// biome-ignore lint/correctness/noNodejsModules: This CLI drives the local Git CLI from Node.js.
 import { spawnSync } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import path from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { restartSubject } from "./restart-subject.mjs";

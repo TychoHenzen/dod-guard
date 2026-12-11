@@ -1,6 +1,5 @@
 // The closure.mjs subcommands. Each takes the parsed arguments and an optional
 // gh runner, and answers the JSON to print or false for a usage error.
-// biome-ignore lint/correctness/noNodejsModules: This shipped command reads snapshot files and removes an earlier one.
 import { rmSync } from "node:fs";
 import { readHandoffMatrix } from "../../../../lib/handoff-matrix.mjs";
 import { readJsonFile, readTextFile } from "../../../../lib/read-text.mjs";

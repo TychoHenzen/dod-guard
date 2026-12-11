@@ -4,13 +4,9 @@
 // an unconditional read would have returned at that moment, so the snapshot spends a call only on what
 // changed and never reads stale data. Calls of any other shape, such as the GraphQL read and every
 // write, go to gh unchanged.
-// biome-ignore lint/correctness/noNodejsModules: The runner starts gh through Node's spawnSync.
 import { spawnSync } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: The default store folder sits under the user's home.
 import { homedir } from "node:os";
-// biome-ignore lint/correctness/noNodejsModules: The default store folder is joined from its parts.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: The store folder comes from the environment.
 import process from "node:process";
 import { acceptedResult, runGh } from "./gh-spawn.mjs";
 import { PAGED, readList } from "./snapshot-conditional-list.mjs";

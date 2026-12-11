@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { ENDPOINT } from "./closure-snapshot.test-support.mjs";
 import { failedAt } from "./fixtures/closure-snapshot-cli.mjs";

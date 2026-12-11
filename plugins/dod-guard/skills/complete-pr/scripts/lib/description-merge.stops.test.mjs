@@ -1,6 +1,5 @@
 // When the merge stops because the description cannot be corrected, and that it stops before the
 // merge in every case.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { describedMerge, mergeWith } from "./harness/described-merge.mjs";

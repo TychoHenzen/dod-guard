@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noNodejsModules: The command resolves the state path.
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { readJsonFile } from "../../../../lib/read-text.mjs";
 import { UsageError } from "./conflict-triage-flags.mjs";

@@ -1,8 +1,5 @@
-// biome-ignore lint/correctness/noNodejsModules: This shipped command resolves its direct entrypoint.
 import { resolve } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command exposes a direct CLI.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command resolves its direct entrypoint.
 import { fileURLToPath } from "node:url";
 import { runTransport } from "../../../lib/transport-policy.mjs";
 import { PROJECT_ITEM_READ_ATTEMPTS, PROJECT_ITEM_RETRY_DELAY_MS } from "./lib/project-item-single-read.mjs";

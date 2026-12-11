@@ -3,7 +3,6 @@
 // it confirmed as one JSON object. The snapshot is built by synchronous reads, so its command starts
 // this one, waits for it, and then reads what it left in the store (snapshot-preread-run.mjs).
 // usage: snapshot-preread-cli.mjs --directory=<store folder> --repository=<owner/name>
-// biome-ignore lint/correctness/noNodejsModules: This command reads its arguments and writes its result.
 import process from "node:process";
 import { parseArgs } from "../../../../lib/args.mjs";
 import { etagStore } from "./snapshot-etag-store.mjs";

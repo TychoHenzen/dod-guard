@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// biome-ignore-all lint/correctness/noNodejsModules: This CLI runs under Node.js.
 // Classifies the branch that next-ticket's "Resume" finds, from the issue's comments and the tip with the newest work.
 //   live-handoff:  the newest handoff by the author names the tip, and the post-push proof passes on it or reports
 //                  only failing or unproven rows, so submit-draft-pr owns the issue.

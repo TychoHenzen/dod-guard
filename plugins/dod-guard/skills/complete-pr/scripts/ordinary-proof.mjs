@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 // The ordinary-path proof complete-pr runs before its merge helper. standards/project-workflow.md
 // defines the ordinary path; lib/ordinary-proof.mjs holds the judgement.
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { REPOSITORY_NAME } from "../../../lib/repository-identity.mjs";

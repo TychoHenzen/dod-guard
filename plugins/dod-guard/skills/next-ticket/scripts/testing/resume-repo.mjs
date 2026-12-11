@@ -1,6 +1,5 @@
 // An issue branch in a throwaway repository, and the resume-state CLI run against it, for the tests that need the
 // commits a branch holds.
-// biome-ignore-all lint/correctness/noNodejsModules: test support that writes the comments file the CLI reads
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";

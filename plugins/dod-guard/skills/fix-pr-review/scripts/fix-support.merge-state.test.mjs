@@ -1,18 +1,10 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { spawnSync } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { tmpdir } from "node:os";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { after, test } from "node:test";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { fileURLToPath } from "node:url";
 
 const SCRIPT = fileURLToPath(new URL("fix-support.mjs", import.meta.url));

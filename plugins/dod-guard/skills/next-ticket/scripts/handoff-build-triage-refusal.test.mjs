@@ -1,8 +1,6 @@
 // A rebuild refuses a ## Conflict triage record it cannot copy whole, and prints no comment, so the
 // record is never dropped or cut.
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { test } from "node:test";
 import { CAPS } from "../../../lib/github-text.mjs";
 import { TRIAGE_LIMITS } from "../../../lib/triage-limits.mjs";

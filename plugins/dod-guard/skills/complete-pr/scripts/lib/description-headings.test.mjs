@@ -1,6 +1,5 @@
 // A heading that markdownSection, and so the merge proof, does not take is no section to the description
 // writers either: they add a real one, and never find checkboxes in a section the criteria reader cannot see.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bindConvergence, staleHeads } from "./description-convergence.mjs";

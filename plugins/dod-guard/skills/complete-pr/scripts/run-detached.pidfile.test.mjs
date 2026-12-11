@@ -1,12 +1,7 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import fs from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import path from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { setImmediate as tick } from "node:timers/promises";
 import { describeStall, readPid } from "./lib/testing/run-detached-pidfile.mjs";
 import { launch, launchAsync, tempStateDir } from "./run-detached.test-support.mjs";

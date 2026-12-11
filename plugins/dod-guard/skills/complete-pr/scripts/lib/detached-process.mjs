@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import fs from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import process from "node:process";
 
 const PID_LINE = /^\d+$/;

@@ -9,7 +9,18 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const BIOME_CLI = join(ROOT, "node_modules", "@biomejs", "biome", "bin", "biome");
 const SCRIPTS = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).scripts;
-const CHECKOUT_CONFIG = ["biome.json", ".gitignore", "packages/code-explorer/.gitignore"];
+const IGNORE_FILES = [".gitignore", "packages/code-explorer/.gitignore"];
+
+// Every tracked Biome config, nested ones included, because a nested config changes how
+// Biome reads the root's includes for every file below it.
+function biomeConfigs() {
+  const listed = spawnSync("git", ["ls-files", "--", "biome.json", "biome.jsonc", "**/biome.json", "**/biome.jsonc"], {
+    cwd: ROOT,
+    encoding: "utf8",
+  });
+  assert.equal(listed.status, 0, `git ls-files failed: ${listed.stderr}`);
+  return listed.stdout.split("\n").filter(Boolean);
+}
 
 export function write(root, relativePath, content) {
   const target = join(root, relativePath);
@@ -21,7 +32,7 @@ export function write(root, relativePath, content) {
 export function withCheckout(body) {
   const root = mkdtempSync(join(tmpdir(), "biome-file-set-"));
   try {
-    for (const file of CHECKOUT_CONFIG) {
+    for (const file of [...biomeConfigs(), ...IGNORE_FILES]) {
       mkdirSync(dirname(join(root, file)), { recursive: true });
       cpSync(join(ROOT, file), join(root, file));
     }

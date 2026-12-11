@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import { fileURLToPath } from "node:url";
 import { startCommand } from "./lib/detached-launch.mjs";
 import { runSupervised } from "./lib/detached-supervise.mjs";

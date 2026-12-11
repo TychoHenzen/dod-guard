@@ -1,5 +1,4 @@
 // Sends the one Status options write through gh. The command injects this, so its tests never start gh.
-// biome-ignore lint/correctness/noNodejsModules: This adapter invokes the local GitHub CLI from Node.
 import { spawnSync } from "node:child_process";
 import { isStatusOptionsWrite, statusOptionsWriteRequest } from "../../../lib/status-options-write.mjs";
 

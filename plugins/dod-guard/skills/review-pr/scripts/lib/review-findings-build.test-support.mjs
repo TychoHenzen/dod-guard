@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { join } from "node:path";
 import { planHash } from "./plan-hash.mjs";
 import { inputs, write } from "./review-findings-cli.test-support.mjs";
