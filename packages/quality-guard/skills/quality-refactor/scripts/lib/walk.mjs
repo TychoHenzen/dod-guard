@@ -31,19 +31,16 @@ export function readText(path) {
   }
 }
 
-/** A path an `--exclude` fragment names, or one git ignores. */
+// A path an `--exclude` fragment names, or one git ignores.
 function skipped(ctx, rel, isDirectory) {
   const anchored = `/${rel}`;
   if (ctx.excludes.some((frag) => anchored.includes(frag))) return true;
   return ctx.ignored.has(isDirectory ? `${rel}/` : rel);
 }
 
-/**
- * Recursive descent honoring `IGNORED_DIRS`, `ctx.excludes` and the paths
- * git ignores. Calls `onFile(entry, full, rel)` for every plain file. `ctx`
- * is `{ root, excludes, ignored }`, where `ignored` comes from
- * `gitIgnoredPaths`.
- */
+// Recursive descent honoring `IGNORED_DIRS` and `skipped`. Calls
+// `onFile(entry, full, rel)` for every plain file. `ctx` is
+// `{ root, excludes, ignored }`, `ignored` coming from `gitIgnoredPaths`.
 function visitEntry({ dir, ctx, onFile, entry }) {
   const full = join(dir, entry.name);
   const rel = toPosix(relative(ctx.root, full));
@@ -65,12 +62,9 @@ export function walkDir(dir, ctx, onFile) {
   for (const entry of entries) visitEntry({ dir, ctx, onFile, entry });
 }
 
-/**
- * Collect scannable files under each target path. Targets may be files or
- * directories. `root` anchors the relative paths used in reports. A walked
- * folder skips what git ignores under `root`, and a target named directly is
- * still read.
- */
+// Collect scannable files under each target path, a file or a directory.
+// `root` anchors the relative paths used in reports. A walked folder skips
+// what git ignores under `root`; a target named directly is still read.
 export function collectFiles(targets, root, excludes) {
   const out = [];
   const take = (entry, full, rel) => {
