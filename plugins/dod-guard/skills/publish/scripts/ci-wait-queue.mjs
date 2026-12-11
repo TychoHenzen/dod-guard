@@ -31,12 +31,12 @@ async function readWorkflowRuns(gh, repository, sha) {
 }
 
 // A run still queued more than the limit after its newest start is stuck,
-// with or without jobs. When several are, the one queued longest is named.
-function stuckRun(runs, now) {
-  const [longest] = runs
+// with or without jobs. Every stuck run is named, longest first, because a
+// master push starts more than one workflow and each needs its own restart.
+function stuckRuns(runs, now) {
+  return runs
     .filter((run) => run.status === "queued" && queuedMinutes(run, now) > QUEUE_LIMIT_MINUTES)
     .sort((left, right) => queuedMinutes(right, now) - queuedMinutes(left, now));
-  return longest ?? null;
 }
 
 function queuedFrom(run) {
@@ -55,4 +55,4 @@ function stuckNote(run, now) {
   ].join(" ");
 }
 
-export { readWorkflowRuns, stuckNote, stuckRun };
+export { readWorkflowRuns, stuckNote, stuckRuns };

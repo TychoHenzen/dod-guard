@@ -46,11 +46,29 @@ test("a restarted run queued 40 minutes since its restart is stuck again and nam
   assert.ok(line.includes(`it was created at ${minutesAgo(120)}`));
 });
 
-test("with two runs stuck, the wait names the one queued longest", async () => {
+test("with CI and CodeQL both stuck, the wait names each run on its own STUCK line, longest first", async () => {
   const both = runs([workflowRun(7, "queued", 35), { ...workflowRun(8, "queued", 50), name: "CodeQL" }]);
   const { code, printed } = await runMain([checks([]), both], ARGV);
   assert.equal(code, EXIT.stuck);
-  assert.ok(stuckLine(printed).startsWith("STUCK: workflow run CodeQL (id 8)"));
+  const stuckLines = printed.at(-1).split("\n");
+  assert.equal(stuckLines.length, 2);
+  assert.ok(
+    stuckLines[0].startsWith("STUCK: workflow run CodeQL (id 8) has been stuck in GitHub's queue for 50 minutes"),
+  );
+  assert.ok(stuckLines[1].startsWith("STUCK: workflow run CI (id 7) has been stuck in GitHub's queue for 35 minutes"));
+});
+
+test("a young queued run next to a stuck one is left off the STUCK lines", async () => {
+  const mixed = runs([workflowRun(7, "queued", 10), { ...workflowRun(8, "queued", 50), name: "CodeQL" }]);
+  const { code, printed } = await runMain([checks([]), mixed], ARGV);
+  assert.equal(code, EXIT.stuck);
+  assert.deepEqual(
+    printed
+      .at(-1)
+      .split("\n")
+      .map((line) => line.slice(0, 32)),
+    ["STUCK: workflow run CodeQL (id 8"],
+  );
 });
 
 test("a stuck run at another commit is dropped, so the wait goes on with exit 2", async () => {

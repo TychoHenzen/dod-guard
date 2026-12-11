@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { parseArguments, USAGE } from "./ci-wait-args.mjs";
 import { judge } from "./ci-wait-judge.mjs";
-import { readWorkflowRuns, stuckNote, stuckRun } from "./ci-wait-queue.mjs";
+import { readWorkflowRuns, stuckNote, stuckRuns } from "./ci-wait-queue.mjs";
 
 const run = promisify(execFile);
 export const EXIT = { passed: 0, failed: 1, pending: 2, usage: 3, stuck: 4 };
@@ -20,7 +20,7 @@ const SUMMARY = {
   failed: (verdict) => `FAILED: ${verdict.failed.join(", ")}`,
   pending: () => PENDING_NOTE,
   passed: () => "PASSED",
-  stuck: (verdict) => verdict.note,
+  stuck: (verdict) => verdict.notes.join("\n"),
 };
 
 // The workflow runs are read only while a check has no check run, the one
@@ -32,11 +32,11 @@ async function observe({ repository, sha, required, gh, now }) {
     return verdict;
   }
   const readAt = now();
-  const stuck = stuckRun(await readWorkflowRuns(gh, repository, sha), readAt);
-  if (!stuck) {
+  const stuck = stuckRuns(await readWorkflowRuns(gh, repository, sha), readAt);
+  if (stuck.length === 0) {
     return verdict;
   }
-  return { ...verdict, state: "stuck", note: stuckNote(stuck, readAt) };
+  return { ...verdict, state: "stuck", notes: stuck.map((workflowRun) => stuckNote(workflowRun, readAt)) };
 }
 
 export async function waitForChecks(request) {
