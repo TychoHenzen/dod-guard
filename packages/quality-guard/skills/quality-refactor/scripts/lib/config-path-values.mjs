@@ -50,6 +50,7 @@ export const IGNORED_FILE_PATTERNS = [
 export const TEST_PATTERNS = [
   /\.test\./,
   /\.spec\./,
+  /\.test-support\./,
   /(^|[\\/])tests?[\\/]/i,
   /(^|[\\/])__tests__[\\/]/,
   /_test\.(go|py|rs)$/,
