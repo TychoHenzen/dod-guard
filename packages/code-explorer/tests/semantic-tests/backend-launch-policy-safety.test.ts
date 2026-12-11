@@ -7,7 +7,7 @@ import {
 } from "../testing/backend/backend-launch-policy-test-support.js";
 
 it("rejects an allowlist mode without \
-a verified C# analyzer-safe sentinel", () => {
+a verified C# analyzer-safe sentinel", async () => {
   const unsafe = policyAllowlist({
     language: "csharp",
     sentinel_passed: false,
@@ -16,9 +16,9 @@ a verified C# analyzer-safe sentinel", () => {
   const launch = createBackendLaunchPolicy({
     project_root: "/project",
     allowlist: unsafe,
-    inspect: () => identity,
+    inspect: async () => identity,
   });
-  assert.deepEqual(launch.prepare("csharp"), {
+  assert.deepEqual(await launch.prepare("csharp"), {
     status: "unavailable",
     code: "unsafe_backend_mode",
   });
@@ -34,25 +34,25 @@ a verified C# analyzer-safe sentinel", () => {
         },
       },
     ],
-    inspect: () => identity,
+    inspect: async () => identity,
   });
   assert.deepEqual(safe.safeOptions("csharp"), {
     analyzers: false,
     source_generators: false,
   });
-  assert.equal(safe.prepare("csharp").status, "ready");
+  assert.equal((await safe.prepare("csharp")).status, "ready");
 });
 
-it("does not launch a mode whose sentinel proof is absent", () => {
+it("does not launch a mode whose sentinel proof is absent", async () => {
   const allowlist = policyAllowlist({
     sentinel_passed: false,
   });
   const launch = createBackendLaunchPolicy({
     project_root: "/project",
     allowlist,
-    inspect: () => identity,
+    inspect: async () => identity,
   });
-  assert.deepEqual(launch.prepare("rust"), {
+  assert.deepEqual(await launch.prepare("rust"), {
     status: "unavailable",
     code: "unsafe_backend_mode",
   });

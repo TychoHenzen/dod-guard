@@ -14,8 +14,8 @@ export type RuntimeLspBackendOptions = Omit<
 > & {
   root_uri: string;
   initial_document_paths?: readonly string[];
-  prepare: () => BackendLaunchPreparation;
-  confirmInitialized: () => BackendLaunchConfirmation;
+  prepare: () => Promise<BackendLaunchPreparation>;
+  confirmInitialized: () => Promise<BackendLaunchConfirmation>;
   dispose?: () => void;
   spawn?: (
     executable: string,

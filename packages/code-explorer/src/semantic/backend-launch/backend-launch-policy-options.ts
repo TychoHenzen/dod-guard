@@ -10,5 +10,5 @@ export type BackendLaunchPolicyOptions = {
     language: Language,
     executableBasename: string,
     entrypointBasenames?: readonly string[],
-  ): BackendIdentity | undefined;
+  ): Promise<BackendIdentity | undefined>;
 };

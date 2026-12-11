@@ -47,7 +47,7 @@ export function policy(
     allowlist: policyAllowlist(
       overrides.endpoint === undefined ? {} : { endpoint: overrides.endpoint },
     ),
-    inspect: () => ({ ...identity, ...overrides }),
+    inspect: async () => ({ ...identity, ...overrides }),
   });
 }
 

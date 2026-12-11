@@ -12,13 +12,13 @@ function unavailablePolicy(inspected: Array<readonly [string, string]>) {
     platform: "posix",
     inspect(languageName, executableBasename) {
       inspected.push([languageName, executableBasename]);
-      return undefined;
+      return Promise.resolve(undefined);
     },
   });
 }
 
 it("loads only the checked-in runtime record \
-when spike resources are available", () => {
+when spike resources are available", async () => {
   const record = loadAdapterSelectionRecord();
   const inspected: Array<readonly [string, string]> = [];
   const policy = unavailablePolicy(inspected);
@@ -28,7 +28,7 @@ when spike resources are available", () => {
     python: "direct_standard_public_lsp",
     csharp: "direct_standard_public_lsp",
   });
-  assert.deepEqual(policy.prepare("rust"), {
+  assert.deepEqual(await policy.prepare("rust"), {
     status: "unavailable",
     code: "backend_unavailable",
   });
@@ -36,10 +36,10 @@ when spike resources are available", () => {
 });
 
 it("does not substitute an unrecorded C# server \
-when the approved executable is unavailable", () => {
+when the approved executable is unavailable", async () => {
   const inspected: Array<readonly [string, string]> = [];
   const policy = unavailablePolicy(inspected);
-  assert.deepEqual(policy.prepare("csharp"), {
+  assert.deepEqual(await policy.prepare("csharp"), {
     status: "unavailable",
     code: "backend_unavailable",
   });
@@ -79,7 +79,8 @@ it("rejects incomplete, duplicate, and unknown selection record fields", () => {
   );
 });
 
-it("never lets Win32 sentinel evidence authorize a POSIX allowlist", () => {
+it("never lets Win32 sentinel evidence authorize a POSIX \
+allowlist", async () => {
   const record = loadAdapterSelectionRecord();
   assert.equal(
     record.runtime_backends.every(
@@ -87,12 +88,10 @@ it("never lets Win32 sentinel evidence authorize a POSIX allowlist", () => {
     ),
     true,
   );
-  assert.equal(
-    createRuntimeLaunchPolicy({
-      project_root: "/project",
-      platform: "posix",
-      inspect: () => undefined,
-    }).prepare("rust").status,
-    "unavailable",
-  );
+  const preparation = await createRuntimeLaunchPolicy({
+    project_root: "/project",
+    platform: "posix",
+    inspect: async () => undefined,
+  }).prepare("rust");
+  assert.equal(preparation.status, "unavailable");
 });

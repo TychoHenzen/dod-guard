@@ -9,14 +9,14 @@ import {
 } from "../testing/backend/backend-launch-policy-test-support.js";
 
 it("binds a trusted entrypoint into fixed \
-arguments and rejects an identity change", () => {
+arguments and rejects an identity change", async () => {
   let current = pythonIdentity();
   const launch = createBackendLaunchPolicy({
     project_root: "/project",
     allowlist: pythonAllowlist(),
-    inspect: () => current,
+    inspect: async () => current,
   });
-  assert.deepEqual(launch.prepare("python"), {
+  assert.deepEqual(await launch.prepare("python"), {
     status: "ready",
     executable: "/host/bin/node",
     version: "1.0.0",
@@ -38,14 +38,15 @@ arguments and rejects an identity change", () => {
     ...current,
     entrypoints: [{ ...entrypoint, sha256: "c".repeat(64) }],
   };
-  assert.deepEqual(launch.confirmInitialized("python"), {
+  assert.deepEqual(await launch.confirmInitialized("python"), {
     status: "unavailable",
     code: "backend_identity_changed",
     terminate: true,
   });
 });
 
-it("rejects a same-version C# executable byte replacement before spawn", () => {
+it("rejects a same-version C# executable byte replacement before \
+spawn", async () => {
   const launch = createBackendLaunchPolicy({
     project_root: "/project",
     allowlist: [
@@ -55,13 +56,13 @@ it("rejects a same-version C# executable byte replacement before spawn", () => {
         executable_basename: "roslyn-language-server",
       },
     ],
-    inspect: () => ({
+    inspect: async () => ({
       ...identity,
       canonical_path: "/host/bin/roslyn-language-server",
       sha256: "b".repeat(64),
     }),
   });
-  assert.deepEqual(launch.prepare("csharp"), {
+  assert.deepEqual(await launch.prepare("csharp"), {
     status: "unavailable",
     code: "backend_identity_changed",
   });
