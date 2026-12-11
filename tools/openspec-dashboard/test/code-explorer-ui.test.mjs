@@ -277,20 +277,23 @@ test("starts a later request so the server can replace a stale embedded runtime"
   await controller.launch();
   assert.equal(port.opened[1].url, "http://127.0.0.1:4411/");
 });
-test("launch action leaves registered-project fixture content unchanged", async (context) => {
+test("launch action leaves registered-project fixture content unchanged", async () => {
   const root = await mkdtemp(join(tmpdir(), "openspec-dashboard-ui-"));
-  context.after(() => rm(root, { recursive: true, force: true }));
-  const projectFile = join(root, "tasks.md");
-  await writeFile(projectFile, "- [ ] unchanged\n");
-  const before = createHash("sha256").update(await readFile(projectFile)).digest("hex");
-  const controller = createCodeExplorerAction({
-    windowPort: windowPort(),
-    request: async () => ({ state: "open", url: "http://127.0.0.1:4410/" }),
-  });
-  controller.setRegistry({ ...registry, active: 0, projects: [{ ...registry.projects[0], path: root }, registry.projects[1]] });
-  await controller.launch();
-  const after = createHash("sha256").update(await readFile(projectFile)).digest("hex");
-  assert.equal(after, before);
+  try {
+    const projectFile = join(root, "tasks.md");
+    await writeFile(projectFile, "- [ ] unchanged\n");
+    const before = createHash("sha256").update(await readFile(projectFile)).digest("hex");
+    const controller = createCodeExplorerAction({
+      windowPort: windowPort(),
+      request: async () => ({ state: "open", url: "http://127.0.0.1:4410/" }),
+    });
+    controller.setRegistry({ ...registry, active: 0, projects: [{ ...registry.projects[0], path: root }, registry.projects[1]] });
+    await controller.launch();
+    const after = createHash("sha256").update(await readFile(projectFile)).digest("hex");
+    assert.equal(after, before);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("starts the dashboard and uses the same listener for the real Code Explorer browser path", async () => {
