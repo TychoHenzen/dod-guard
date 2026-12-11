@@ -7,37 +7,6 @@ import type { FileCandidate } from "./discovery-search-candidates.js";
 import { resultLimit, searchCandidates } from "./discovery-search-pipeline.js";
 import type { DiscoverySearchResponse } from "./discovery-search-response.js";
 
-export function createPipelineSearch(options: {
-  root: ProjectRoot;
-  config: ClassificationConfig;
-  candidates: readonly FileCandidate[];
-}): Pick<DiscoveryPipeline, "search" | "searchResult"> {
-  const matches = (
-    query: string,
-    filters: DiscoveryFilters,
-    symbols: Parameters<typeof searchCandidates>[5] = [],
-  ) =>
-    searchCandidates(
-      options.root,
-      options.config,
-      options.candidates,
-      query,
-      filters,
-      symbols,
-    );
-  const search = (
-    query: string,
-    filters: DiscoveryFilters,
-    symbols: Parameters<typeof searchCandidates>[5] = [],
-  ) => matches(query, filters, symbols).slice(0, resultLimit(filters));
-  const searchResult = (
-    query: string,
-    filters: DiscoveryFilters,
-    symbols: Parameters<typeof searchCandidates>[5] = [],
-  ) => searchPipelineResult(matches, query, filters, symbols);
-  return { search, searchResult };
-}
-
 function searchPipelineResult(
   matches: (
     query: string,
@@ -62,4 +31,35 @@ function searchPipelineResult(
       "include_generated",
     ],
   };
+}
+
+export function createPipelineSearch(options: {
+  root: ProjectRoot;
+  config: ClassificationConfig;
+  candidates: () => readonly FileCandidate[];
+}): Pick<DiscoveryPipeline, "search" | "searchResult"> {
+  const matches = (
+    query: string,
+    filters: DiscoveryFilters,
+    symbols: Parameters<typeof searchCandidates>[5] = [],
+  ) =>
+    searchCandidates(
+      options.root,
+      options.config,
+      options.candidates(),
+      query,
+      filters,
+      symbols,
+    );
+  const search = (
+    query: string,
+    filters: DiscoveryFilters,
+    symbols: Parameters<typeof searchCandidates>[5] = [],
+  ) => matches(query, filters, symbols).slice(0, resultLimit(filters));
+  const searchResult = (
+    query: string,
+    filters: DiscoveryFilters,
+    symbols: Parameters<typeof searchCandidates>[5] = [],
+  ) => searchPipelineResult(matches, query, filters, symbols);
+  return { search, searchResult };
 }

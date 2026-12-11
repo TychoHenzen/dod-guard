@@ -45157,19 +45157,6 @@ function searchCandidates(...args) {
 }
 
 // src/discovery/pipeline-search.ts
-function createPipelineSearch(options) {
-  const matches = (query, filters, symbols = []) => searchCandidates(
-    options.root,
-    options.config,
-    options.candidates,
-    query,
-    filters,
-    symbols
-  );
-  const search = (query, filters, symbols = []) => matches(query, filters, symbols).slice(0, resultLimit(filters));
-  const searchResult = (query, filters, symbols = []) => searchPipelineResult(matches, query, filters, symbols);
-  return { search, searchResult };
-}
 function searchPipelineResult(matches, query, filters, symbols = []) {
   const found = matches(query, filters, symbols);
   const limit = resultLimit(filters);
@@ -45186,15 +45173,31 @@ function searchPipelineResult(matches, query, filters, symbols = []) {
     ]
   };
 }
+function createPipelineSearch(options) {
+  const matches = (query, filters, symbols = []) => searchCandidates(
+    options.root,
+    options.config,
+    options.candidates(),
+    query,
+    filters,
+    symbols
+  );
+  const search = (query, filters, symbols = []) => matches(query, filters, symbols).slice(0, resultLimit(filters));
+  const searchResult = (query, filters, symbols = []) => searchPipelineResult(matches, query, filters, symbols);
+  return { search, searchResult };
+}
 
 // src/discovery/pipeline.ts
 function createDiscoveryPipeline(root) {
   const loaded = loadClassificationConfig(root.canonicalPath);
-  const candidates = collectPipelineFiles(root, loaded.config);
+  let collected;
   const search = createPipelineSearch({
     root,
     config: loaded.config,
-    candidates
+    candidates: () => {
+      collected ??= collectPipelineFiles(root, loaded.config);
+      return collected;
+    }
   });
   return {
     status: () => loaded.status,
