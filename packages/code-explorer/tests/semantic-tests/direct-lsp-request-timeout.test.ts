@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { createDirectLspClient } from "../../src/semantic/direct-lsp/direct-lsp.js";
 import {
   FakeProcess,
+  ready,
   Scheduler,
   tick,
 } from "../testing/direct-lsp/direct-lsp-test-support.js";
@@ -11,24 +11,13 @@ import {
 const DEFAULT_TIMEOUT_MS = 10_000;
 const SLOW_ANSWER_MS = 7000;
 
-// No request_timeout_ms, so every request gets the default the code states.
+// An undefined request_timeout_ms replaces ready()'s short test timeout, so
+// every request gets the default the code states.
 async function readyWithDefaultTimeout() {
   const process = new FakeProcess();
-  const scheduler = new Scheduler();
-  const client = createDirectLspClient({
-    root_uri: "file:///frozen",
-    capabilities: {},
-    safe_initialization_options: {},
-    scheduler,
+  const { client, scheduler } = await ready(process, new Scheduler(), {
+    request_timeout_ms: undefined,
   });
-  const start = client.start(process);
-  const initialize = process.sent[0] as { id: number };
-  process.respond({
-    jsonrpc: "2.0",
-    id: initialize.id,
-    result: { capabilities: {} },
-  });
-  await start;
   return { process, scheduler, client };
 }
 

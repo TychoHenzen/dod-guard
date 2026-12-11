@@ -41,7 +41,7 @@ function testOnlyExports(result) {
     .map((violation) => `${violation.file}: ${violation.message}`);
 }
 
-test("a test-support helper's export that only tests import is not test-only-export", (t) => {
+test("a test-support helper's export is not test-only-export", (t) => {
   const result = scanProject(t);
   assert.equal(result.status, 0, result.stderr);
   const found = testOnlyExports(result);
@@ -52,7 +52,7 @@ test("a test-support helper's export that only tests import is not test-only-exp
   );
 });
 
-test("a production export that only tests import keeps its test-only-export", (t) => {
+test("a production export only tests import keeps its finding", (t) => {
   const result = scanProject(t);
   assert.equal(result.status, 0, result.stderr);
   const found = testOnlyExports(result);
