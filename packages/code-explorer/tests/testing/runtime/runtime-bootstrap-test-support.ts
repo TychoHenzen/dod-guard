@@ -85,7 +85,7 @@ function createPythonSpawn(roots: string[]) {
 function createPythonPolicy() {
   const runtime = runtimeOptions(new InitializingProcess());
   return {
-    prepare: () => ({ ...runtime.prepare(), executable: "fake" }),
+    prepare: async () => ({ ...(await runtime.prepare()), executable: "fake" }),
     confirmInitialized: runtime.confirmInitialized,
   };
 }

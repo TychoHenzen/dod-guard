@@ -14,13 +14,14 @@ export function createNativeBackendInspector(
   language: Language,
   executableBasename: string,
   entrypointBasenames?: readonly string[],
-) => BackendIdentity | undefined {
+) => Promise<BackendIdentity | undefined> {
   const roots = commandRoots.filter(
     (root) => isAbsolute(root) && !(projectRoot && isWithin(projectRoot, root)),
   );
-  return (language, executableBasename, entrypointBasenames = []) => {
+  return async (language, executableBasename, entrypointBasenames = []) => {
     for (const root of roots) {
-      const candidate = inspectBackendCandidate({
+      // biome-ignore lint/performance/noAwaitInLoops: roots are tried in order and the first match wins, so a later root is never probed.
+      const candidate = await inspectBackendCandidate({
         language,
         root,
         projectRoot,

@@ -22,7 +22,7 @@ export type LazyAdapterInput = {
   backendName: string;
   capabilities: RelationCapabilities;
   isPresent: () => Promise<boolean>;
-  build: () => LanguageAdapter;
+  build: () => Promise<LanguageAdapter>;
   now?: () => number;
 };
 
@@ -90,19 +90,33 @@ async function runStart(
     if (!state.inner) {
       state.absent = !present;
       if (!present) return;
-      state.inner = buildRecorded(state, input);
+      state.inner = await buildOpen(state, input);
     }
   }
   await state.inner?.start?.();
 }
 
-function buildRecorded(
+// A shutdown that lands while the backend is being built finds no adapter to
+// stop, so the build stops the one it made.
+async function buildOpen(
   state: LazyState,
   input: LazyAdapterInput,
-): LanguageAdapter {
+): Promise<LanguageAdapter> {
+  const built = await buildRecorded(state, input);
+  if (!state.closed) {
+    return built;
+  }
+  await built.shutdown?.();
+  throw new Error("backend_unavailable");
+}
+
+async function buildRecorded(
+  state: LazyState,
+  input: LazyAdapterInput,
+): Promise<LanguageAdapter> {
   state.failure = undefined;
   try {
-    return input.build();
+    return await input.build();
   } catch (error) {
     // Without this the placeholder would sit in initializing until its timeout.
     state.failure = error instanceof Error ? error.message : "backend_failed";

@@ -23,7 +23,7 @@ export async function initializeRuntime(input: {
   if (!(input.state.current(input.expectedEpoch) && isInitializeResult(result)))
     throw new DirectLspError("backend_failed");
   input.state.setServerCapabilities(result.capabilities);
-  checkAfterInitialize(input.state);
+  await checkAfterInitialize(input.state, input.expectedEpoch);
   input.state.send(
     { jsonrpc: "2.0", method: "initialized", params: {} },
     input.expectedEpoch,
@@ -43,8 +43,16 @@ function initializeParams(
   };
 }
 
-function checkAfterInitialize(state: DirectLspRuntimeState): void {
-  const confirmation = state.options.afterInitialize?.();
+async function checkAfterInitialize(
+  state: DirectLspRuntimeState,
+  expectedEpoch: number,
+): Promise<void> {
+  const confirmation = await state.options.afterInitialize?.();
+  // A crash or shutdown can land while the confirmation is read, and its
+  // verdict then belongs to a process that is gone.
+  if (!state.current(expectedEpoch)) {
+    throw new DirectLspError("backend_failed");
+  }
   if (confirmation?.status !== "unavailable") return;
   state.setState("unavailable");
   state.killProcess();

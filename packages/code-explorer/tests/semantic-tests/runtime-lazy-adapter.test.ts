@@ -114,7 +114,7 @@ function lazyAdapter(input: {
     isPresent: input.isPresent,
     build: () => {
       input.builds[input.language] += 1;
-      return backendFor(input.language, input.start);
+      return Promise.resolve(backendFor(input.language, input.start));
     },
   });
 }
@@ -203,9 +203,11 @@ it("construction runs no presence check, no build and no start", () => {
     },
     build: () => {
       builds.rust += 1;
-      return backendFor("rust", async () => {
-        starts += 1;
-      });
+      return Promise.resolve(
+        backendFor("rust", async () => {
+          starts += 1;
+        }),
+      );
     },
   });
   assert.equal(checks, 0);

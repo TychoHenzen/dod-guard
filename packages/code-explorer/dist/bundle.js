@@ -27719,8 +27719,8 @@ function validHash3(value) {
 }
 
 // src/semantic/backend-launch/backend-launch-inspection.ts
-function inspect(entry, options) {
-  const identity = options.inspect(
+async function inspect(entry, options) {
+  const identity = await options.inspect(
     entry.language,
     entry.executable_basename,
     entry.entrypoint_basenames ?? []
@@ -27746,7 +27746,7 @@ function firstInspectionFailure(checks) {
 }
 
 // src/semantic/backend-launch/backend-launch-policy-confirm.ts
-function confirmBackend(input2) {
+async function confirmBackend(input2) {
   const prior = input2.accepted.get(input2.language);
   if (!prior)
     return {
@@ -27754,7 +27754,7 @@ function confirmBackend(input2) {
       code: "backend_unavailable",
       terminate: true
     };
-  const inspected = inspect(prior.entry, input2.options);
+  const inspected = await inspect(prior.entry, input2.options);
   if (inspected.status === "accepted" && sameIdentity(prior.identity, inspected.identity, input2.platform))
     return { status: "ready" };
   input2.accepted.delete(input2.language);
@@ -27824,12 +27824,12 @@ function settingDisabled(options, key) {
 }
 
 // src/semantic/backend-launch/backend-launch-policy-prepare.ts
-function prepareBackend(input2) {
+async function prepareBackend(input2) {
   const entry = input2.allowlist.find(
     (candidate) => candidate.language === input2.language
   );
   if (!entry) return unavailable("backend_unavailable");
-  const inspected = inspect(entry, input2.options);
+  const inspected = await inspect(entry, input2.options);
   if (inspected.status !== "accepted")
     return unavailable(preparationFailure(inspected.code));
   return prepareAccepted(input2, entry, inspected.identity);
@@ -29268,7 +29268,7 @@ function pinnedRoslynExecutable(root, executableBasename) {
 }
 
 // src/semantic/adapters/native-backend-version.ts
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { readFileSync as readFileSync6 } from "node:fs";
 import { dirname as dirname5, join as join16 } from "node:path";
 
@@ -29364,22 +29364,28 @@ function pythonConfiguration(section) {
 }
 
 // src/semantic/adapters/native-backend-version.ts
-function probeVersion(language, executable, entrypoints) {
+async function probeVersion(language, executable, entrypoints) {
   if (language === "csharp")
-    return peFileVersion(executable) ?? commandVersion(executable);
+    return peFileVersion(executable) ?? await commandVersion(executable);
   if (language === "python")
     return pyrightPackageVersion(entrypoints[0]?.canonical_path);
-  return commandVersion(executable);
+  return await commandVersion(executable);
 }
 function commandVersion(executable) {
-  const probe = spawnSync(executable, ["--version"], {
-    encoding: "utf8",
-    shell: false,
-    timeout: BACKEND_START_TIMEOUT_MS,
-    windowsHide: true
+  return new Promise((resolve5) => {
+    execFile(
+      executable,
+      ["--version"],
+      {
+        encoding: "utf8",
+        shell: false,
+        timeout: BACKEND_START_TIMEOUT_MS,
+        windowsHide: true
+      },
+      (error62, stdout, stderr) => resolve5(error62 ? void 0 : firstVersion(`${stdout}
+${stderr}`))
+    );
   });
-  return probe.status === 0 ? firstVersion(`${probe.stdout}
-${probe.stderr}`) : void 0;
 }
 function peFileVersion(path5) {
   const source = readFileSync6(path5).toString("utf16le");
@@ -29407,19 +29413,19 @@ function firstVersion(output2) {
 }
 
 // src/semantic/adapters/native-backend-candidate.ts
-function inspectBackendCandidate(input2) {
+async function inspectBackendCandidate(input2) {
   const executable = inspectExecutable(input2);
   if (!hasCanonicalPath(executable)) return void 0;
   const entrypoints = findEntrypoints(input2);
-  return completeCandidate(input2, executable, entrypoints);
+  return await completeCandidate(input2, executable, entrypoints);
 }
 function hasCanonicalPath(identity) {
   return Boolean(identity?.canonical_path);
 }
-function completeCandidate(input2, executable, entrypoints) {
+async function completeCandidate(input2, executable, entrypoints) {
   if (entrypoints.some((entrypoint) => !entrypoint)) return void 0;
   const files = entrypoints;
-  const version2 = probeVersion(
+  const version2 = await probeVersion(
     input2.language,
     executable.canonical_path,
     files
@@ -29454,9 +29460,9 @@ function createNativeBackendInspector(commandRoots, projectRoot) {
   const roots = commandRoots.filter(
     (root) => isAbsolute2(root) && !(projectRoot && isWithin2(projectRoot, root))
   );
-  return (language, executableBasename, entrypointBasenames = []) => {
+  return async (language, executableBasename, entrypointBasenames = []) => {
     for (const root of roots) {
-      const candidate = inspectBackendCandidate({
+      const candidate = await inspectBackendCandidate({
         language,
         root,
         projectRoot,
@@ -29722,15 +29728,23 @@ async function runStart(state, input2) {
     if (!state.inner) {
       state.absent = !present;
       if (!present) return;
-      state.inner = buildRecorded(state, input2);
+      state.inner = await buildOpen(state, input2);
     }
   }
   await state.inner?.start?.();
 }
-function buildRecorded(state, input2) {
+async function buildOpen(state, input2) {
+  const built = await buildRecorded(state, input2);
+  if (!state.closed) {
+    return built;
+  }
+  await built.shutdown?.();
+  throw new Error("backend_unavailable");
+}
+async function buildRecorded(state, input2) {
   state.failure = void 0;
   try {
-    return input2.build();
+    return await input2.build();
   } catch (error62) {
     state.failure = error62 instanceof Error ? error62.message : "backend_failed";
     throw error62;
@@ -30773,10 +30787,12 @@ function recordRestart(state, onRestart) {
   const delay2 = state.recordCrash();
   if (delay2 === void 0) return;
   state.scheduleRestart(() => {
-    const replacement = state.options.restart?.();
-    if (replacement && onRestart)
-      void onRestart(replacement).catch(() => void 0);
+    void restartProcess(state, onRestart).catch(() => void 0);
   }, delay2);
+}
+async function restartProcess(state, onRestart) {
+  const replacement = await state.options.restart?.();
+  if (replacement && onRestart) await onRestart(replacement);
 }
 
 // src/semantic/direct-lsp/direct-lsp-runtime-request.ts
@@ -31155,7 +31171,7 @@ async function initializeRuntime(input2) {
   if (!(input2.state.current(input2.expectedEpoch) && isInitializeResult(result)))
     throw new DirectLspError("backend_failed");
   input2.state.setServerCapabilities(result.capabilities);
-  checkAfterInitialize(input2.state);
+  await checkAfterInitialize(input2.state, input2.expectedEpoch);
   input2.state.send(
     { jsonrpc: "2.0", method: "initialized", params: {} },
     input2.expectedEpoch
@@ -31171,8 +31187,11 @@ function initializeParams(state) {
     initializationOptions: state.initializationOptions
   };
 }
-function checkAfterInitialize(state) {
-  const confirmation = state.options.afterInitialize?.();
+async function checkAfterInitialize(state, expectedEpoch) {
+  const confirmation = await state.options.afterInitialize?.();
+  if (!state.current(expectedEpoch)) {
+    throw new DirectLspError("backend_failed");
+  }
   if (confirmation?.status !== "unavailable") return;
   state.setState("unavailable");
   state.killProcess();
@@ -31669,7 +31688,10 @@ function createDirectLspClient(options) {
 
 // src/semantic/runtime/runtime-lsp-start-process.ts
 async function startRuntimeProcess(lifecycle) {
-  const preparation = requirePreparation(lifecycle);
+  const preparation = await requirePreparation(lifecycle);
+  if (lifecycle.disposed) {
+    throw new Error("backend_unavailable");
+  }
   lifecycle.client = createClient(lifecycle, preparation);
   await lifecycle.client.start(spawnProcess(lifecycle, preparation));
   if (lifecycle.disposed) throw new Error("backend_unavailable");
@@ -31681,8 +31703,8 @@ async function startRuntimeProcess(lifecycle) {
     discovery_document_paths: lifecycle.options.initial_document_paths
   });
 }
-function requirePreparation(lifecycle) {
-  const preparation = lifecycle.options.prepare();
+async function requirePreparation(lifecycle) {
+  const preparation = await lifecycle.options.prepare();
   if (preparation.status === "ready") return preparation;
   lifecycle.state = {
     state: "unavailable",
@@ -31701,9 +31723,12 @@ function createClient(lifecycle, preparation) {
     restart: () => replacementProcess(lifecycle)
   });
 }
-function replacementProcess(lifecycle) {
+async function replacementProcess(lifecycle) {
   if (lifecycle.disposed || ownedResources.sealed) return void 0;
-  const preparation = lifecycle.options.prepare();
+  const preparation = await lifecycle.options.prepare();
+  if (lifecycle.disposed || ownedResources.sealed) {
+    return;
+  }
   if (preparation.status !== "ready") return void 0;
   try {
     return spawnProcess(lifecycle, preparation);
@@ -31869,8 +31894,8 @@ function backendPath(root, uri) {
 }
 
 // src/semantic/runtime/runtime-native-adapter.ts
-function createNativeRuntimeAdapter(input2) {
-  const prepared = input2.policy.prepare(input2.backend.language);
+async function createNativeRuntimeAdapter(input2) {
+  const prepared = await input2.policy.prepare(input2.backend.language);
   const filtered = createFilteredBackend(input2, prepared);
   const backend = createNativeBackend(input2, prepared, filtered);
   return wrapNativeAdapter({
@@ -32026,8 +32051,8 @@ async function queryPython(context, build, request) {
 }
 
 // src/semantic/runtime/runtime-python-adapter.ts
-function createPythonRuntimeAdapter(input2) {
-  const prepared = input2.policy.prepare("python");
+async function createPythonRuntimeAdapter(input2) {
+  const prepared = await input2.policy.prepare("python");
   return createPythonAdapter(createPythonAdapterOptions(input2, prepared));
 }
 function createPythonAdapterOptions(input2, prepared) {

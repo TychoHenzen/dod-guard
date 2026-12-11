@@ -1,32 +1,39 @@
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { BackendFileIdentity } from "../backend-launch/types.js";
 import type { Language } from "../contracts/contract.js";
 import { BACKEND_START_TIMEOUT_MS } from "../direct-lsp/direct-lsp-protocol.js";
 
-export function probeVersion(
+export async function probeVersion(
   language: Language,
   executable: string,
   entrypoints: readonly BackendFileIdentity[],
-): string | undefined {
+): Promise<string | undefined> {
   if (language === "csharp")
-    return peFileVersion(executable) ?? commandVersion(executable);
+    return peFileVersion(executable) ?? (await commandVersion(executable));
   if (language === "python")
     return pyrightPackageVersion(entrypoints[0]?.canonical_path);
-  return commandVersion(executable);
+  return await commandVersion(executable);
 }
 
-function commandVersion(executable: string): string | undefined {
-  const probe = spawnSync(executable, ["--version"], {
-    encoding: "utf8",
-    shell: false,
-    timeout: BACKEND_START_TIMEOUT_MS,
-    windowsHide: true,
+// The probe can wait the whole backend start timeout, so it runs as an async
+// child: a synchronous one would stop the server answering any tool call.
+function commandVersion(executable: string): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    execFile(
+      executable,
+      ["--version"],
+      {
+        encoding: "utf8",
+        shell: false,
+        timeout: BACKEND_START_TIMEOUT_MS,
+        windowsHide: true,
+      },
+      (error, stdout, stderr) =>
+        resolve(error ? undefined : firstVersion(`${stdout}\n${stderr}`)),
+    );
   });
-  return probe.status === 0
-    ? firstVersion(`${probe.stdout}\n${probe.stderr}`)
-    : undefined;
 }
 
 function peFileVersion(path: string): string | undefined {

@@ -6,7 +6,7 @@ import {
   pythonIdentity,
 } from "../testing/backend/backend-launch-policy-test-support.js";
 
-it("rejects a Python package metadata byte replacement before spawn", () => {
+it("rejects a Python package metadata byte replacement before spawn", async () => {
   const current = pythonIdentity({
     package_metadata: {
       canonical_path: "/host/npm/node_modules/pyright/package.json",
@@ -20,9 +20,9 @@ it("rejects a Python package metadata byte replacement before spawn", () => {
   const launch = createBackendLaunchPolicy({
     project_root: "/project",
     allowlist: pythonAllowlist(),
-    inspect: () => current,
+    inspect: async () => current,
   });
-  assert.deepEqual(launch.prepare("python"), {
+  assert.deepEqual(await launch.prepare("python"), {
     status: "unavailable",
     code: "backend_identity_changed",
   });
