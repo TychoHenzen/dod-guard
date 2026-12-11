@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
+import { buildConfig } from "#quality-guard-config";
 import { csFile, rustFile } from "./rules-file-fixtures.test.mjs";
-import { scanFile } from "../../../../../skills/quality-refactor/scripts/lib/rules-file.mjs";
+import { scanFile } from "#quality-guard-rules-file";
 
 test("a Rust function read only by an inline format capture is not unused", () => {
   const code = [

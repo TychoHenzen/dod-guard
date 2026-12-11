@@ -5,7 +5,7 @@ import {
   buildConfig,
   severityFor,
 } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
-import { parseArgs } from "../../../../../skills/quality-refactor/scripts/quality-scan-options.mjs";
+import { parseArgs } from "#quality-scan-options";
 
 test("severityFor respects medium and high bounds", () => {
   const config = buildConfig();

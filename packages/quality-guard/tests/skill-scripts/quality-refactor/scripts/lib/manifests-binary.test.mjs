@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { collectManifests } from "../../../../../skills/quality-refactor/scripts/lib/manifests.mjs";
+import { collectManifests } from "#quality-guard-manifests";
 import { withTempDir } from "./manifests-test-support.test.mjs";
 
 test(

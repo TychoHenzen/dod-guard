@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { extractArchitectureFacts } from "../../../../../skills/quality-refactor/scripts/lib/architecture-facts.mjs";
+import { extractArchitectureFacts } from "#quality-guard-architecture-facts";
 
 test("C# positional records preserve members and following methods", () => {
   const result = extractArchitectureFacts({

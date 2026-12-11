@@ -7,7 +7,7 @@ import {
   CONFIG_FILE,
   ExclusionConfigError,
   loadRepoConfig,
-} from "../../../../../skills/quality-refactor/scripts/lib/exclusion-config.mjs";
+} from "#quality-guard-exclusion-config";
 
 // One temp directory per case; `text` is written as the config file when given.
 function rootWith(t, text) {

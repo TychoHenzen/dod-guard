@@ -1,8 +1,8 @@
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
-import { scan } from "../../../../../skills/quality-refactor/scripts/quality-scan-run.mjs";
+import { buildConfig } from "#quality-guard-config";
+import { scan } from "#quality-scan-run";
 
 export function run(source, files = {}, extension = ".ts") {
   const root = mkdtempSync(join(tmpdir(), "quality-comments-"));

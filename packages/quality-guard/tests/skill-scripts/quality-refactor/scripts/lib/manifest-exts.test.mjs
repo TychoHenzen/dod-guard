@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { collectManifests } from "../../../../../skills/quality-refactor/scripts/lib/manifests.mjs";
+import { collectManifests } from "#quality-guard-manifests";
 
 // Which extensions count as usage evidence, and which must never count.
 

@@ -4,10 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import {
-  CONFIG_FILE,
-  loadRepoConfig,
-} from "../../../../../skills/quality-refactor/scripts/lib/exclusion-config.mjs";
+import { CONFIG_FILE, loadRepoConfig } from "#quality-guard-exclusion-config";
 
 const { parseQualityConfig } = await import(
   new URL("../../../../../dist-test/src/commit-gate/config.js", import.meta.url)

@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { listIncludes } from "../../../../../skills/quality-refactor/scripts/lib/formatter-width-glob.mjs";
+import { listIncludes } from "#quality-guard-formatter-width-glob";
 
 test("a backslash in a literal segment matches only itself", () => {
   assert.equal(listIncludes(["a\\d.ts"], "a\\d.ts"), true);

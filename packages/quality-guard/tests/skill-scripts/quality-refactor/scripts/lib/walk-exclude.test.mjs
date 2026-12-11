@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { collectFiles } from "../../../../../skills/quality-refactor/scripts/lib/walk.mjs";
+import { collectFiles } from "#quality-guard-walk";
 import { writeTree } from "./formatter-width-test-support.mjs";
 
 function kept(t, excludes, extra = {}) {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { strip } from "../../../../../skills/quality-refactor/scripts/lib/strip.mjs";
+import { strip } from "#quality-guard-strip";
 
 test("the length invariant holds across language fixtures", () => {
   const tick = String.fromCharCode(96);

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
+import { buildConfig } from "#quality-guard-config";
 import {
   checkEnvironment,
   resolveEntrypoints,
 } from "../../../../../skills/quality-refactor/scripts/lib/rules-project.mjs";
-import { scan } from "../../../../../skills/quality-refactor/scripts/quality-scan-run.mjs";
+import { scan } from "#quality-scan-run";
 import { withProject } from "./rules-environment-test-support.mjs";
 
 test("reports every candidate in an ambiguous solution layout", () => {
