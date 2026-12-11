@@ -1,7 +1,9 @@
-import { encloses, isStatic } from "./state-support.mjs";
+import { encloses, interpolationsInFn, isStatic } from "./state-support.mjs";
+import { undeclaredFieldUses } from "./underscore-fields.mjs";
 
 // ASSUMPTION: members are PascalCase and locals camelCase, as the .NET naming
-// guidelines ask, so a bare PascalCase write is a member, not a local.
+// guidelines ask, so a bare PascalCase write is a member, not a local. A
+// `_camelCase` field is found separately, by its underscore.
 const BARE_CALL = /(?<![.:\w$])(?<!\bnew\s*)([A-Z]\w*)\s*(?:<[^<>()]*>)?\s*\(/g;
 const BARE_WRITE =
   /(?<![.:\w$])([A-Z]\w*)\s*(?:(?:[-+*/%&|^]|\?\?|<<|>>)?=(?![=>])|\+\+|--)/g;
@@ -55,12 +57,14 @@ function resolvedNames(fn, functions) {
  * Whether a C# member reaches its base class's members through the implicit
  * this. The base class is usually in another file or a library such as
  * Godot, so a bare call or write of a name this file does not declare as
- * static or local is taken as inherited state.
+ * static or local is taken as inherited state, and so is any read, call or
+ * write of an undeclared `_camelCase` name.
  */
 export function reachesInherited(fn, owner, context) {
   if (context.file.lang !== "cs") return false;
   if (BASE_ACCESS.test(fn.body)) return true;
   if (!owner.derives) return false;
   const known = resolvedNames(fn, context.functions);
-  return bareMembers(fn.body).some((name) => !known.has(name));
+  const fields = undeclaredFieldUses(fn, interpolationsInFn(fn, context));
+  return [...bareMembers(fn.body), ...fields].some((name) => !known.has(name));
 }
