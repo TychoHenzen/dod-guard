@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseQualityConfig } from "../../../src/commit-gate/config.js";
 import { analyzeEncapsulation } from "#commit-gate/encapsulation";
+import { parseQualityConfig } from "../../../src/commit-gate/config.js";
 
 test("reports a newly public symbol with its observed callers", () => {
   const result = analyzeEncapsulation({
