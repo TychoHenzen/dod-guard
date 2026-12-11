@@ -5,12 +5,13 @@ import {
   policy,
 } from "../testing/backend/backend-launch-policy-test-support.js";
 
-it("ignores project backend commands and keeps the allowlisted command", async () => {
+it("ignores project backend commands and keeps the allowlisted \
+command", async () => {
   const preparation = await policy().prepare("rust", {
     command: "project-owned-server",
     arguments: ["--unsafe"],
   });
-  assertRustPreparation(await 
+  assertRustPreparation(
     preparation,
     "/host/bin/rust-analyzer",
     "project_backend_config_ignored",
@@ -27,11 +28,15 @@ it("rejects protocol write requests without retaining their payload", () => {
   });
 });
 
-it("does not install or substitute a missing allowlisted executable", async () => {
-  assert.deepEqual(await policy({ canonical_path: undefined }).prepare("rust"), {
-    status: "unavailable",
-    code: "backend_unavailable",
-  });
+it("does not install or substitute a missing allowlisted \
+executable", async () => {
+  assert.deepEqual(
+    await policy({ canonical_path: undefined }).prepare("rust"),
+    {
+      status: "unavailable",
+      code: "backend_unavailable",
+    },
+  );
 });
 
 it("rejects non-loopback backend endpoints", () => {

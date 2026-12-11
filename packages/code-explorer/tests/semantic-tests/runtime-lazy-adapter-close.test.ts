@@ -74,7 +74,8 @@ it("shutdown during the presence check prevents build", async () => {
   assert.equal(builds, 0);
 });
 
-it("shutdown during an async build stops the adapter the build returns", async () => {
+it("shutdown during an async build stops the adapter the build \
+returns", async () => {
   const building = deferred<void>();
   const release = deferred<void>();
   let stops = 0;

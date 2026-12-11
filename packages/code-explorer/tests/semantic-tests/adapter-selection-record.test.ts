@@ -79,7 +79,8 @@ it("rejects incomplete, duplicate, and unknown selection record fields", () => {
   );
 });
 
-it("never lets Win32 sentinel evidence authorize a POSIX allowlist", async () => {
+it("never lets Win32 sentinel evidence authorize a POSIX \
+allowlist", async () => {
   const record = loadAdapterSelectionRecord();
   assert.equal(
     record.runtime_backends.every(

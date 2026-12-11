@@ -47,7 +47,8 @@ or file identity cannot be proven", async () => {
   });
 });
 
-it("reports an unaccepted incompatible version without relabeling it", async () => {
+it("reports an unaccepted incompatible version without relabeling \
+it", async () => {
   assert.deepEqual(await policy({ version: "2.0.0" }).prepare("rust"), {
     status: "unavailable",
     code: "unsupported_backend_version",

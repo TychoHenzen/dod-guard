@@ -29460,20 +29460,24 @@ function createNativeBackendInspector(commandRoots, projectRoot) {
   const roots = commandRoots.filter(
     (root) => isAbsolute2(root) && !(projectRoot && isWithin2(projectRoot, root))
   );
-  return async (language, executableBasename, entrypointBasenames = []) => {
-    for (const root of roots) {
-      const candidate = await inspectBackendCandidate({
-        language,
-        root,
-        projectRoot,
-        executableBasename,
-        entrypointBasenames,
-        roots
-      });
-      if (candidate) return candidate;
-    }
-    return void 0;
-  };
+  return (language, executableBasename, entrypointBasenames = []) => firstCandidate(
+    roots,
+    (root) => inspectBackendCandidate({
+      language,
+      root,
+      projectRoot,
+      executableBasename,
+      entrypointBasenames,
+      roots
+    })
+  );
+}
+async function firstCandidate(roots, inspectRoot) {
+  for (const root of roots) {
+    const candidate = await inspectRoot(root);
+    if (candidate) return candidate;
+  }
+  return void 0;
 }
 
 // src/semantic/runtime/language-presence.ts
@@ -31689,9 +31693,7 @@ function createDirectLspClient(options) {
 // src/semantic/runtime/runtime-lsp-start-process.ts
 async function startRuntimeProcess(lifecycle) {
   const preparation = await requirePreparation(lifecycle);
-  if (lifecycle.disposed) {
-    throw new Error("backend_unavailable");
-  }
+  if (lifecycle.disposed) throw new Error("backend_unavailable");
   lifecycle.client = createClient(lifecycle, preparation);
   await lifecycle.client.start(spawnProcess(lifecycle, preparation));
   if (lifecycle.disposed) throw new Error("backend_unavailable");
@@ -31723,13 +31725,12 @@ function createClient(lifecycle, preparation) {
     restart: () => replacementProcess(lifecycle)
   });
 }
+var canRestart = (lifecycle) => !(lifecycle.disposed || ownedResources.sealed);
 async function replacementProcess(lifecycle) {
-  if (lifecycle.disposed || ownedResources.sealed) return void 0;
+  if (!canRestart(lifecycle)) return void 0;
   const preparation = await lifecycle.options.prepare();
-  if (lifecycle.disposed || ownedResources.sealed) {
-    return;
-  }
-  if (preparation.status !== "ready") return void 0;
+  if (!canRestart(lifecycle) || preparation.status !== "ready")
+    return void 0;
   try {
     return spawnProcess(lifecycle, preparation);
   } catch {

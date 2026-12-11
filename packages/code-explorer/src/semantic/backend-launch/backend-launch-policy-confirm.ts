@@ -1,11 +1,11 @@
 import type { Language } from "../contracts/contract.js";
 import type { BackendAllowlistEntry } from "./backend-allowlist-entry.js";
 import type { BackendIdentity } from "./backend-identity.js";
-import type { BackendLaunchConfirmation } from "./backend-launch-confirmation.js";
 import { sameIdentity } from "./backend-launch-identity.js";
 import { inspect } from "./backend-launch-inspection.js";
 import { isPermittedEndpoint } from "./backend-launch-paths.js";
 import type * as launchOptions from "./backend-launch-policy-options.js";
+import type { BackendLaunchConfirmation } from "./types.js";
 
 export async function confirmBackend(input: {
   language: Language;

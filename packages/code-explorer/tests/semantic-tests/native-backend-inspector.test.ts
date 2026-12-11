@@ -16,7 +16,8 @@ project or ambient-PATH-like executable", async () => {
   );
 });
 
-it("resolves Roslyn from the pinned dotnet tool-store payload only", async () => {
+it("resolves Roslyn from the pinned dotnet tool-store payload \
+only", async () => {
   if (process.platform !== "win32") return;
   const root = `${process.env.USERPROFILE}\\.dotnet\\tools`;
   const identity = await createNativeBackendInspector([root])(

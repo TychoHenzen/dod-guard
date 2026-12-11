@@ -45,7 +45,8 @@ arguments and rejects an identity change", async () => {
   });
 });
 
-it("rejects a same-version C# executable byte replacement before spawn", async () => {
+it("rejects a same-version C# executable byte replacement before \
+spawn", async () => {
   const launch = createBackendLaunchPolicy({
     project_root: "/project",
     allowlist: [

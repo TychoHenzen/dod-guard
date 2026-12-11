@@ -6,7 +6,8 @@ import {
   pythonIdentity,
 } from "../testing/backend/backend-launch-policy-test-support.js";
 
-it("rejects a Python package metadata byte replacement before spawn", async () => {
+it("rejects a Python package metadata byte replacement before \
+spawn", async () => {
   const current = pythonIdentity({
     package_metadata: {
       canonical_path: "/host/npm/node_modules/pyright/package.json",

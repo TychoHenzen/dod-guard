@@ -10,9 +10,7 @@ export async function startRuntimeProcess(
   lifecycle: RuntimeLspState,
 ): Promise<void> {
   const preparation = await requirePreparation(lifecycle);
-  if (lifecycle.disposed) {
-    throw new Error("backend_unavailable");
-  }
+  if (lifecycle.disposed) throw new Error("backend_unavailable");
   lifecycle.client = createClient(lifecycle, preparation);
   await lifecycle.client.start(spawnProcess(lifecycle, preparation));
   if (lifecycle.disposed) throw new Error("backend_unavailable");
@@ -50,14 +48,15 @@ function createClient(
   });
 }
 
+const canRestart = (lifecycle: RuntimeLspState) =>
+  !(lifecycle.disposed || ownedResources.sealed);
+
 async function replacementProcess(lifecycle: RuntimeLspState) {
-  if (lifecycle.disposed || ownedResources.sealed) return undefined;
+  if (!canRestart(lifecycle)) return undefined;
   const preparation = await lifecycle.options.prepare();
   // The backend may have been stopped while the preparation was read.
-  if (lifecycle.disposed || ownedResources.sealed) {
-    return;
-  }
-  if (preparation.status !== "ready") return undefined;
+  if (!canRestart(lifecycle) || preparation.status !== "ready")
+    return undefined;
   // The restart runs from a timer, where a throw would be uncaught.
   try {
     return spawnProcess(lifecycle, preparation);

@@ -1,11 +1,7 @@
 import type { LanguageAdapter } from "../adapters/language-adapter.js";
 import { createLanguageAdapter } from "../adapters/language-adapter-factory.js";
-import type {
-  Language,
-  RelationCapabilities,
-  SemanticRequest,
-  SemanticResult,
-} from "../contracts/contract.js";
+import type { SemanticRequest, SemanticResult } from "../contracts/contract.js";
+import type { LazyAdapterInput } from "./runtime-lazy-adapter-input.js";
 
 export const LANGUAGE_NOT_PRESENT = "language_not_present";
 
@@ -15,15 +11,6 @@ type LazyState = {
   starting?: Promise<void>;
   failure?: string;
   closed: boolean;
-};
-
-export type LazyAdapterInput = {
-  language: Language;
-  backendName: string;
-  capabilities: RelationCapabilities;
-  isPresent: () => Promise<boolean>;
-  build: () => Promise<LanguageAdapter>;
-  now?: () => number;
 };
 
 /**
