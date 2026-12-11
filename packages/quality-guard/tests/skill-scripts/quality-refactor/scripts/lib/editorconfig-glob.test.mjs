@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { matchesSection } from "../../../../../skills/quality-refactor/scripts/lib/editorconfig-glob.mjs";
+import { matchesSection } from "#quality-guard-editorconfig-glob";
 
 const GLOB_MODULE = new URL(
   "../../../../../skills/quality-refactor/scripts/lib/editorconfig-glob.mjs",

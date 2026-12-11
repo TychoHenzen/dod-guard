@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { upsertComment } from "../../../../../skills/quality-refactor/scripts/lib/pr-gate-comment.mjs";
+import { upsertComment } from "#quality-guard-pr-gate-comment";
 
 const request = { repo: "owner/name", pr: "7", bodyFile: "comment.md" };
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { analyzeEncapsulation } from "#commit-gate/encapsulation";
 import { parseQualityConfig } from "../../../src/commit-gate/config.js";
-import { analyzeEncapsulation } from "../../../src/commit-gate/encapsulation.js";
 
 test("reports forwarding compatibility paths as review evidence", () => {
   const result = analyzeEncapsulation({

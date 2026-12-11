@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
-import { scanFile } from "../../../../../skills/quality-refactor/scripts/lib/rules-file.mjs";
+import { buildConfig } from "#quality-guard-config";
+import { scanFile } from "#quality-guard-rules-file";
 import { scanViolations, tsFile } from "./rules-file-fixtures.test.mjs";
 
 // Same shape as rustFile and tsFile, with lang "py" (no Python builder exists).

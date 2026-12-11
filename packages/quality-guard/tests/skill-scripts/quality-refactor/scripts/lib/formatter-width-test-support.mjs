@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { buildConfig } from "#quality-guard-config";
 import { createWidthResolver } from "#quality-guard-formatter-width";
-import { scan } from "#quality-guard-scan-run";
+import { scan } from "#quality-scan-run";
 
 export const FALLBACK = { width: null, source: "default" };
 export const at = (width, source = "biome.json") => ({ width, source });

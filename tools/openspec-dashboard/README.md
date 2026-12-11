@@ -45,3 +45,6 @@ button scans configured roots for more projects. Registry state remains in
 ```text
 npm run test:quality-dashboard
 ```
+
+`npm test` runs these tests too, so a failing dashboard test fails `npm test`
+and the build-test CI job.

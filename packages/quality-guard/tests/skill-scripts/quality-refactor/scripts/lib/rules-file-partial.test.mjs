@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
-import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
-import { scanFile } from "../../../../../skills/quality-refactor/scripts/lib/rules-file.mjs";
+import { buildConfig } from "#quality-guard-config";
+import { scanFile } from "#quality-guard-rules-file";
 import { withProject } from "./rules-environment-test-support.mjs";
 
 function partialSource(name, methods) {

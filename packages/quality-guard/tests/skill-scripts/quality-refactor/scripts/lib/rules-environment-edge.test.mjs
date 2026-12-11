@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
-import { checkEnvironment } from "../../../../../skills/quality-refactor/scripts/lib/rules-project.mjs";
-import { scan } from "../../../../../skills/quality-refactor/scripts/quality-scan-run.mjs";
+import { buildConfig } from "#quality-guard-config";
+import { checkEnvironment } from "#quality-guard-rules-project";
+import { scan } from "#quality-scan-run";
 import { withProject } from "./rules-environment-test-support.mjs";
 
 test("reports blank, unconfigured, and ambiguous supported root manifests", () => {

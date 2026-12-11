@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALL_RULES } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
-import { suggestionFor } from "../../../../../skills/quality-refactor/scripts/lib/rule-suggestions.mjs";
+import { ALL_RULES } from "#quality-guard-config";
+import { suggestionFor } from "#quality-guard-rule-suggestions";
 import { scanViolations, tsFile } from "./rules-file-fixtures.test.mjs";
 
 test("every design-level rule has a suggestion", () => {

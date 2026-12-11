@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { evaluateGate } from "../../../../../skills/quality-refactor/scripts/lib/pr-gate-evaluate.mjs";
+import { evaluateGate } from "#quality-guard-pr-gate-evaluate";
 import { classify, finding } from "./pr-gate-test-support.mjs";
 
 const options = { blockOn: "medium", fixMediumHigh: 1, fixLow: 3 };

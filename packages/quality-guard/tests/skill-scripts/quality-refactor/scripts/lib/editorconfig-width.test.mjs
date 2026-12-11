@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createEditorconfigResolver } from "../../../../../skills/quality-refactor/scripts/lib/editorconfig-width.mjs";
+import { createEditorconfigResolver } from "#quality-guard-editorconfig-width";
 import { at, resolveIn, tempTree } from "./formatter-width-test-support.mjs";
 
 const found = (width, source = ".editorconfig") => ({ width, source });

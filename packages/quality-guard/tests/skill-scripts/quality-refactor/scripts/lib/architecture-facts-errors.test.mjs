@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { extractArchitectureFacts } from "../../../../../skills/quality-refactor/scripts/lib/architecture-facts.mjs";
+import { extractArchitectureFacts } from "#quality-guard-architecture-facts";
 
 test(
   "a changed supported file that cannot yield required facts reports an " +

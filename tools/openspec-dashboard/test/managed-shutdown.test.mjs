@@ -140,13 +140,23 @@ test("rejects unsafe control targets without attempting a request", async () => 
     await assert.rejects(requestAuthenticatedShutdown({ control_url: target, replacement_capability: "a".repeat(64) }), /dashboard_replacement_failed/);
   }
 });
+// A test that fakes a Windows host must fake both ACL adapters. The real ones
+// start Windows PowerShell, which a Linux CI runner does not have.
+const fakeWindowsHost = {
+  platform: "win32",
+  protectWindowsAcl: () => {},
+  verifyWindowsAcl: () => true,
+};
+
 test("fails closed when a prior owner cannot authenticate shutdown", async () => {
   const home = mkdtempSync(join(tmpdir(), "dashboard-owner-"));
   try {
-    const platform = "win32";
-    const verifyWindowsAcl = () => true;
-    const owner = createDashboardOwnership({ home, platform, verifyWindowsAcl, requestShutdown: async () => { throw new Error("offline"); } });
-    const first = createDashboardOwnership({ home, platform, verifyWindowsAcl });
+    const owner = createDashboardOwnership({
+      home,
+      ...fakeWindowsHost,
+      requestShutdown: async () => { throw new Error("offline"); },
+    });
+    const first = createDashboardOwnership({ home, ...fakeWindowsHost });
     await first.claim({ control_url: "http://127.0.0.1:4400/api/admin/shutdown", replacement_capability: "a".repeat(64) });
     await assert.rejects(owner.claim({ control_url: "http://127.0.0.1:4401/api/admin/shutdown", replacement_capability: "b".repeat(64) }), /dashboard_replacement_failed/);
   } finally {
@@ -157,12 +167,7 @@ test("fails closed when a prior owner cannot authenticate shutdown", async () =>
 test("reclaims a private ownership record after its recorded process exited", async () => {
   const home = mkdtempSync(join(tmpdir(), "dashboard-owner-"));
   try {
-    const options = {
-      home,
-      platform: "win32",
-      protectWindowsAcl: () => {},
-      verifyWindowsAcl: () => true,
-    };
+    const options = { home, ...fakeWindowsHost };
     const first = createDashboardOwnership(options);
     await first.claim({ pid: 123, control_url: "http://127.0.0.1:4400/api/admin/shutdown", replacement_capability: "a".repeat(64) });
     const replacement = createDashboardOwnership({
@@ -198,7 +203,7 @@ test("writes ownership JSON through its exclusive descriptor and closes it once 
       unlink: () => { throw new Error("must not remove a path after a failed proof"); },
       writeFile: () => { throw new Error("path write must not occur"); },
     };
-    const owner = createDashboardOwnership({ home: "C:\\home", fs, platform: "win32", protectWindowsAcl: () => {}, verifyWindowsAcl: () => true });
+    const owner = createDashboardOwnership({ home: "C:\\home", fs, ...fakeWindowsHost });
     const claim = owner.claim({ control_url: "http://127.0.0.1:4400/api/admin/shutdown", replacement_capability: "a".repeat(64) });
     if (writeFails) await assert.rejects(claim, /dashboard_replacement_failed/);
     else await claim;
