@@ -7,11 +7,11 @@ import { validateEntrypoints } from "./backend-launch-inspection-files.js";
 import * as inspectionMetadata from "./backend-launch-inspection-metadata.js";
 import type * as launchOptions from "./backend-launch-policy-options.js";
 
-export function inspect(
+export async function inspect(
   entry: BackendAllowlistEntry,
   options: launchOptions.BackendLaunchPolicyOptions,
-): BackendInspection {
-  const identity = options.inspect(
+): Promise<BackendInspection> {
+  const identity = await options.inspect(
     entry.language,
     entry.executable_basename,
     entry.entrypoint_basenames ?? [],

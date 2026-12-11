@@ -11,6 +11,6 @@ export function presentRustAdapter(
     backendName: "rust-analyzer",
     capabilities: configuredCapabilities(undefined),
     isPresent: async () => true,
-    build,
+    build: async () => build(),
   });
 }

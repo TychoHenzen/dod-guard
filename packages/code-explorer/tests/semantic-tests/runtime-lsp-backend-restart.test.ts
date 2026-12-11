@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { createRuntimeLspBackend } from "../../src/semantic/runtime/runtime-lsp-backend.js";
+import { settle } from "../testing/direct-lsp/direct-lsp-test-lifecycle.js";
 import {
   assertReplacementDocuments,
   Process,
@@ -17,7 +18,7 @@ document for a replacement process", async () => {
   });
   first.kill();
   scheduler.run();
-  await Promise.resolve();
+  await settle();
   await backend.query({
     operation: "definition",
     symbol_id: "entry",

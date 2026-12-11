@@ -14,7 +14,7 @@ import {
 import { readyPreparation } from "./backend-launch-ready-preparation.js";
 import { safeModeIsProven } from "./backend-launch-safety.js";
 
-export function prepareBackend(input: {
+export async function prepareBackend(input: {
   language: Language;
   projectConfiguration: unknown;
   allowlist: readonly BackendAllowlistEntry[];
@@ -27,12 +27,12 @@ export function prepareBackend(input: {
     }
   >;
   platform: "posix" | "win32";
-}): BackendLaunchPreparation {
+}): Promise<BackendLaunchPreparation> {
   const entry = input.allowlist.find(
     (candidate) => candidate.language === input.language,
   );
   if (!entry) return unavailable("backend_unavailable");
-  const inspected = inspect(entry, input.options);
+  const inspected = await inspect(entry, input.options);
   if (inspected.status !== "accepted")
     return unavailable(preparationFailure(inspected.code));
   return prepareAccepted(input, entry, inspected.identity);

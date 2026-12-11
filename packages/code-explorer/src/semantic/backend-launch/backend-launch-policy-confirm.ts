@@ -1,13 +1,13 @@
 import type { Language } from "../contracts/contract.js";
 import type { BackendAllowlistEntry } from "./backend-allowlist-entry.js";
 import type { BackendIdentity } from "./backend-identity.js";
-import type { BackendLaunchFailure } from "./backend-launch-failure.js";
 import { sameIdentity } from "./backend-launch-identity.js";
 import { inspect } from "./backend-launch-inspection.js";
 import { isPermittedEndpoint } from "./backend-launch-paths.js";
 import type * as launchOptions from "./backend-launch-policy-options.js";
+import type { BackendLaunchConfirmation } from "./types.js";
 
-export function confirmBackend(input: {
+export async function confirmBackend(input: {
   language: Language;
   accepted: Map<
     Language,
@@ -18,13 +18,7 @@ export function confirmBackend(input: {
   >;
   options: launchOptions.BackendLaunchPolicyOptions;
   platform: "posix" | "win32";
-}):
-  | { status: "ready" }
-  | {
-      status: "unavailable";
-      code: BackendLaunchFailure;
-      terminate: true;
-    } {
+}): Promise<BackendLaunchConfirmation> {
   const prior = input.accepted.get(input.language);
   if (!prior)
     return {
@@ -32,7 +26,7 @@ export function confirmBackend(input: {
       code: "backend_unavailable",
       terminate: true,
     };
-  const inspected = inspect(prior.entry, input.options);
+  const inspected = await inspect(prior.entry, input.options);
   if (
     inspected.status === "accepted" &&
     sameIdentity(prior.identity, inspected.identity, input.platform)

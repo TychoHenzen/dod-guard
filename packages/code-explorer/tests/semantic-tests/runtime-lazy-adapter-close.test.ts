@@ -54,14 +54,16 @@ it("shutdown during the presence check prevents build", async () => {
     isPresent: () => presence.promise,
     build: () => {
       builds += 1;
-      return createLanguageAdapter("rust", {
-        backend: {
-          readiness: () => ({ state: "ready" }),
-          query: async () => searchResult,
-        },
-        compatible: true,
-        backend_version: "fake",
-      });
+      return Promise.resolve(
+        createLanguageAdapter("rust", {
+          backend: {
+            readiness: () => ({ state: "ready" }),
+            query: async () => searchResult,
+          },
+          compatible: true,
+          backend_version: "fake",
+        }),
+      );
     },
   });
   const starting = adapter.start?.() ?? Promise.resolve();
@@ -70,6 +72,44 @@ it("shutdown during the presence check prevents build", async () => {
   await assert.rejects(starting, /backend_unavailable/);
   await stopping;
   assert.equal(builds, 0);
+});
+
+it("shutdown during an async build stops the adapter the build \
+returns", async () => {
+  const building = deferred<void>();
+  const release = deferred<void>();
+  let stops = 0;
+  const adapter = createLazyRuntimeAdapter({
+    language: "rust",
+    backendName: "rust-analyzer",
+    capabilities,
+    isPresent: async () => true,
+    build: async () => {
+      building.resolve(undefined);
+      await release.promise;
+      const built = createLanguageAdapter("rust", {
+        backend: {
+          readiness: () => ({ state: "ready" }),
+          query: async () => searchResult,
+        },
+        compatible: true,
+        backend_version: "fake",
+      });
+      return {
+        ...built,
+        shutdown: () => {
+          stops += 1;
+          return Promise.resolve();
+        },
+      };
+    },
+  });
+  const starting = adapter.start?.() ?? Promise.resolve();
+  await building.promise;
+  await adapter.shutdown?.();
+  release.resolve(undefined);
+  await assert.rejects(starting, /backend_unavailable/);
+  assert.equal(stops, 1);
 });
 
 it("stdio close during an in-flight start leaves no process and no root", async () => {

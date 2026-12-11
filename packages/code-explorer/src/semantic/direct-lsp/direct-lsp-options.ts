@@ -8,8 +8,8 @@ export type DirectLspOptions = {
   safe_initialization_options: Readonly<Record<string, unknown>>;
   request_timeout_ms?: number;
   scheduler?: DirectLspScheduler;
-  restart?: () => LspProcess | undefined;
-  afterInitialize?: () =>
-    | { status: "ready" }
-    | { status: "unavailable"; code: string };
+  restart?: () => Promise<LspProcess | undefined>;
+  afterInitialize?: () => Promise<
+    { status: "ready" } | { status: "unavailable"; code: string }
+  >;
 };

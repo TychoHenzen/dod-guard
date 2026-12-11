@@ -10,18 +10,18 @@ import {
 import { inspectNativeFile } from "./native-backend-file.js";
 import { probeVersion } from "./native-backend-version.js";
 
-export function inspectBackendCandidate(input: {
+export async function inspectBackendCandidate(input: {
   language: Language;
   root: string;
   projectRoot?: string;
   executableBasename: string;
   entrypointBasenames: readonly string[];
   roots: readonly string[];
-}): BackendIdentity | undefined {
+}): Promise<BackendIdentity | undefined> {
   const executable = inspectExecutable(input);
   if (!hasCanonicalPath(executable)) return undefined;
   const entrypoints = findEntrypoints(input);
-  return completeCandidate(input, executable, entrypoints);
+  return await completeCandidate(input, executable, entrypoints);
 }
 
 function hasCanonicalPath(
@@ -32,16 +32,16 @@ function hasCanonicalPath(
   return Boolean(identity?.canonical_path);
 }
 
-function completeCandidate(
+async function completeCandidate(
   input: Parameters<typeof inspectBackendCandidate>[0],
   executable: BackendFileIdentity & {
     canonical_path: string;
   },
   entrypoints: (BackendFileIdentity | undefined)[],
-): BackendIdentity | undefined {
+): Promise<BackendIdentity | undefined> {
   if (entrypoints.some((entrypoint) => !entrypoint)) return undefined;
   const files = entrypoints as BackendFileIdentity[];
-  const version = probeVersion(
+  const version = await probeVersion(
     input.language,
     executable.canonical_path,
     files,

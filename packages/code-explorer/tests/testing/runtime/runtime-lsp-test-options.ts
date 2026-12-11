@@ -19,8 +19,8 @@ export function runtimeOptions(
     capabilities: unavailableCapabilities,
     toBackendUri: () => "file:///project/a.rs",
     fromBackendUri: () => "a.rs",
-    prepare: readyPreparation,
-    confirmInitialized: () => ({ status: "ready" }),
+    prepare: async () => readyPreparation(),
+    confirmInitialized: async () => ({ status: "ready" }),
     spawn: () => process,
     ...overrides,
   };
@@ -30,9 +30,9 @@ export function policyFailureOptions(onPrepare: () => void) {
   return {
     prepare: () => {
       onPrepare();
-      return readyPreparation();
+      return Promise.resolve(readyPreparation());
     },
-    confirmInitialized: () => ({
+    confirmInitialized: async () => ({
       status: "unavailable" as const,
       code: "backend_identity_changed" as const,
       terminate: true as const,

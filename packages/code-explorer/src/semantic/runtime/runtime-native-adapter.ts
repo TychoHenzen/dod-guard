@@ -3,6 +3,7 @@ import {
   loadAdapterSelectionRecord,
 } from "../adapter-selection/adapter-selection.js";
 import type { LanguageAdapter } from "../adapters/language-adapter.js";
+import type { BackendLaunchPreparation } from "../backend-launch/types.js";
 import type { RelationCapabilities } from "../contracts/contract.js";
 import type { ProjectRoot } from "../project-root/project-root.js";
 import { createFilteredWorkspace } from "../workspace/filtered-workspace.js";
@@ -15,10 +16,10 @@ import {
 import { unavailableBackend } from "./runtime-backend-unavailable.js";
 import { createNativeRuntimeBackend } from "./runtime-native-backend.js";
 
-export function createNativeRuntimeAdapter(
+export async function createNativeRuntimeAdapter(
   input: RuntimeAdapterInput,
-): LanguageAdapter {
-  const prepared = input.policy.prepare(input.backend.language);
+): Promise<LanguageAdapter> {
+  const prepared = await input.policy.prepare(input.backend.language);
   const filtered = createFilteredBackend(input, prepared);
   const backend = createNativeBackend(input, prepared, filtered);
   return wrapNativeAdapter({
@@ -31,7 +32,7 @@ export function createNativeRuntimeAdapter(
 
 function createFilteredBackend(
   input: Parameters<typeof createNativeRuntimeAdapter>[0],
-  prepared: ReturnType<typeof input.policy.prepare>,
+  prepared: BackendLaunchPreparation,
 ) {
   return prepared.status === "ready"
     ? createFilteredWorkspace(input.projectRoot)
@@ -40,7 +41,7 @@ function createFilteredBackend(
 
 function createNativeBackend(
   input: Parameters<typeof createNativeRuntimeAdapter>[0],
-  prepared: ReturnType<typeof input.policy.prepare>,
+  prepared: BackendLaunchPreparation,
   filtered: ReturnType<typeof createFilteredBackend>,
 ) {
   if (prepared.status !== "ready") return unavailableBackend;
@@ -55,9 +56,7 @@ function createNativeBackend(
 
 function wrapNativeAdapter(context: {
   input: Parameters<typeof createNativeRuntimeAdapter>[0];
-  prepared: ReturnType<
-    Parameters<typeof createNativeRuntimeAdapter>[0]["policy"]["prepare"]
-  >;
+  prepared: BackendLaunchPreparation;
   filtered: ReturnType<typeof createFilteredBackend>;
   backend: typeof unavailableBackend;
 }): LanguageAdapter {

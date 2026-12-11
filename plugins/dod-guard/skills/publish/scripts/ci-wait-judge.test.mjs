@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { judge, newestPerName } from "./ci-wait.mjs";
+import { judge, newestPerName } from "./ci-wait-judge.mjs";
 
 test("judge reports passed when every check completed with success, skipped, or neutral", () => {
   const verdict = judge([
