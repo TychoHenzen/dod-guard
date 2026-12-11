@@ -135,7 +135,9 @@ as a production reference, never a test reference, because scene and config
 wiring is real usage. `MANIFEST_EXTS` in `scripts/lib/config.mjs` lists the
 extensions. Manifests are collected from `--root`, not from the scanned target
 paths, because the scene file that wires a script routinely sits above the
-directory being scanned.
+directory being scanned. Inside a git repository a manifest git ignores is
+skipped, like any other ignored file, because CI's fresh checkout never holds
+it.
 
 Generic data formats are deliberately not manifest extensions. That covers
 `.md`, `.json`, `.yaml`, `.xml` and `.toml`. A file that mentions a class name

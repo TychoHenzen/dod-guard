@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildConfig } from "#quality-guard-config";
+import { createCheckoutView } from "#quality-guard-checkout-view";
 import {
   checkEnvironment,
   resolveEntrypoints,
@@ -17,7 +18,7 @@ test("reports every candidate in an ambiguous solution layout", () => {
     },
     (root) => {
       const config = buildConfig();
-      assert.deepEqual(checkEnvironment(root, config), [
+      assert.deepEqual(checkEnvironment(createCheckoutView(root), config), [
         {
           file: "first.sln",
           line: 1,
@@ -52,7 +53,7 @@ test("reports unsupported and directory-shaped roots through the scan", () => {
       "nested.sln": null,
     },
     (root) => {
-      assert.equal(resolveEntrypoints(root), null);
+      assert.equal(resolveEntrypoints(createCheckoutView(root)), null);
       const result = scan(
         { paths: ["."], root, excludes: [], testPaths: [], rules: null },
         buildConfig(),

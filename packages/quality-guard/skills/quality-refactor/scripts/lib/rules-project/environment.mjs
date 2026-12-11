@@ -8,12 +8,12 @@ function finding(input) {
   return { file, line: 1, rule, severity, message, metric: 1 };
 }
 
-export function resolveEntrypoints(root) {
-  return rootEntrypoints(root)[0] ?? null;
+export function resolveEntrypoints(view) {
+  return rootEntrypoints(view)[0] ?? null;
 }
 
-export function checkEnvironment(root, config) {
-  const manifests = rootEntrypoints(root);
+export function checkEnvironment(view, config) {
+  const manifests = rootEntrypoints(view);
   if (manifests.length === 0) {
     const reason =
       "no supported root entry point declaration found; inspected " +

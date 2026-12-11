@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { collectFiles } from "#quality-guard-walk";
+import { createCheckoutView } from "#quality-guard-checkout-view";
 import { writeTree } from "./formatter-width-test-support.mjs";
 
 function kept(t, excludes, extra = {}) {
@@ -15,7 +16,7 @@ function kept(t, excludes, extra = {}) {
     "pkg/samples/c.js": "x();\n",
     ...extra,
   });
-  return collectFiles([root], root, excludes)
+  return collectFiles([root], createCheckoutView(root), excludes)
     .map((file) => file.rel)
     .sort();
 }

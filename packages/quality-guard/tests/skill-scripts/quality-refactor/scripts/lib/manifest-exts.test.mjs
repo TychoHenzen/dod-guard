@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { collectManifests } from "#quality-guard-manifests";
+import { createCheckoutView } from "#quality-guard-checkout-view";
 
 // Which extensions count as usage evidence, and which must never count.
 
@@ -31,7 +32,7 @@ test("a generic data file is not usage evidence", () => {
     ]) {
       writeFileSync(join(dir, name), "PlayerController\n");
     }
-    assert.deepEqual(collectManifests(dir), []);
+    assert.deepEqual(collectManifests(createCheckoutView(dir)), []);
   });
 });
 
@@ -42,7 +43,7 @@ test("a scene file is still usage evidence", () => {
       '[ext_resource path=\"res://PlayerController.cs\"]\n',
     );
     assert.deepEqual(
-      collectManifests(dir).map((m) => m.rel),
+      collectManifests(createCheckoutView(dir)).map((m) => m.rel),
       ["Root.tscn"],
     );
   });

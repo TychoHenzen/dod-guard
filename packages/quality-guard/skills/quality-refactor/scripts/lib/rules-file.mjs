@@ -28,9 +28,10 @@ function typeLayout(code, file, starts) {
 
 /**
  * `widthFor` is optional: a caller without a scan root gets the fixed
- * line-length thresholds.
+ * line-length thresholds. `view` is optional too: a caller without a
+ * checkout has no partial siblings to read.
  */
-export function scanFile(file, config, widthFor) {
+export function scanFile(file, config, { widthFor, view } = {}) {
   const stripped = strip(file.source, file.lang);
   const { code, comments, interpolations } = stripped;
   const starts = lineIndex(code);
@@ -40,7 +41,7 @@ export function scanFile(file, config, widthFor) {
   const out = [];
   checkLines({ file, config, out, widthFor });
   checkTypes({ file, config, types, code, starts, spans, out });
-  checkPartialTypes({ file, config, code, types, out });
+  checkPartialTypes({ file, view, config, code, types, out });
   checkTuples({ file, config, code, starts, out });
   checkComments({ file, config, comments, codeLines: code.split("\n"), out });
   const context = { file, starts, owners, code, interpolations, functions };
