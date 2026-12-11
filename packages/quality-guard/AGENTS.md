@@ -157,6 +157,11 @@ already applies to rules the repository turned on as errors.
   zero files, and lists changed files it skipped. The commit gate's
   TypeScript reader must accept and reject the same file; the parity test
   holds them together.
+- Inside a git repository the scan's folder walk skips the untracked files git
+  ignores (`lib/git-ignored.mjs`), source and manifests alike, because CI scans
+  a fresh checkout that never holds them. An untracked file git does not ignore
+  is still scanned, and a path named on the command line is scanned even when
+  git ignores it. Outside a git work tree a `.gitignore` changes nothing.
 - Point `--root` at the repository, not at the target directory. Manifest
   files such as Godot scenes are collected from the root, and a scene that
   wires a class usually sits above the scanned subdirectory.
