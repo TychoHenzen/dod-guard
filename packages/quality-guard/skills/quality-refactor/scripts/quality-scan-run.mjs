@@ -10,7 +10,6 @@ import {
   checkReachability,
   checkWildcardImports,
 } from "./lib/rules-project.mjs";
-import { gitIgnoredPaths } from "./lib/git-ignored.mjs";
 import { collectManifests } from "./lib/manifests.mjs";
 import { collectFiles, loadFiles } from "./lib/walk.mjs";
 
@@ -31,15 +30,14 @@ function scanEachFile(files, config, root) {
 export function scan(options, config) {
   const { root } = options;
   const targets = options.paths.map((path) => resolve(root, path));
-  const ignored = gitIgnoredPaths(root);
   const files = loadFiles(
-    collectFiles(targets, root, options.excludes, ignored),
+    collectFiles(targets, root, options.excludes),
     options.testPaths,
   );
   // Collect manifests from the repository root because a narrowed source
   // target must still see scenes and project files that reference its
   // exported types.
-  const manifests = collectManifests(root, options.excludes, ignored);
+  const manifests = collectManifests(root, options.excludes);
   const perFile = scanEachFile(files, config, root);
   const scans = perFile.scans;
   let violations = perFile.violations.concat(

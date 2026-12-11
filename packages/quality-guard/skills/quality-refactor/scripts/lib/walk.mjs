@@ -8,6 +8,7 @@ import {
   LANG_BY_EXT,
   isTestPath,
 } from "./config.mjs";
+import { gitIgnoredPaths } from "./git-ignored.mjs";
 import { splitLines } from "./offsets.mjs";
 import { collectTarget } from "./walk-target.mjs";
 
@@ -30,6 +31,13 @@ export function readText(path) {
   }
 }
 
+/** A path an `--exclude` fragment names, or one git ignores. */
+function skipped(ctx, rel, isDirectory) {
+  const anchored = `/${rel}`;
+  if (ctx.excludes.some((frag) => anchored.includes(frag))) return true;
+  return ctx.ignored.has(isDirectory ? `${rel}/` : rel);
+}
+
 /**
  * Recursive descent honoring `IGNORED_DIRS`, `ctx.excludes` and the paths
  * git ignores. Calls `onFile(entry, full, rel)` for every plain file. `ctx`
@@ -39,9 +47,7 @@ export function readText(path) {
 function visitEntry({ dir, ctx, onFile, entry }) {
   const full = join(dir, entry.name);
   const rel = toPosix(relative(ctx.root, full));
-  const anchored = `/${rel}`;
-  if (ctx.excludes.some((frag) => anchored.includes(frag))) return;
-  if (ctx.ignored?.has(entry.isDirectory() ? `${rel}/` : rel)) return;
+  if (skipped(ctx, rel, entry.isDirectory())) return;
   if (entry.isDirectory()) {
     if (!IGNORED_DIRS.has(entry.name)) walkDir(full, ctx, onFile);
     return;
@@ -61,19 +67,20 @@ export function walkDir(dir, ctx, onFile) {
 
 /**
  * Collect scannable files under each target path. Targets may be files or
- * directories. `root` anchors the relative paths used in reports. `ignored`
- * is what `gitIgnoredPaths(root)` returned; a walked folder skips those
- * paths, and a target named directly is still read.
+ * directories. `root` anchors the relative paths used in reports. A walked
+ * folder skips what git ignores under `root`, and a target named directly is
+ * still read.
  */
-export function collectFiles(targets, root, excludes, ignored = new Set()) {
+export function collectFiles(targets, root, excludes) {
   const out = [];
   const take = (entry, full, rel) => {
     if (IGNORED_FILE_PATTERNS.some((re) => re.test(entry.name))) return;
     const lang = LANG_BY_EXT[extname(entry.name).toLowerCase()];
     if (lang) out.push({ path: full, rel, lang });
   };
+  const scope = { root, excludes, ignored: gitIgnoredPaths(root) };
   for (const target of targets)
-    collectTarget({ target, root, excludes, ignored, take, out, walk: walkDir });
+    collectTarget({ target, scope, take, out, walk: walkDir });
   const seen = new Set();
   return out.filter((file) => !seen.has(file.rel) && seen.add(file.rel));
 }

@@ -2,6 +2,7 @@
 
 import { extname } from "node:path";
 import { MANIFEST_EXTS } from "./config.mjs";
+import { gitIgnoredPaths } from "./git-ignored.mjs";
 import { readText, walkDir } from "./walk.mjs";
 
 /**
@@ -13,11 +14,12 @@ import { readText, walkDir } from "./walk.mjs";
  * Manifests are never parsed as source, never scanned for violations, and never
  * counted in the scanned file total. Only their text is searched for symbol
  * names. See `MANIFEST_EXTS` in config.mjs for the extensions. A manifest git
- * ignores (`ignored`, from `gitIgnoredPaths`) is skipped too, because CI never
- * sees it and it could keep an export alive only locally.
+ * ignores is skipped too, because CI never sees it and it could keep an
+ * export alive only locally.
  */
-export function collectManifests(root, excludes = [], ignored = new Set()) {
+export function collectManifests(root, excludes = []) {
   const out = [];
+  const ignored = gitIgnoredPaths(root);
   walkDir(root, { root, excludes, ignored }, (entry, full, rel) => {
     if (!MANIFEST_EXTS.has(extname(entry.name).toLowerCase())) return;
     const text = readText(full);

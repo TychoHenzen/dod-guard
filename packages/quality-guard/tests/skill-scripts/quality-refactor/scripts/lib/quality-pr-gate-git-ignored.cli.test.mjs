@@ -5,6 +5,7 @@ import test from "node:test";
 import { writeTree } from "./formatter-width-test-support.mjs";
 import {
   IGNORE_REPORTS,
+  IGNORED_COPY,
   TWELVE_LINE_FUNCTION,
 } from "./git-ignored-test-support.mjs";
 import { pullRequest, runGate } from "./quality-pr-gate-cli-test-support.mjs";
@@ -32,7 +33,7 @@ test("an ignored copy of a changed file's code leaves the gate as CI", (t) => {
     },
     head: { "src/a.mjs": TWELVE_LINE_FUNCTION },
   });
-  writeTree(repo, { "reports/copy.mjs": TWELVE_LINE_FUNCTION });
+  writeTree(repo, IGNORED_COPY);
   const withScratch = outcome(runGate(repo));
   rmSync(join(repo, "reports"), { recursive: true, force: true });
   const fresh = outcome(runGate(repo));
