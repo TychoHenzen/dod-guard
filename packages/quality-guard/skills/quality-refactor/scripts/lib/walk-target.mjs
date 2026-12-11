@@ -1,9 +1,9 @@
 import { statSync } from "node:fs";
-import { extname, relative } from "node:path";
+import { extname } from "node:path";
 import { LANG_BY_EXT } from "./config.mjs";
-import { ignoredUnder } from "./git-ignored.mjs";
 
-// `scope` is `{ root, excludes, ignored }`, the walk context of collectFiles.
+// `scope` is `{ view, excludes }`, the walk context of collectFiles. A target
+// named on the command line is read even when git ignores it.
 export function collectTarget({ target, scope, take, out, walk }) {
   let info;
   try {
@@ -11,11 +11,10 @@ export function collectTarget({ target, scope, take, out, walk }) {
   } catch {
     return;
   }
-  const rel = relative(scope.root, target).split("\\").join("/");
   if (info.isDirectory()) {
-    walk(target, { ...scope, ignored: ignoredUnder(scope.ignored, rel) }, take);
+    walk(target, scope, take);
     return;
   }
   const lang = LANG_BY_EXT[extname(target).toLowerCase()];
-  if (lang) out.push({ path: target, rel, lang });
+  if (lang) out.push({ path: target, rel: scope.view.rel(target), lang });
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildConfig } from "#quality-guard-config";
+import { createCheckoutView } from "#quality-guard-checkout-view";
 import { scanFile } from "#quality-guard-rules-file";
 import { withProject } from "./rules-environment-test-support.mjs";
 
@@ -33,6 +34,7 @@ function scanPartial(root, rel) {
       lines: source.split("\n"),
     },
     buildConfig(),
+    { view: createCheckoutView(root) },
   ).violations;
 }
 

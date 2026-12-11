@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildConfig } from "#quality-guard-config";
+import { createCheckoutView } from "#quality-guard-checkout-view";
 import {
   checkEnvironment,
   resolveEntrypoints,
@@ -11,7 +12,7 @@ test("reports missing root Node build and test scripts as E1 and E2", () => {
   withProject(
     { "package.json": '{"scripts":{"lint":"biome check ."}}\n' },
     (root) => {
-      const found = checkEnvironment(root, buildConfig());
+      const found = checkEnvironment(createCheckoutView(root), buildConfig());
       assert.deepEqual(
         found.map((violation) => violation.rule),
         ["build-entrypoint", "test-entrypoint"],
@@ -55,12 +56,15 @@ test("resolves declared and language-standard one-command entry points", () => {
   ];
   for (const [files, file, build, testCommand] of cases)
     withProject(files, (root) => {
-      assert.deepEqual(resolveEntrypoints(root), {
+      assert.deepEqual(resolveEntrypoints(createCheckoutView(root)), {
         file,
         build,
         test: testCommand,
       });
-      assert.deepEqual(checkEnvironment(root, buildConfig()), []);
+      assert.deepEqual(
+        checkEnvironment(createCheckoutView(root), buildConfig()),
+        [],
+      );
     });
 });
 test("uses a root solution as the .NET boundary", () => {
@@ -71,12 +75,15 @@ test("uses a root solution as the .NET boundary", () => {
       "test.csproj": "<Project />\n",
     },
     (root) => {
-      assert.deepEqual(resolveEntrypoints(root), {
+      assert.deepEqual(resolveEntrypoints(createCheckoutView(root)), {
         file: "sample.sln",
         build: "dotnet build sample.sln",
         test: "dotnet test sample.sln",
       });
-      assert.deepEqual(checkEnvironment(root, buildConfig()), []);
+      assert.deepEqual(
+        checkEnvironment(createCheckoutView(root), buildConfig()),
+        [],
+      );
     },
   );
 });

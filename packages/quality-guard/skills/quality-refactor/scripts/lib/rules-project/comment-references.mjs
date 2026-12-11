@@ -59,10 +59,10 @@ function commentViolations({ file, config, comment, context }) {
     .filter(Boolean);
 }
 
-export function checkCommentReferences({ root, files, scans, config }) {
+export function checkCommentReferences({ view, files, scans, config }) {
   const violations = [];
   const cache = { targets: new Map(), results: new Map() };
-  const context = { root, files, cache };
+  const context = { view, files, cache };
   for (const file of files)
     for (const comment of scans.get(file.rel)?.comments ?? [])
       violations.push(...commentViolations({ file, config, comment, context }));

@@ -26,7 +26,8 @@ function configKeyPresent(source, key) {
 function configResult(loaded, key) {
   if (loaded.kind === "missing") return true;
   if (loaded.kind === "unavailable") return null;
-  if (!/\.json$/i.test(loaded.path)) return !configKeyPresent(loaded.source, key);
+  if (!/\.json$/i.test(loaded.path))
+    return !configKeyPresent(loaded.source, key);
   try {
     return !hasKey(JSON.parse(loaded.source), key);
   } catch {
@@ -39,12 +40,12 @@ function remember(cache, key, value) {
   return value;
 }
 
-export function missingConfig({ target, key, root, cache }) {
+export function missingConfig({ target, key, view, cache }) {
   const resultKey = `config:${target}:${key}`;
   if (cache.results.has(resultKey)) return cache.results.get(resultKey);
   return remember(
     cache,
     resultKey,
-    configResult(loadTarget(root, target, cache), key),
+    configResult(loadTarget(view, target, cache), key),
   );
 }

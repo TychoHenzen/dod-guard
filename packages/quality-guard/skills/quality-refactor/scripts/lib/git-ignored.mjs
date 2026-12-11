@@ -37,15 +37,22 @@ export function gitIgnoredPaths(root) {
 }
 
 /**
- * The ignore set for walking the directory `rel` (relative to the root). A
- * folder named on the command line is scanned in full even when git ignores
- * it, because the user asked for it by name.
+ * True when git ignores `rel` (relative to the root) or a folder above it.
+ * "./" means the root itself sits in an ignored folder, so the user scans
+ * ignored ground on purpose and nothing under it counts as ignored.
  */
-export function ignoredUnder(ignored, rel) {
-  const dir = `${rel}/`;
-  for (const path of ignored) {
-    if (path === "./" || (path.endsWith("/") && dir.startsWith(path)))
-      return NOTHING_IGNORED;
+export function isIgnored(ignored, rel) {
+  if (ignored.size === 0 || ignored.has("./")) return false;
+  if (ignored.has(rel) || ignored.has(`${rel}/`)) return true;
+  return underFolder(ignored, rel);
+}
+
+// Git lists a wholly ignored folder once, as "folder/", and not its files.
+function underFolder(ignored, rel) {
+  let folder = "";
+  for (const part of rel.split("/").slice(0, -1)) {
+    folder += `${part}/`;
+    if (ignored.has(folder)) return true;
   }
-  return ignored;
+  return false;
 }

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { collectManifests } from "#quality-guard-manifests";
+import { createCheckoutView } from "#quality-guard-checkout-view";
 import { withTempDir } from "./manifests-test-support.test.mjs";
 
 test("collectManifests finds a sibling .tscn file and returns its text", () => {
@@ -15,7 +16,7 @@ test("collectManifests finds a sibling .tscn file and returns its text", () => {
       join(dir, "RootScene.tscn"),
       '[node name="TerminalDisplay"]\n',
     );
-    const manifests = collectManifests(dir);
+    const manifests = collectManifests(createCheckoutView(dir));
     assert.equal(manifests.length, 1);
     assert.equal(manifests[0].rel, "RootScene.tscn");
     assert.match(manifests[0].text, /TerminalDisplay/);
@@ -39,7 +40,7 @@ test(
       );
 
       // Collecting from the real root finds the parent-level manifest...
-      const fromRoot = collectManifests(dir);
+      const fromRoot = collectManifests(createCheckoutView(dir));
       assert.equal(
         fromRoot.some((m) => m.rel === "RootScene.tscn"),
         true,
@@ -47,7 +48,7 @@ test(
 
       // ...but scoping the collector to the scanned target subdirectory (the
       // root-vs-target trap this step exists to fix) misses it entirely.
-      const fromTargetOnly = collectManifests(targetDir);
+      const fromTargetOnly = collectManifests(createCheckoutView(targetDir));
       assert.equal(fromTargetOnly.length, 0);
     });
   },
@@ -59,7 +60,7 @@ test("collectManifests excludes .md files", () => {
       join(dir, "README.md"),
       "TerminalDisplay is documented here.\n",
     );
-    const manifests = collectManifests(dir);
+    const manifests = collectManifests(createCheckoutView(dir));
     assert.equal(manifests.length, 0);
   });
 });
@@ -69,7 +70,7 @@ test("collectManifests honors IGNORED_DIRS", () => {
     const nodeModules = join(dir, "node_modules");
     mkdirSync(nodeModules);
     writeFileSync(join(nodeModules, "pkg.tscn"), "{}\n");
-    const manifests = collectManifests(dir);
+    const manifests = collectManifests(createCheckoutView(dir));
     assert.equal(manifests.length, 0);
   });
 });
@@ -80,7 +81,7 @@ test("collectManifests honors an --exclude fragment", () => {
     mkdirSync(excluded);
     writeFileSync(join(excluded, "third_party.tscn"), "{}\n");
     writeFileSync(join(dir, "keep.tscn"), "{}\n");
-    const manifests = collectManifests(dir, ["vendored"]);
+    const manifests = collectManifests(createCheckoutView(dir), ["vendored"]);
     assert.deepEqual(
       manifests.map((m) => m.rel),
       ["keep.tscn"],

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildConfig } from "#quality-guard-config";
+import { createCheckoutView } from "#quality-guard-checkout-view";
 import { checkEnvironment } from "#quality-guard-rules-project";
 import { scan } from "#quality-scan-run";
 import { withProject } from "./rules-environment-test-support.mjs";
@@ -36,7 +37,7 @@ test("reports blank, unconfigured, and ambiguous supported root manifests", () =
   for (const { files, expected } of cases)
     withProject(files, (root) =>
       assert.deepEqual(
-        checkEnvironment(root, buildConfig()).map(
+        checkEnvironment(createCheckoutView(root), buildConfig()).map(
           (violation) => violation.rule,
         ),
         expected,
