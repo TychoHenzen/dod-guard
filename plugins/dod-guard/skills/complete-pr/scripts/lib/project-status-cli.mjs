@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noNodejsModules: This shipped command exposes a direct CLI.
 import process from "node:process";
 
 function usage() {

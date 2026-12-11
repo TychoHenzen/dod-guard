@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import { writeFileSync } from "node:fs";
 import { readJsonFile } from "../../../../lib/read-text.mjs";
 

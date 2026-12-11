@@ -1,6 +1,5 @@
 // The line rules of the description correction: the Convergence block, the criteria list, and which
 // commit names change.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { correctedDescription, issueCriteria } from "./description-text.mjs";

@@ -1,11 +1,8 @@
 #!/usr/bin/env node
 // The check behind "Head moved by an update from the base branch" in complete-pr's SKILL.md, for a structured
 // pull request whose head moved after its ## Preflight checkpoint. lib/base-merge-chain.mjs holds the judgement.
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import { readFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { readPreflightCheckpoint } from "../../../lib/preflight-checkpoint.mjs";

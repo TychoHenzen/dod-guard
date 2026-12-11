@@ -1,6 +1,5 @@
 // The finalization proof reads the base record above the ## Preflight checkpoint rows (#1402): the
 // base ref, base SHA and mergeability lines that say which base the rows were taken against.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import test from "node:test";
 import {

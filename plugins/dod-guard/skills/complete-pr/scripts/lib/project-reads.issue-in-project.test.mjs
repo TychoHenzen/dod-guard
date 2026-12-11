@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { it } from "node:test";
 import { ENDPOINT, fakeRest, issueProjectItemNode, issueProjectItemsReply } from "./closure-snapshot.test-support.mjs";
 import { OWNER, ok } from "./fixtures/rest-shapes.mjs";

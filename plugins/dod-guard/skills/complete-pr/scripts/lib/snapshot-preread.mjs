@@ -6,7 +6,6 @@
 // is built. It leaves each answer where the snapshot's own read finds it: a 304 confirms the stored
 // answer, and a new answer replaces it in the store. The snapshot then reads a confirmed page from the
 // store without asking again, and asks as before for every page the pre-read did not settle.
-// biome-ignore lint/correctness/noNodejsModules: The pre-read starts gh without waiting for it.
 import { spawn } from "node:child_process";
 import { askArgs, isSuccess, kept, NOT_MODIFIED, parseIncluded } from "./snapshot-conditional-page.mjs";
 

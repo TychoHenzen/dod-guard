@@ -1,11 +1,7 @@
 // biome-ignore-all lint/suspicious/noMisplacedAssertion: the shared restore check runs inside tests
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: The restore check looks for a pending merge.
 import { existsSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: The tests address fixture files.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { startTriage } from "./conflict-triage.mjs";
 import { sh, stopOf, writeFiles } from "./conflict-triage.test-support.mjs";

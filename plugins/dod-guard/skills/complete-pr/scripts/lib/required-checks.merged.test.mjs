@@ -1,7 +1,5 @@
 // biome-ignore-all lint/style/useNamingConvention: object keys mirror the GitHub REST field names.
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { createRestChecksRunner, exactHeadPullRequest } from "./fixtures/required-checks-runners.mjs";
 import { readMergedRequiredChecks, readRequiredChecks } from "./required-checks.mjs";

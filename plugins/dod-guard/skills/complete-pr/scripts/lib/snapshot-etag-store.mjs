@@ -2,13 +2,9 @@
 // the ETag GitHub last answered for it, the next page's link, and the body. An entry is only ever used
 // after GitHub has answered 304 Not Modified to its ETag, so an entry that is missing, damaged or out of
 // date costs one charged read and never a wrong answer. That is why every failure here reads as a miss.
-// biome-ignore lint/correctness/noNodejsModules: The store hashes URLs into file names.
 import { createHash } from "node:crypto";
-// biome-ignore lint/correctness/noNodejsModules: The store keeps its entries on disk.
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: The store joins its folder and file names.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: A partial file is named after the process writing it.
 import process from "node:process";
 
 const DAY_MS = 86_400_000;

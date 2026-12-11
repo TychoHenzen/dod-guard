@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { ANSWERS, files, PLAN, readJson, statuses } from "./harness/judge-plan.mjs";
 import { planHash } from "./lib/plan-hash.mjs";

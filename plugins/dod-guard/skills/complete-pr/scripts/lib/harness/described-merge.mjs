@@ -1,6 +1,5 @@
 // The merge loop around a structured pull request for the description tests: the recorder the helper
 // builds from --handoff-file, a gh runner that holds the description, and a client that merges.
-// biome-ignore-all lint/correctness/noNodejsModules: temp files are part of the test harness
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

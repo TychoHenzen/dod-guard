@@ -1,8 +1,6 @@
 // biome-ignore-all lint/style/useNamingConvention: object keys mirror the GitHub REST field names.
 // Tests for the required-check wait: finishing, the states it keeps waiting on, and what it reads.
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import {
   checkRun,

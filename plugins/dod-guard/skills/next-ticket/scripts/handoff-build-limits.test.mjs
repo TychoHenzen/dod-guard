@@ -1,8 +1,6 @@
 // handoff-build.mjs refuses any part of the handoff over its limit in lib/handoff-limits.mjs,
 // names it, and prints nothing, so a long handoff is rewritten shorter and never cut off.
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { test } from "node:test";
 import { HANDOFF_LIMITS } from "../../../lib/handoff-limits.mjs";
 import { build, evidenceFor } from "./testing/handoff-build-harness.mjs";

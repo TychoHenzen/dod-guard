@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { test } from "node:test";
 import { misreadProblem } from "./cp1252-misread.mjs";
 import { checkText } from "./harness/github-text-run.mjs";

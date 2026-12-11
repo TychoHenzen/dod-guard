@@ -1,6 +1,5 @@
 // Shared setup for the record-legacy tests: one delivery the guard accepts, and the check that a changed
 // delivery is refused before any write.
-// biome-ignore-all lint/correctness/noNodejsModules: node:assert is the test harness
 // biome-ignore-all lint/suspicious/noMisplacedAssertion: the shared refusal check runs inside tests
 // biome-ignore-all lint/style/useNamingConvention: the fixture mirrors GitHub REST field names, which are snake_case
 import assert from "node:assert/strict";

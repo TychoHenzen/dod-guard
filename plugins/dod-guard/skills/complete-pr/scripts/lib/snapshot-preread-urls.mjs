@@ -3,13 +3,9 @@
 // damaged or out of date only costs the pre-read: a page it leaves out is asked for by the snapshot
 // itself, and a page the snapshot no longer reads is asked for once more and dropped from the next list.
 // That is why every failure here reads as an empty list.
-// biome-ignore lint/correctness/noNodejsModules: The list's file name is a hash of the repository.
 import { createHash } from "node:crypto";
-// biome-ignore lint/correctness/noNodejsModules: The list is kept on disk.
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: The list sits in the store's folder.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: A partial file is named after the process writing it.
 import process from "node:process";
 
 // GitHub reads repository names without regard to case, so one repository keeps one list.

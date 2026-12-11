@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import { closeSync, fstatSync, openSync, readFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import path from "node:path";
 import { exactFile, realPath } from "./real-path.mjs";
 

@@ -14,11 +14,8 @@
 // stdout is the comment text, which post-push reads as the handoff file. stderr
 // lists each problem, one per line, and nothing is printed on stdout then. Exit
 // status: 0 built, 1 problems in the body or evidence, 2 usage error.
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import path from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import { fileURLToPath } from "node:url";
 import { readBuildInput, USAGE } from "./handoff-build-options.mjs";
 import { build } from "./handoff-comment.mjs";

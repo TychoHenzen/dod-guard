@@ -1,10 +1,7 @@
 // Reads a run-detached state directory for the pid-file tests: the pid file itself, and what a run that
 // never wrote exit-code left behind.
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import fs from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import path from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import process from "node:process";
 
 const STDERR_PREVIEW_CHARS = 300;

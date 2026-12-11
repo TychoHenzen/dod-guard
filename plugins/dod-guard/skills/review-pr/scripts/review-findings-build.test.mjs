@@ -1,10 +1,6 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { existsSync, readFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { planHash } from "./lib/plan-hash.mjs";
 import { buildArgs, buildFlags, HEAD, PLAN } from "./lib/review-findings-build.test-support.mjs";

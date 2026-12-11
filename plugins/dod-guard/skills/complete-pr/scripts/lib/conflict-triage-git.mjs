@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noNodejsModules: This adapter invokes the local Git CLI from Node.
 import { spawnSync } from "node:child_process";
 import { SUBMODULE_UPDATE } from "./submodule-sync.mjs";
 

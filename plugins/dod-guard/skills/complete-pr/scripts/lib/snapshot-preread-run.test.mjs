@@ -1,14 +1,9 @@
 // How the snapshot command starts its pre-read and keeps the list of pages for the next one
 // (snapshot-preread-run.mjs, snapshot-preread-urls.mjs, and snapshotRunner in snapshot-conditional.mjs).
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: Each test keeps its store in its own temporary folder.
 import { mkdtempSync, rmSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: Each test keeps its store in its own temporary folder.
 import { tmpdir } from "node:os";
-// biome-ignore lint/correctness/noNodejsModules: Each test keeps its store in its own temporary folder.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { COMMANDS } from "./closure-commands.mjs";
 import { fakeRest } from "./closure-snapshot.test-support.mjs";

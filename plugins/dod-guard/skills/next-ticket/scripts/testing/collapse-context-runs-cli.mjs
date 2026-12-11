@@ -1,6 +1,5 @@
 // Runs the collapse-context-runs command over a runs file written to a temporary folder that the
 // test removes when it ends, and returns its exit code and the text it printed.
-// biome-ignore-all lint/correctness/noNodejsModules: temp files are part of the test harness
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";

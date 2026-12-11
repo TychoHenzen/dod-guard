@@ -1,10 +1,7 @@
 // The closure snapshot built through conditional reads (snapshot-conditional.mjs), against the healthy
 // closure snapshot fixture.
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: The snapshot command writes into a temporary folder.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { COMMANDS } from "./closure-commands.mjs";
 import { buildClosureSnapshot } from "./closure-snapshot.mjs";

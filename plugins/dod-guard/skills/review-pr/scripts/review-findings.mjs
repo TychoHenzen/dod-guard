@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import { writeFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This skill helper runs under Node.js.
 import process from "node:process";
 import { parseArgs } from "../../../lib/args.mjs";
 import { readJsonFile, readTextFile } from "../../../lib/read-text.mjs";

@@ -10,25 +10,19 @@ import { createWidthResolver } from "../../../../../skills/quality-refactor/scri
 import { at, FALLBACK, tempTree } from "./formatter-width-test-support.mjs";
 
 const REPO = fileURLToPath(new URL("../../../../../../../", import.meta.url));
-const NESTED = "packages/code-explorer/tests/semantic-tests/biome.json";
 
 function repoConfigCopy(t) {
   const read = (rel) => readFileSync(join(REPO, rel), "utf8");
-  const files = { "biome.json": read("biome.json"), [NESTED]: read(NESTED) };
-  return tempTree(t, files);
+  return tempTree(t, { "biome.json": read("biome.json") });
 }
 
-// semantic-tests is not formatted at all: `biome format` on a real file there
-// reports it ignored, because the root's formatter.includes are read from the
-// nested config's directory and match nothing. The scanner falls back, which
-// is still width 80.
 const EXPECTED = {
   "packages/fossil/src/x.ts": at(80),
   "packages/quality-guard/tests/x.mjs": at(80),
   "packages/quality-guard/tests/scripts/x.test.mjs": at(80),
   "packages/quality-guard/src/x.ts": at(80),
   "packages/code-explorer/src/navigation/x.ts": at(80),
-  "packages/code-explorer/tests/semantic-tests/x.ts": FALLBACK,
+  "packages/code-explorer/tests/semantic-tests/x.ts": at(80),
   "packages/knowledge-base/src/x.ts": at(120),
   "plugins/dod-guard/skills/x/x.mjs": at(120),
   "scripts/ci/x.mjs": at(120),

@@ -1,10 +1,6 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: The dirty test reads the user's file back.
 import { readFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: The dirty test addresses the user's file.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { sh, writeFiles } from "./conflict-triage.test-support.mjs";
 import { branchBehindAssetsMove, cleanupIn } from "./testing/cleanup-checkout.mjs";

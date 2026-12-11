@@ -1,7 +1,6 @@
 // A pull request that also closes an issue in another repository: the merge helper records completion only on
 // the closing issues of its own repository, on both delivery routes and on merged recovery, and names the other
 // repository's issue in its result as skipped, without reading it. Issue #1413.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ISSUE, REPO } from "./closure-legacy.fake-gh.mjs";

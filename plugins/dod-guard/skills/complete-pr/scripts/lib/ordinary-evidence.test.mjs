@@ -1,6 +1,5 @@
 // Tests for the ordinary-path evidence rules: which issues are structured, and what the pull request body
 // must show before an ordinary ticket merges or records.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 // biome-ignore-all lint/style/useNamingConvention: the fixture mirrors GitHub REST field names, which are snake_case
 import assert from "node:assert/strict";
 import { test } from "node:test";

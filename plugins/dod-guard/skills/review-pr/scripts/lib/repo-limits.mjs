@@ -5,9 +5,7 @@
 // told to accept. Line widths need nothing here: the scanner reads
 // `.editorconfig` itself, the same way the gate sees it.
 
-// biome-ignore lint/correctness/noNodejsModules: This skill helper reads repository files under Node.js.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This skill helper reads repository files under Node.js.
 import { join } from "node:path";
 
 const SEVERITY_RANK = { low: 1, medium: 2, high: 3 };

@@ -1,5 +1,4 @@
 // Real-repository steps shared by the tests that run LocalGit's cleanup in a checkout.
-// biome-ignore lint/correctness/noNodejsModules: LocalGit runs git in the current directory.
 import process from "node:process";
 import { commit, sh } from "../conflict-triage.test-support.mjs";
 import { LocalGit } from "../local-git.mjs";

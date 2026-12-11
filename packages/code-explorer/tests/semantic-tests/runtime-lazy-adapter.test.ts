@@ -26,11 +26,11 @@ import { createNativeProjectRoot } from "../../src/semantic/project-root/project
 import { languagePresent } from "../../src/semantic/runtime/language-presence.js";
 import { createRuntimeAdapters } from "../../src/semantic/runtime/runtime-bootstrap.js";
 import { createLazyRuntimeAdapter } from "../../src/semantic/runtime/runtime-lazy-adapter.js";
-import type { CodeExplorerServer } from "../../src/server/server-contract.js";
 import {
   OWNER_MARKER_FILE,
   SERVICE_ROOT_PREFIXES,
 } from "../../src/semantic/workspace/service-root.js";
+import type { CodeExplorerServer } from "../../src/server/server-contract.js";
 
 const capabilities = configuredCapabilities(undefined);
 const languages: readonly Language[] = ["rust", "python", "csharp"];
@@ -254,9 +254,7 @@ it("start_session as the first call also starts every adapter", async () => {
   const counter = { starts: 0 };
   const server = createServer({ adapters: [blockingRust(counter)] });
   try {
-    await settleWithin(
-      server.call("code_status", { action: "start_session" }),
-    );
+    await settleWithin(server.call("code_status", { action: "start_session" }));
     assert.equal(counter.starts, 1);
   } finally {
     await server.close();

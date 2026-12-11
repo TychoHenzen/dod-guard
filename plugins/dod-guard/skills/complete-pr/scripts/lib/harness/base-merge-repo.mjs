@@ -1,6 +1,5 @@
 // A repository whose branch carries its own work and whose main moves on, plus the runner for base-merge-chain.mjs.
 // "Update branch" on the pull request page is a merge of main's tip with no edit of its own.
-// biome-ignore-all lint/correctness/noNodejsModules: test support that drives a real repository and temporary files
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

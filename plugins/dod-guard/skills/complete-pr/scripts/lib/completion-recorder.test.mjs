@@ -1,6 +1,5 @@
 // Tests for the completion recorder each delivery route builds: the structured record from a handoff
 // matrix, the ordinary record, an unreadable handoff, and no recorder for --no-linked-issue.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test, node:assert and temp files are the test harness
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

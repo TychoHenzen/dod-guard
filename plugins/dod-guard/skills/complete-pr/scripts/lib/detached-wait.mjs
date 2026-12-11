@@ -1,8 +1,5 @@
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import fs from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import path from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import process from "node:process";
 import { livePid, printJson } from "./detached-process.mjs";
 import { reportState } from "./detached-report.mjs";

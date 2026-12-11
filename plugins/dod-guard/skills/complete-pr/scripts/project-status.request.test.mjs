@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { STATUS_FIELD_NODE_ID } from "./fixtures/project-status-data.mjs";
 import { writeOptions } from "./fixtures/project-status-write.mjs";

@@ -10,13 +10,9 @@
 // stdout is one JSON line: {"keep":{"id":N},"superseded":[{"id":N,"file":"..."}],"ignored":[N]}. Patch each listed
 // comment with its file, then read the comments back. Exit status: 0 planned, 1 no handoff by the author or a
 // malformed one (stderr names each), 2 usage error.
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import { mkdirSync, writeFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import path from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This CLI runs under Node.js.
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { selectHandoff } from "../../../lib/handoff-comments.mjs";

@@ -3,10 +3,10 @@ import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import process from "node:process";
 import { it } from "node:test";
-import { createLanguageAdapter } from "../../src/semantic/adapters/language-adapter-factory.js";
 import { createRustAdapter } from "../../src/semantic/adapters/language-adapter.js";
-import { spawnNativeLspProcess } from "../../src/semantic/adapters/native-lsp-process.js";
+import { createLanguageAdapter } from "../../src/semantic/adapters/language-adapter-factory.js";
 import { configuredCapabilities } from "../../src/semantic/adapters/language-adapter-status.js";
+import { spawnNativeLspProcess } from "../../src/semantic/adapters/native-lsp-process.js";
 import type { SemanticResult } from "../../src/semantic/contracts/contract.js";
 import { createNativeProjectRoot } from "../../src/semantic/project-root/project-root.js";
 import { createLazyRuntimeAdapter } from "../../src/semantic/runtime/runtime-lazy-adapter.js";
@@ -148,7 +148,8 @@ it("stdio close during an in-flight start leaves no process and no root", async 
       /backend_unavailable/,
     );
     assert.throws(
-      () => spawnNativeLspProcess(process.execPath, [fixture.fake], {}, resources),
+      () =>
+        spawnNativeLspProcess(process.execPath, [fixture.fake], {}, resources),
       /backend_unavailable/,
     );
   } finally {

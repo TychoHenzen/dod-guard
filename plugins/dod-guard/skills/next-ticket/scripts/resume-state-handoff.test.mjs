@@ -1,6 +1,5 @@
 // What resume does with a handoff that names the branch tip, from the lines the post-push proof prints on it (#1412).
 // The proof is stubbed with those lines; resume-state-stale-handoff.test.mjs runs the real one.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test is the harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { classify } from "./resume-state-classify.mjs";

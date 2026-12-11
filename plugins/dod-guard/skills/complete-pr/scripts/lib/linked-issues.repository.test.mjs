@@ -1,5 +1,4 @@
 // How the linked-issue reader names the repository of each closing issue. Issue #1413.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readLinkedIssues } from "./linked-issues.mjs";

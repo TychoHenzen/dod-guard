@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { test as it } from "node:test";
 import { build, evidenceFor, PATHS, TEMPLATE_PATHS, withRepo } from "./testing/handoff-carry-harness.mjs";
 import { gate } from "./testing/handoff-proof-harness.mjs";

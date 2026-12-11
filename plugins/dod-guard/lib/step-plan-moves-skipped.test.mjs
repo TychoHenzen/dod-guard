@@ -1,4 +1,3 @@
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import test from "node:test";
 import { movesOf } from "./step-plan-moves.mjs";

@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 // Adds the Backlog status to the linked Project's Status field and reads the options back.
-// biome-ignore lint/correctness/noNodejsModules: This CLI reads its own process streams and path.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This CLI compares its own file URL.
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { resolveLinkedProject } from "../../../lib/linked-project.mjs";

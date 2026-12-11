@@ -1,12 +1,7 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: The tests inspect a real Git CLI.
 import { spawnSync } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: The tests read the triage sources and remove fixture files.
 import { readdirSync, readFileSync, rmSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: The tests address fixture files.
 import { join } from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { startTriage } from "./conflict-triage.mjs";
 import {

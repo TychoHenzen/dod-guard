@@ -1,4 +1,3 @@
-// biome-ignore-all lint/correctness/noNodejsModules: node:test is the harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { classify, pickTip } from "./resume-state-classify.mjs";

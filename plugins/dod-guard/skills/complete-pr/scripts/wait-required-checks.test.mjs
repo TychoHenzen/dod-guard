@@ -1,7 +1,5 @@
 // Tests for wait-required-checks.mjs: its arguments, its exit codes and the one JSON object it prints.
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import {
   createWaitWorld,

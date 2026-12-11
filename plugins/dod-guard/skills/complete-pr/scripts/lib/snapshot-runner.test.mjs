@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { RETRY_PAUSES_MS } from "./snapshot-retry.mjs";
 import { guardedRunner } from "./snapshot-runner.mjs";

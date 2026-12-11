@@ -1,5 +1,4 @@
 // The resume-state command: its flags, its output, and the tip it classifies.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test is the harness and the CLI runs under Node.js
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { withDatedRepo } from "../../../lib/harness/dated-repo.mjs";

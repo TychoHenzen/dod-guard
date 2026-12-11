@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
 import { planHash } from "./plan-hash.mjs";
 import { mergeAnswers } from "./review-batches.mjs";

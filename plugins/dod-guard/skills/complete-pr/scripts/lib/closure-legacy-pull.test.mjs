@@ -1,6 +1,5 @@
 // Tests for the record-legacy refusals about the merged pull request: each row changes one field of an
 // accepted delivery, and the command must stop with that row's reason before it writes anything.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test is the test harness
 import { test } from "node:test";
 import { expectRefusal } from "./closure-legacy.test-support.mjs";
 

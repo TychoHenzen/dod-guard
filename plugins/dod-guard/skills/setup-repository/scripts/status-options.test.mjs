@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { isStatusOptionsWrite } from "../../../lib/status-options-write.mjs";
 import { failed } from "../../complete-pr/scripts/lib/fixtures/rest-shapes.mjs";

@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { judgedCandidates, scannerCandidates } from "./finding-ids.mjs";
 import { complete, judgment } from "./review-pr.test-support.mjs";

@@ -1,8 +1,6 @@
 // What the step plan checks read about one ref comes from git objects only; the working tree never changes the answer.
 // A submodule's objects come from its own repository in the checkout.
-// biome-ignore lint/correctness/noNodejsModules: the step plan search reads a ref through git
 import { spawnSync } from "node:child_process";
-// biome-ignore lint/correctness/noNodejsModules: scopes are normalized with the same path rules as the checkout walk
 import path from "node:path";
 
 class GitError extends Error {}

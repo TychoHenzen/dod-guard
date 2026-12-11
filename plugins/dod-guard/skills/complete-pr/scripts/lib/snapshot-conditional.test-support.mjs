@@ -2,13 +2,9 @@
 // the live gh 2.x did on 2026-12-07: the status line and headers, a blank line, then the body; exit 1
 // with "gh: HTTP 304" for a 304 and "gh: Not Found (HTTP 404)" for a 404. Pages link to each other
 // through Link headers with a page= query, as GitHub's do.
-// biome-ignore lint/correctness/noNodejsModules: The fake computes ETags as content hashes, as GitHub does.
 import { createHash } from "node:crypto";
-// biome-ignore lint/correctness/noNodejsModules: Each test keeps its store in its own temporary folder.
 import { mkdtempSync, rmSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: Each test keeps its store in its own temporary folder.
 import { tmpdir } from "node:os";
-// biome-ignore lint/correctness/noNodejsModules: Each test keeps its store in its own temporary folder.
 import { join } from "node:path";
 import { conditionalRunner } from "./snapshot-conditional.mjs";
 

@@ -4,11 +4,8 @@
 // is dod-guard#1115's real handoff. Every reader that reads a handoff back
 // (closure, the superseded heading, resume) must read it and the new compact
 // shape alike.
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: The test reads its fixture from disk.
 import { readFileSync } from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import { test } from "node:test";
 import { selectHandoff } from "../../../lib/handoff-comments.mjs";
 import { joinPlannedRows, readHandoffMatrix } from "../../../lib/handoff-matrix.mjs";

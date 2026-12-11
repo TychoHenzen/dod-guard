@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: This file runs with Node's test runner.
 import test from "node:test";
 import { assertPatchCount, listReads, patchedIds, singleItemReads } from "./fixtures/project-status-calls.mjs";
 import { ITEM_IDS, ITEM_NUMERIC_IDS, STATUS_FIELD_ID } from "./fixtures/project-status-data.mjs";

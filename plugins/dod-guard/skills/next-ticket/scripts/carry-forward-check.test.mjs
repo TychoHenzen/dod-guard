@@ -1,8 +1,5 @@
-// biome-ignore lint/correctness/noNodejsModules: node:test is the repository's runner
 import assert from "node:assert/strict";
-// biome-ignore lint/correctness/noNodejsModules: the test removes its temp repositories
 import fs from "node:fs";
-// biome-ignore lint/correctness/noNodejsModules: node:test is the repository's runner
 import { after, test } from "node:test";
 import { checkCarryForward } from "./carry-forward-check.mjs";
 import { commitFiles, makeRepo, removeFile } from "./testing/carry-forward-repo.mjs";

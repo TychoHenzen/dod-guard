@@ -1,6 +1,5 @@
 // A step plan replaced after the branch tip restarts the branch only when it replaces work the branch holds (#1403).
 // The cases copy the shapes of CardCleaner#495, CardCleaner#498 and dod-guard#1202, where the branch was restarted.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test is the harness and the CLI runs under Node.js
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { git, withDatedRepo } from "../../../lib/harness/dated-repo.mjs";

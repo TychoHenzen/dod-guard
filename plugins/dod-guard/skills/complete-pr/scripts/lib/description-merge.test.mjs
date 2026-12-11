@@ -1,6 +1,5 @@
 // What the merged pull request's description shows on the structured route. Each test runs the whole
 // merge loop with the recorder the helper builds from --handoff-file.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { describedRunner, MergingClient, mergeWith, structuredCompletion } from "./harness/described-merge.mjs";

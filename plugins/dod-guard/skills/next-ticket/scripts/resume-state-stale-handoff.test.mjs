@@ -1,7 +1,6 @@
 // The route of a handoff that names the branch tip (#1412). The resume-state command runs the real post-push proof
 // over the #904 body at the tip. A handoff written against another issue body or head reads as stale, so next-ticket
 // rebuilds it at that commit and adds none; every other handoff that names the tip stays live for submit-draft-pr.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test is the harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildHandoff, HEAD_904, ROWS_904 } from "./testing/handoff-proof-harness.mjs";

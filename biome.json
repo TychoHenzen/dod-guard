@@ -81,7 +81,7 @@
   },
   "overrides": [
     {
-      "includes": ["packages/code-explorer/scripts/build-browser.mjs", "scripts/build/**/*.mjs"],
+      "includes": ["**", "!packages/code-explorer/src/browser/**", "!tools/openspec-dashboard/public/**"],
       "linter": {
         "rules": {
           "correctness": {

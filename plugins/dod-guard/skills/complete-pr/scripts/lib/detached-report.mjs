@@ -1,6 +1,4 @@
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import path from "node:path";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import process from "node:process";
 import { printJson, readText } from "./detached-process.mjs";
 

@@ -3,9 +3,7 @@
 // saved snapshot and writes nothing; `apply` re-plans the same snapshot and
 // performs the planned closes; `record` writes the completion evidence a later
 // plan verifies. standards/project-workflow.md defines both records.
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { COMMANDS } from "./lib/closure-commands.mjs";

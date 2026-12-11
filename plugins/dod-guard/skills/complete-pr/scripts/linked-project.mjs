@@ -5,9 +5,7 @@
 // exactly-one check by hand. Exit 0 is one open link, exit 1 is none or several
 // (each a distinct outcome), and exit 2 is a usage error or a read that could
 // not be trusted.
-// biome-ignore lint/correctness/noNodejsModules: A shipped Node command.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: A shipped Node command.
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { resolveLinkedProject } from "../../../lib/linked-project.mjs";

@@ -2,9 +2,7 @@
 // The required-check wait complete-pr and fix-pr-review run at one fixed commit. complete-pr's
 // "Wait for required checks" starts it through run-detached.mjs; lib/required-check-wait.mjs holds
 // the judgement.
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import process from "node:process";
-// biome-ignore lint/correctness/noNodejsModules: This shipped command runs in Node.
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { REPOSITORY_NAME } from "../../../lib/repository-identity.mjs";

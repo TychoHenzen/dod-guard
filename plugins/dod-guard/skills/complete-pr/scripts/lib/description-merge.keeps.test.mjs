@@ -1,6 +1,5 @@
 // What the correction leaves alone: a criterion without evidence at the head, a child's closing
 // keyword, and every pull request that has no handoff.
-// biome-ignore-all lint/correctness/noNodejsModules: node:test and node:assert are the test harness
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createCompletionRecorder } from "./completion-recorder.mjs";
