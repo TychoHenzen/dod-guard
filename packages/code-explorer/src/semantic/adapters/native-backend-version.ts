@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { BackendFileIdentity } from "../backend-launch/types.js";
 import type { Language } from "../contracts/contract.js";
+import { BACKEND_START_TIMEOUT_MS } from "../direct-lsp/direct-lsp-protocol.js";
 
 export function probeVersion(
   language: Language,
@@ -20,7 +21,7 @@ function commandVersion(executable: string): string | undefined {
   const probe = spawnSync(executable, ["--version"], {
     encoding: "utf8",
     shell: false,
-    timeout: 5_000,
+    timeout: BACKEND_START_TIMEOUT_MS,
     windowsHide: true,
   });
   return probe.status === 0

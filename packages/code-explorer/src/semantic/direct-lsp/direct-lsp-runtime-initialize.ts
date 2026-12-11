@@ -1,11 +1,9 @@
 import { DirectLspError } from "./direct-lsp-error.js";
 import {
-  INITIALIZE_TIMEOUT_MS,
+  BACKEND_START_TIMEOUT_MS,
   isInitializeResult,
-  pythonConfiguration,
 } from "./direct-lsp-protocol.js";
 import type { RestartProcess } from "./direct-lsp-restart-process.js";
-import { fail } from "./direct-lsp-runtime-failure.js";
 import { sendRequest } from "./direct-lsp-runtime-request.js";
 import type { DirectLspRuntimeState } from "./direct-lsp-runtime-state.js";
 
@@ -18,7 +16,7 @@ export async function initializeRuntime(input: {
     state: input.state,
     method: "initialize",
     params: initializeParams(input.state),
-    timeout: INITIALIZE_TIMEOUT_MS,
+    timeout: BACKEND_START_TIMEOUT_MS,
     expectedEpoch: input.expectedEpoch,
     onRestart: input.onRestart,
   });

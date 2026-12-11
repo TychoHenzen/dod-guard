@@ -9,9 +9,12 @@ export {
 
 export const MAX_BODY_BYTES = 1024 * 1024;
 export const SHUTDOWN_TIMEOUT_MS = 5_000;
-// initialize also waits for the backend process to start, which can pass the
-// 5 s request cap on Windows; 20 s stays under the 30 s status budget.
-export const INITIALIZE_TIMEOUT_MS = 20_000;
+// The --version probe and initialize both wait for a backend process to start.
+// Windows scans a newly written executable before its first run, which took
+// up to 12.6 s with 16 new executables starting at once, so the 5 s request
+// cap is too short for a start. Each wait gets 20 s, which stays under the
+// 30 s status budget.
+export const BACKEND_START_TIMEOUT_MS = 20_000;
 export const RESTART_WINDOW_MS = 60_000;
 export const RESTART_DELAYS_MS = [250, 1_000] as const;
 export const PERMITTED_NOTIFICATIONS = new Set([

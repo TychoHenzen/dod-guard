@@ -65,6 +65,12 @@ and started. A language without any is never built.
 - A backend that does not answer the LSP `initialize` request
   within 20 seconds is reported as `failed` with `failure_code`
   `backend_timeout`.
+- Before the server starts a Rust backend, or a C# backend whose executable
+  records no file version, it runs the executable with `--version` to read its
+  version. A backend that does not answer within 20 seconds is reported as
+  `unavailable` with `failure_code` `backend_unavailable`. Windows scans a
+  newly installed executable before its first run, which can take several
+  seconds on a busy machine.
 - A language with no matching file is reported as `unavailable` with
   `failure_code` `language_not_present`, and its backend is never built.
 - `code_status` with `action: "refresh"` checks presence again for a language

@@ -29271,6 +29271,99 @@ function pinnedRoslynExecutable(root, executableBasename) {
 import { spawnSync } from "node:child_process";
 import { readFileSync as readFileSync6 } from "node:fs";
 import { dirname as dirname5, join as join16 } from "node:path";
+
+// src/semantic/direct-lsp/direct-lsp-values.ts
+function clone2(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+function deepFreeze3(value) {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const child of Object.values(value))
+      deepFreeze3(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+// src/semantic/direct-lsp/direct-lsp-wire.ts
+var CRLFCRLF = new Uint8Array([13, 10, 13, 10]);
+var LF_LF = new Uint8Array([10, 10]);
+function encodeMessage(message) {
+  const body = new TextEncoder().encode(JSON.stringify(message));
+  return concat(
+    new TextEncoder().encode(`Content-Length: ${body.byteLength}\r
+\r
+`),
+    body
+  );
+}
+function concat(left, right) {
+  const result = new Uint8Array(left.length + right.length);
+  result.set(left);
+  result.set(right, left.length);
+  return result;
+}
+function indexOf(haystack, needle) {
+  for (let index = 0; index <= haystack.length - needle.length; index++) {
+    if (needle.every((value, offset) => haystack[index + offset] === value))
+      return index;
+  }
+  return -1;
+}
+function contains(haystack, needle) {
+  return indexOf(haystack, needle) >= 0;
+}
+
+// src/semantic/direct-lsp/direct-lsp-protocol.ts
+var MAX_BODY_BYTES = 1024 * 1024;
+var SHUTDOWN_TIMEOUT_MS = 5e3;
+var BACKEND_START_TIMEOUT_MS = 2e4;
+var RESTART_WINDOW_MS = 6e4;
+var RESTART_DELAYS_MS = [250, 1e3];
+var PERMITTED_NOTIFICATIONS = /* @__PURE__ */ new Set([
+  "window/logMessage",
+  "window/showMessage",
+  "telemetry/event",
+  "$/progress",
+  "textDocument/publishDiagnostics"
+]);
+var READ_ONLY_METHODS = /* @__PURE__ */ new Set([
+  "textDocument/definition",
+  "textDocument/references",
+  "textDocument/typeDefinition",
+  "textDocument/implementation",
+  "textDocument/prepareCallHierarchy",
+  "callHierarchy/incomingCalls",
+  "callHierarchy/outgoingCalls",
+  "textDocument/documentSymbol",
+  "workspace/symbol"
+]);
+function boundedTimeout(value) {
+  return Number.isFinite(value) && value > 0 ? Math.min(Math.floor(value), SHUTDOWN_TIMEOUT_MS) : SHUTDOWN_TIMEOUT_MS;
+}
+function isRpcMessage(value) {
+  return !!value && typeof value === "object" && value.jsonrpc === "2.0";
+}
+function isInitializeResult(value) {
+  if (!value || typeof value !== "object") return false;
+  const capabilities = value.capabilities;
+  return !!capabilities && typeof capabilities === "object" && !Array.isArray(capabilities);
+}
+function isRequestId(value) {
+  return typeof value === "string" || typeof value === "number" && Number.isFinite(value);
+}
+function isPositiveSafeInteger(value) {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+function pythonConfiguration(section) {
+  return [
+    "python.pythonPath",
+    "python.venvPath",
+    "python.analysis.extraPaths"
+  ].includes(section ?? "") ? [] : null;
+}
+
+// src/semantic/adapters/native-backend-version.ts
 function probeVersion(language, executable, entrypoints) {
   if (language === "csharp")
     return peFileVersion(executable) ?? commandVersion(executable);
@@ -29282,7 +29375,7 @@ function commandVersion(executable) {
   const probe = spawnSync(executable, ["--version"], {
     encoding: "utf8",
     shell: false,
-    timeout: 5e3,
+    timeout: BACKEND_START_TIMEOUT_MS,
     windowsHide: true
   });
   return probe.status === 0 ? firstVersion(`${probe.stdout}
@@ -30622,19 +30715,6 @@ var DirectLspError = class extends Error {
   code;
 };
 
-// src/semantic/direct-lsp/direct-lsp-values.ts
-function clone2(value) {
-  return JSON.parse(JSON.stringify(value));
-}
-function deepFreeze3(value) {
-  if (value && typeof value === "object" && !Object.isFrozen(value)) {
-    for (const child of Object.values(value))
-      deepFreeze3(child);
-    Object.freeze(value);
-  }
-  return value;
-}
-
 // src/semantic/direct-lsp/direct-lsp-status-snapshot.ts
 function isProtectedFileUri(uri, rootUri) {
   const document = parseFileUri(uri);
@@ -30665,84 +30745,6 @@ function statusSnapshot(input2) {
       server_capabilities: deepFreeze3(clone2(input2.serverCapabilities))
     } : {}
   };
-}
-
-// src/semantic/direct-lsp/direct-lsp-wire.ts
-var CRLFCRLF = new Uint8Array([13, 10, 13, 10]);
-var LF_LF = new Uint8Array([10, 10]);
-function encodeMessage(message) {
-  const body = new TextEncoder().encode(JSON.stringify(message));
-  return concat(
-    new TextEncoder().encode(`Content-Length: ${body.byteLength}\r
-\r
-`),
-    body
-  );
-}
-function concat(left, right) {
-  const result = new Uint8Array(left.length + right.length);
-  result.set(left);
-  result.set(right, left.length);
-  return result;
-}
-function indexOf(haystack, needle) {
-  for (let index = 0; index <= haystack.length - needle.length; index++) {
-    if (needle.every((value, offset) => haystack[index + offset] === value))
-      return index;
-  }
-  return -1;
-}
-function contains(haystack, needle) {
-  return indexOf(haystack, needle) >= 0;
-}
-
-// src/semantic/direct-lsp/direct-lsp-protocol.ts
-var MAX_BODY_BYTES = 1024 * 1024;
-var SHUTDOWN_TIMEOUT_MS = 5e3;
-var INITIALIZE_TIMEOUT_MS = 2e4;
-var RESTART_WINDOW_MS = 6e4;
-var RESTART_DELAYS_MS = [250, 1e3];
-var PERMITTED_NOTIFICATIONS = /* @__PURE__ */ new Set([
-  "window/logMessage",
-  "window/showMessage",
-  "telemetry/event",
-  "$/progress",
-  "textDocument/publishDiagnostics"
-]);
-var READ_ONLY_METHODS = /* @__PURE__ */ new Set([
-  "textDocument/definition",
-  "textDocument/references",
-  "textDocument/typeDefinition",
-  "textDocument/implementation",
-  "textDocument/prepareCallHierarchy",
-  "callHierarchy/incomingCalls",
-  "callHierarchy/outgoingCalls",
-  "textDocument/documentSymbol",
-  "workspace/symbol"
-]);
-function boundedTimeout(value) {
-  return Number.isFinite(value) && value > 0 ? Math.min(Math.floor(value), SHUTDOWN_TIMEOUT_MS) : SHUTDOWN_TIMEOUT_MS;
-}
-function isRpcMessage(value) {
-  return !!value && typeof value === "object" && value.jsonrpc === "2.0";
-}
-function isInitializeResult(value) {
-  if (!value || typeof value !== "object") return false;
-  const capabilities = value.capabilities;
-  return !!capabilities && typeof capabilities === "object" && !Array.isArray(capabilities);
-}
-function isRequestId(value) {
-  return typeof value === "string" || typeof value === "number" && Number.isFinite(value);
-}
-function isPositiveSafeInteger(value) {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
-}
-function pythonConfiguration(section) {
-  return [
-    "python.pythonPath",
-    "python.venvPath",
-    "python.analysis.extraPaths"
-  ].includes(section ?? "") ? [] : null;
 }
 
 // src/semantic/direct-lsp/direct-lsp-runtime-failure.ts
@@ -31146,7 +31148,7 @@ async function initializeRuntime(input2) {
     state: input2.state,
     method: "initialize",
     params: initializeParams(input2.state),
-    timeout: INITIALIZE_TIMEOUT_MS,
+    timeout: BACKEND_START_TIMEOUT_MS,
     expectedEpoch: input2.expectedEpoch,
     onRestart: input2.onRestart
   });
