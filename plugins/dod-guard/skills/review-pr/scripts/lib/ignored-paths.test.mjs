@@ -67,11 +67,13 @@ test("scanArguments keeps directories past the budget and throws when directorie
   assert.throws(() => scanArguments("/r", directories), /do not fit/);
 });
 
-test("the real scanner reports no violation under a gitignored directory when given the built arguments", () => {
+// Since #1435 the scanner leaves out what git ignores by itself, so the plain
+// scan of a git checkout skips the directory too.
+test("the real scanner reports no violation under a gitignored directory, with or without the built arguments", () => {
   const root = ignoredRepository();
   try {
     assert.deepEqual(scanned(root, scanArguments(root, ignoredPaths(root))), []);
-    assert.deepEqual(scanned(root, [".", `--root=${root}`, "--format=json"]), ["dist-test/stale.mjs"]);
+    assert.deepEqual(scanned(root, [".", `--root=${root}`, "--format=json"]), []);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
