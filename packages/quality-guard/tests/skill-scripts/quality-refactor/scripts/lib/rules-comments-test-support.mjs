@@ -1,5 +1,5 @@
-import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
-import { scanFile } from "../../../../../skills/quality-refactor/scripts/lib/rules-file.mjs";
+import { buildConfig } from "#quality-guard-config";
+import { scanFile } from "#quality-guard-rules-file";
 
 export function scan(lang, code, rule) {
   const file = {

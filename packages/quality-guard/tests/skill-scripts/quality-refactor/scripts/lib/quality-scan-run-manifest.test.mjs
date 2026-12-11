@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
-import { scan } from "../../../../../skills/quality-refactor/scripts/quality-scan-run.mjs";
+import { buildConfig } from "#quality-guard-config";
+import { scan } from "#quality-scan-run";
 
 test("a narrowed scan still reads manifests from the repository root", () => {
   const root = mkdtempSync(join(tmpdir(), "quality-scan-manifest-root-"));

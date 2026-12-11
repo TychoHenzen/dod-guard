@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { designFacts } from "../../../../../skills/quality-refactor/scripts/lib/design-smells/design-facts.mjs";
+import { designFacts } from "#quality-guard-design-smells/design-facts";
 
 test("finds configuration-looking defaults across supported languages", () => {
   const fixtures = [

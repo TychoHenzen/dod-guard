@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { strip } from "../../../../../skills/quality-refactor/scripts/lib/strip.mjs";
+import { strip } from "#quality-guard-strip";
 
 test("a C# three-quote raw string blanks braces and quotes", () => {
   const rawSpan = '"""{ "a": 1 }"""';

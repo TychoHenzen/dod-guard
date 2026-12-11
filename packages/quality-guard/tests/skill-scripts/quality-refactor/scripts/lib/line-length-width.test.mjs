@@ -3,9 +3,9 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
-import { classifyChanges } from "../../../../../skills/quality-refactor/scripts/lib/pr-gate-compare.mjs";
-import { checkLines } from "../../../../../skills/quality-refactor/scripts/lib/rules-file-line-check.mjs";
+import { buildConfig } from "#quality-guard-config";
+import { classifyChanges } from "#quality-guard-pr-gate-compare";
+import { checkLines } from "#quality-guard-rules-file-line-check";
 import {
   lineFindings,
   lineOf,

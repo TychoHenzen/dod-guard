@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
-import { checkReachability } from "../../../../../skills/quality-refactor/scripts/lib/rules-project.mjs";
+import { buildConfig } from "#quality-guard-config";
+import { checkReachability } from "#quality-guard-rules-project";
 import { fileWithCode, scansFor } from "./rules-project-fixtures.test.mjs";
 
 test("a manifest reference keeps a C# type reachable", () => {

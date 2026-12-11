@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildConfig } from "#quality-guard-config";
-import { maxNesting } from "#quality-guard-file-metrics";
+import { maxNesting } from "#quality-guard-rules-file-metrics";
 import { findFunctions } from "#quality-guard-parse";
 import { scanFile } from "#quality-guard-rules-file";
 import { strip } from "#quality-guard-strip";

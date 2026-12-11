@@ -64,6 +64,15 @@ Three test roots run, and all three must stay wired in `package.json`:
 `dist-test/tests/src/**/*.test.js`, `tests/scripts/*.test.mjs`, and
 `tests/skill-scripts/quality-refactor/scripts/lib/*.test.mjs`.
 
+Tests import package code through the `imports` map in `package.json`, so
+an import with one name still fits the 80-column limit that Biome cannot
+wrap. `#quality-guard-<name>` is `skills/quality-refactor/scripts/lib/<name>.mjs`,
+`#quality-scan-<name>` is `skills/quality-refactor/scripts/quality-scan-<name>.mjs`,
+and `#commit-gate/<name>` is `src/commit-gate/<name>.js`. That last one
+resolves only for the TypeScript tests: `tsc` maps it to the `.ts` source,
+and `prepare:test` copies `package.json` into `dist-test/`, where Node finds
+the compiled file.
+
 Production TypeScript remains in `src/`. Plain production scripts remain in
 `scripts/` and `skills/`. Test sources and fixture code live under
 `tests/`. The TypeScript test project writes to `dist-test/`, so test code

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { parseHunks } from "../../../../../skills/quality-refactor/scripts/lib/pr-gate-hunks.mjs";
+import { parseHunks } from "#quality-guard-pr-gate-hunks";
 
 const diff = (...lines) => `${lines.join("\n")}\n`;
 

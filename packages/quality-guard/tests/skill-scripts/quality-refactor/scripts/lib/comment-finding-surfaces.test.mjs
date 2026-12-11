@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { buildConfig } from "../../../../../skills/quality-refactor/scripts/lib/config.mjs";
+import { buildConfig } from "#quality-guard-config";
 import {
   renderJson,
   renderText,
@@ -11,8 +11,8 @@ import {
   summarize,
   toWorkUnits,
 } from "../../../../../skills/quality-refactor/scripts/lib/report.mjs";
-import { resultFor } from "../../../../../skills/quality-refactor/scripts/quality-scan-output.mjs";
-import { scan } from "../../../../../skills/quality-refactor/scripts/quality-scan-run.mjs";
+import { resultFor } from "#quality-scan-output";
+import { scan } from "#quality-scan-run";
 
 test("comment findings keep stable fields through text, JSON, and units", () => {
   const root = mkdtempSync(join(tmpdir(), "quality-surfaces-"));
