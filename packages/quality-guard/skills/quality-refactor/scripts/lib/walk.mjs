@@ -31,15 +31,17 @@ export function readText(path) {
 }
 
 /**
- * Recursive descent honoring `IGNORED_DIRS` and `ctx.excludes`. Calls
- * `onFile(entry, full, rel)` visits every plain file. `ctx` is
- * `{ root, excludes }`.
+ * Recursive descent honoring `IGNORED_DIRS`, `ctx.excludes` and the paths
+ * git ignores. Calls `onFile(entry, full, rel)` for every plain file. `ctx`
+ * is `{ root, excludes, ignored }`, where `ignored` comes from
+ * `gitIgnoredPaths`.
  */
 function visitEntry({ dir, ctx, onFile, entry }) {
   const full = join(dir, entry.name);
   const rel = toPosix(relative(ctx.root, full));
   const anchored = `/${rel}`;
   if (ctx.excludes.some((frag) => anchored.includes(frag))) return;
+  if (ctx.ignored?.has(entry.isDirectory() ? `${rel}/` : rel)) return;
   if (entry.isDirectory()) {
     if (!IGNORED_DIRS.has(entry.name)) walkDir(full, ctx, onFile);
     return;
@@ -59,9 +61,11 @@ export function walkDir(dir, ctx, onFile) {
 
 /**
  * Collect scannable files under each target path. Targets may be files or
- * directories. `root` anchors the relative paths used in reports.
+ * directories. `root` anchors the relative paths used in reports. `ignored`
+ * is what `gitIgnoredPaths(root)` returned; a walked folder skips those
+ * paths, and a target named directly is still read.
  */
-export function collectFiles(targets, root, excludes) {
+export function collectFiles(targets, root, excludes, ignored = new Set()) {
   const out = [];
   const take = (entry, full, rel) => {
     if (IGNORED_FILE_PATTERNS.some((re) => re.test(entry.name))) return;
@@ -69,7 +73,7 @@ export function collectFiles(targets, root, excludes) {
     if (lang) out.push({ path: full, rel, lang });
   };
   for (const target of targets)
-    collectTarget({ target, root, excludes, take, out, walk: walkDir });
+    collectTarget({ target, root, excludes, ignored, take, out, walk: walkDir });
   const seen = new Set();
   return out.filter((file) => !seen.has(file.rel) && seen.add(file.rel));
 }

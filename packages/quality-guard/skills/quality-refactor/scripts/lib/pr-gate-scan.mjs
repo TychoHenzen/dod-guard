@@ -88,6 +88,9 @@ function summarizeScan(parsed) {
 // the scan sees exactly the upstream files. Its .quality-guard.json is the only
 // setting that counts, so a pull request cannot change its own exclusions or
 // registered attributes.
+// ASSUMPTION: the OS temp folder is outside every git work tree, so the
+// export's scan asks no repository which files to skip. The export holds
+// only committed files, so it has none to skip.
 export function scanMergeBase(options, cwd) {
   const mergeBase = git(["merge-base", options.base, "HEAD"], cwd).trim();
   const { dir, cleanup } = exportTree(cwd, mergeBase);
