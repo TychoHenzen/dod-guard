@@ -1,5 +1,5 @@
 import type { DirectLspOptions } from "./direct-lsp-options.js";
-import { boundedTimeout } from "./direct-lsp-protocol.js";
+import { requestTimeoutMs } from "./direct-lsp-protocol.js";
 import { defaultDirectLspScheduler } from "./direct-lsp-runtime-scheduler.js";
 import { DirectLspRuntimeStateCore } from "./direct-lsp-runtime-state-core.js";
 import { clone, deepFreeze } from "./direct-lsp-values.js";
@@ -17,6 +17,6 @@ export class DirectLspRuntimeState extends DirectLspRuntimeStateCore {
     this.initializationOptions = deepFreeze(
       clone(options.safe_initialization_options),
     );
-    this.timeoutMs = boundedTimeout(options.request_timeout_ms ?? 10_000);
+    this.timeoutMs = requestTimeoutMs(options.request_timeout_ms);
   }
 }

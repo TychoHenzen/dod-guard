@@ -30,7 +30,8 @@ function registerRequest(
   expectedEpoch: number,
 ): Promise<unknown> {
   return new Promise((resolve, reject) => {
-    // No clamp here: it would cut initialize's 20 s deadline to 5 s.
+    // No clamp here: initialize passes its own 20 s start deadline, and the
+    // runtime state already bounds the read-only request timeout.
     const timer = input.state.scheduler.setTimeout(() => {
       onRequestTimeout({
         ...input,

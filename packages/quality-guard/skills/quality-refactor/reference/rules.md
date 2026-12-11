@@ -214,8 +214,8 @@ directory that holds test-support code the built-in patterns miss, for example
 `--test-path=Scenario/`. A file whose relative path contains the fragment
 counts as test code, so its exports are never subjects of this rule. The
 built-in patterns already cover `test`, `tests`, `__tests__`, `testing`,
-`fixtures`, `harness`, `mocks`, `stubs`, and the `.test.` and `.spec.` name
-forms.
+`fixtures`, `harness`, `mocks`, `stubs`, and the `.test.`, `.spec.` and
+`.test-support.` name forms.
 
 **Rust needs no `--test-path` for its own `#[cfg(test)]` module,** because
 that module lives inside the same file as production code, not in a

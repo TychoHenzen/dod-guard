@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { normalizeGitHubHierarchy } from "./lib/fix-support.mjs";
+import { normalizeGitHubHierarchy } from "./lib/issue-hierarchy.mjs";
 
 const FENCED_BODY = [
   "## Outcome",

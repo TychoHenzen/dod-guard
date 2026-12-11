@@ -29338,8 +29338,10 @@ var READ_ONLY_METHODS = /* @__PURE__ */ new Set([
   "textDocument/documentSymbol",
   "workspace/symbol"
 ]);
-function boundedTimeout(value) {
-  return Number.isFinite(value) && value > 0 ? Math.min(Math.floor(value), SHUTDOWN_TIMEOUT_MS) : SHUTDOWN_TIMEOUT_MS;
+var DEFAULT_REQUEST_TIMEOUT_MS = 1e4;
+var MAX_REQUEST_TIMEOUT_MS = 6e4;
+function requestTimeoutMs(value) {
+  return value !== void 0 && Number.isFinite(value) && value > 0 ? Math.min(Math.floor(value), MAX_REQUEST_TIMEOUT_MS) : DEFAULT_REQUEST_TIMEOUT_MS;
 }
 function isRpcMessage(value) {
   return !!value && typeof value === "object" && value.jsonrpc === "2.0";
@@ -31662,7 +31664,7 @@ var DirectLspRuntimeState = class extends DirectLspRuntimeStateCore {
     this.initializationOptions = deepFreeze3(
       clone2(options.safe_initialization_options)
     );
-    this.timeoutMs = boundedTimeout(options.request_timeout_ms ?? 1e4);
+    this.timeoutMs = requestTimeoutMs(options.request_timeout_ms);
   }
 };
 
