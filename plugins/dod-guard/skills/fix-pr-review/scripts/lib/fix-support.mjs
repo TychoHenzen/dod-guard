@@ -29,8 +29,11 @@ class IssueShapeError extends Error {
 }
 
 function inputShape(input) {
-  if (input === null || typeof input !== "object") {
-    return `a JSON ${input === null ? "null" : typeof input}`;
+  if (input === null) {
+    return "a JSON null";
+  }
+  if (typeof input !== "object") {
+    return `a JSON ${typeof input}`;
   }
   if (Array.isArray(input)) {
     return "an array";

@@ -11,6 +11,7 @@ const SCANNER = fileURLToPath(
     import.meta.url,
   ),
 );
+const PRODUCTION_FINDING = /^lib\/rows\.mjs: .*parseRow/;
 
 // A helper only tests import, a production export only tests import, and the
 // test that imports both.
@@ -25,21 +26,25 @@ const PROJECT = {
   ].join("\n"),
 };
 
-function testOnlyExports(t) {
+function scanProject(t) {
   const root = tempTree(t, PROJECT);
-  const result = spawnSync(
+  return spawnSync(
     process.execPath,
     [SCANNER, ".", `--root=${root}`, "--format=json", "--no-config"],
     { encoding: "utf8" },
   );
-  assert.equal(result.status, 0, result.stderr);
+}
+
+function testOnlyExports(result) {
   return JSON.parse(result.stdout)
     .violations.filter((violation) => violation.rule === "test-only-export")
     .map((violation) => `${violation.file}: ${violation.message}`);
 }
 
 test("a test-support helper's export that only tests import is not test-only-export", (t) => {
-  const found = testOnlyExports(t);
+  const result = scanProject(t);
+  assert.equal(result.status, 0, result.stderr);
+  const found = testOnlyExports(result);
   assert.equal(
     found.some((finding) => finding.startsWith("lib/rows.test-support.mjs")),
     false,
@@ -48,7 +53,9 @@ test("a test-support helper's export that only tests import is not test-only-exp
 });
 
 test("a production export that only tests import keeps its test-only-export", (t) => {
-  const found = testOnlyExports(t);
+  const result = scanProject(t);
+  assert.equal(result.status, 0, result.stderr);
+  const found = testOnlyExports(result);
   assert.equal(found.length, 1, found.join("\n"));
-  assert.match(found[0], /^lib\/rows\.mjs: .*parseRow/);
+  assert.match(found[0], PRODUCTION_FINDING);
 });

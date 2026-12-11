@@ -9,7 +9,10 @@ import { fileURLToPath } from "node:url";
 import { IssueShapeError, normalizeGitHubHierarchy } from "./lib/fix-support.mjs";
 
 const SCRIPT = fileURLToPath(new URL("fix-support.mjs", import.meta.url));
+const USAGE_EXIT = 3;
 const EXPECTED_SHAPE = /expects one issue object with a numeric "number"/;
+const GRAPHQL_HINT = /a whole GraphQL response; pass its data\.repository\.issue/;
+const HIERARCHY_USAGE = /fix-support\.mjs normalize-github-hierarchy --input=<issue\.json>/;
 const ISSUE = {
   body: "## Outcome\nWorks.\n\n## Acceptance criteria\n- [ ] Visible result\n",
   number: 33,
@@ -42,11 +45,11 @@ after(() => {
 
 test("a whole GraphQL response stops with exit 3 and names the expected issue object", () => {
   const run = normalizeFile({ data: { repository: { issue: ISSUE } } });
-  assert.equal(run.status, 3);
+  assert.equal(run.status, USAGE_EXIT);
   assert.equal(run.stdout, "");
   assert.match(run.stderr, EXPECTED_SHAPE);
-  assert.match(run.stderr, /a whole GraphQL response; pass its data\.repository\.issue/);
-  assert.match(run.stderr, /fix-support\.mjs normalize-github-hierarchy --input=<issue\.json>/);
+  assert.match(run.stderr, GRAPHQL_HINT);
+  assert.match(run.stderr, HIERARCHY_USAGE);
 });
 
 test("a bare issue object still normalizes with its acceptance criteria and work items", () => {
