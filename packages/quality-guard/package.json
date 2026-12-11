@@ -5,7 +5,9 @@
   "type": "module",
   "imports": {
     "#quality-guard-*": "./skills/quality-refactor/scripts/lib/*.mjs",
-    "#quality-scan-*": "./skills/quality-refactor/scripts/quality-scan-*.mjs"
+    "#quality-scan-*": "./skills/quality-refactor/scripts/quality-scan-*.mjs",
+    "#commit-gate/*": "./src/commit-gate/*.js",
+    "#mcp-streamable-http": "@modelcontextprotocol/sdk/client/streamableHttp.js"
   },
   "main": "dist/bundle.js",
   "bin": {

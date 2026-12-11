@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseQualityConfig } from "../../../src/commit-gate/config.js";
-import { analyzeCurrentDependencies } from "../../../src/commit-gate/dependency-current.js";
+import { analyzeCurrentDependencies } from "#commit-gate/dependency-current";
 
 test("reports a current forbidden dependency with normalized paths and import", () => {
   const config = parseQualityConfig(

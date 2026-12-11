@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseQualityConfig } from "../../../src/commit-gate/config.js";
-import { analyzeCurrentArchitecture } from "../../../src/commit-gate/current-architecture.js";
-import { analyzeDesignSmells } from "../../../src/commit-gate/design-smells/design-smells.js";
+import { analyzeCurrentArchitecture } from "#commit-gate/current-architecture";
+import { analyzeDesignSmells } from "#commit-gate/design-smells/design-smells";
 
 test("reports harmful-looking receiver chains but excludes fluent markers", () => {
   const config = parseQualityConfig("{}");

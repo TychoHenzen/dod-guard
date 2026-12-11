@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseQualityConfig } from "../../../src/commit-gate/config.js";
-import { analyzeCurrentArchitecture } from "../../../src/commit-gate/current-architecture.js";
+import { analyzeCurrentArchitecture } from "#commit-gate/current-architecture";
 
 test(
   "audits current placement, boundaries, cycles, and encapsulation without " +
