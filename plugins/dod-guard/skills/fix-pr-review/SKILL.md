@@ -38,6 +38,7 @@ A resolved selection is stale: skip it with evidence. An outdated one stays elig
 
 Resolve the parent PBI from the closing issue, a linked issue, or the unambiguous `codex/<issue>-<slug>` branch segment. Stop if none resolves. Read title, body, state, URL and acceptance text for it and its sub-issues through the narrow MCP issue operation; query `subIssues` only if the connector lacks that relationship. Normalize with
 `node "<skill-dir>/scripts/fix-support.mjs" normalize-github-hierarchy --input=<issue.json>`.
+Save the issue object itself, which is `data.repository.issue` from a GraphQL query; any other shape exits 3.
 
 Build one temporary context (head, findings, repo instructions, PBI, children), run the script's `redact-context` subcommand with `--input=<context.json>`, and use only its output in prompts and reports.
 

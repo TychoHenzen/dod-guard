@@ -2,7 +2,12 @@
 import process from "node:process";
 import { parseArgs } from "../../../lib/args.mjs";
 import { readJsonFile } from "../../../lib/read-text.mjs";
-import { normalizeGitHubHierarchy, normalizeGitHubReviewThreads, redactSecrets } from "./lib/fix-support.mjs";
+import {
+  IssueShapeError,
+  normalizeGitHubHierarchy,
+  normalizeGitHubReviewThreads,
+  redactSecrets,
+} from "./lib/fix-support.mjs";
 import { pullRequestMergeState } from "./lib/merge-state.mjs";
 
 const SELECTION_SEPARATOR = /[\s,]+/;
@@ -35,4 +40,12 @@ if (!(args?.input && COMMANDS[command])) {
   process.stderr.write(`${USAGE}\n`);
   process.exit(3);
 }
-process.stdout.write(`${JSON.stringify(COMMANDS[command](args), null, 2)}\n`);
+try {
+  process.stdout.write(`${JSON.stringify(COMMANDS[command](args), null, 2)}\n`);
+} catch (error) {
+  if (!(error instanceof IssueShapeError)) {
+    throw error;
+  }
+  process.stderr.write(`${error.message}\n${USAGE}\n`);
+  process.exit(3);
+}

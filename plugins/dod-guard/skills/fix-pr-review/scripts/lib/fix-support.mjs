@@ -18,7 +18,49 @@ function subIssues(issue) {
   return issue.subIssues?.nodes ?? issue.subIssues ?? [];
 }
 
+const ISSUE_SHAPE =
+  'one issue object with a numeric "number", such as {"number": 33, "title": "...", "body": "...", "subIssues": {"nodes": []}}';
+
+class IssueShapeError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "IssueShapeError";
+  }
+}
+
+function inputShape(input) {
+  if (input === null || typeof input !== "object") {
+    return `a JSON ${input === null ? "null" : typeof input}`;
+  }
+  if (Array.isArray(input)) {
+    return "an array";
+  }
+  if (input.data !== undefined && input.number === undefined) {
+    return "a whole GraphQL response; pass its data.repository.issue";
+  }
+  return `an object with keys ${Object.keys(input).join(", ") || "(none)"}`;
+}
+
+function isIssueObject(input) {
+  return (
+    input !== null &&
+    typeof input === "object" &&
+    !Array.isArray(input) &&
+    Number.isInteger(input.number) &&
+    (input.body === undefined || input.body === null || typeof input.body === "string")
+  );
+}
+
+// A wrong shape would normalize to an empty body and no acceptance criteria,
+// and fix-pr-review would then check findings against an empty contract.
+function requireIssueObject(input) {
+  if (!isIssueObject(input)) {
+    throw new IssueShapeError(`normalize-github-hierarchy expects ${ISSUE_SHAPE}; got ${inputShape(input)}`);
+  }
+}
+
 function normalizeGitHubHierarchy(issue) {
+  requireIssueObject(issue);
   const body = issue.body ?? "";
   return {
     acceptanceCriteria: markdownSection(body, "Acceptance criteria").trim(),
@@ -147,4 +189,4 @@ function normalizeGitHubReviewThreads(payload, selected = []) {
   return chosen;
 }
 
-export { normalizeGitHubHierarchy, normalizeGitHubReviewThreads, redactSecrets };
+export { IssueShapeError, normalizeGitHubHierarchy, normalizeGitHubReviewThreads, redactSecrets };
