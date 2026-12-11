@@ -1,6 +1,5 @@
 import { closeSync, existsSync, ftruncateSync, openSync, writeSync } from "node:fs";
 import { readJsonFile } from "../../../../lib/read-text.mjs";
-import { ignoredPaths } from "./ignored-paths.mjs";
 import { applyRepoLimits, repoLimits } from "./repo-limits.mjs";
 import { baselineMarks } from "./scan-baseline.mjs";
 import { scannerPath } from "./scanner-location.mjs";
@@ -39,7 +38,7 @@ async function scan(args) {
   const scanner = existingScanner(args);
   const out = openSync(args.out, "w+");
   try {
-    runScanner(scanner, args.root, out, ignoredPaths(args.root));
+    runScanner(scanner, args.root, out);
     const raw = JSON.parse(readDescriptor(out));
     const violations = raw.violations ?? [];
     const baseline = await baselineMarks({ scanner, root: args.root, base: args.base, violations });

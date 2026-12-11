@@ -44,10 +44,10 @@ function markPreexisting(violations, classified) {
   return marked;
 }
 
-// The exported tree holds only tracked files, so no ignored path applies to
-// it. Its report is written next to the tree, so the tree's cleanup removes it.
+// The exported tree holds only tracked files. Its report is written next to the
+// tree, so the tree's cleanup removes it.
 function baseViolations(scanner, dir) {
-  return scanToFile(scanner, dir, join(dirname(dir), "base-scan.json"), []).violations ?? [];
+  return scanToFile(scanner, dir, join(dirname(dir), "base-scan.json")).violations ?? [];
 }
 
 // Marks, in place, each head violation the merge base `base` already had.
