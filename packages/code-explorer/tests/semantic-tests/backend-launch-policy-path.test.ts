@@ -8,7 +8,7 @@ import {
 } from "../testing/backend/backend-launch-policy-test-support.js";
 
 it("uses configured platform path comparison \
-and rejects project descendants", () => {
+and rejects project descendants", async () => {
   const windowsIdentity = {
     ...identity,
     canonical_path: "C:\\host\\rust-analyzer.exe",
@@ -24,30 +24,30 @@ and rejects project descendants", () => {
       project_root: "C:\\project",
       platform: "win32",
       allowlist,
-      inspect: () => ({
+      inspect: async () => ({
         ...windowsIdentity,
         canonical_path,
       }),
     });
   assert.equal(
-    create(windowsIdentity.canonical_path).prepare("rust").status,
+    (await create(windowsIdentity.canonical_path).prepare("rust")).status,
     "ready",
   );
   assert.deepEqual(
-    create("C:\\project\\bin\\rust-analyzer.exe").prepare("rust"),
+    await create("C:\\project\\bin\\rust-analyzer.exe").prepare("rust"),
     {
       status: "unavailable",
       code: "backend_identity_unverifiable",
     },
   );
-  assert.deepEqual(create("C:\\host\\other.exe").prepare("rust"), {
+  assert.deepEqual(await create("C:\\host\\other.exe").prepare("rust"), {
     status: "unavailable",
     code: "backend_identity_unverifiable",
   });
 });
 
 it("treats Windows executable path and basename \
-case changes as the same identity", () => {
+case changes as the same identity", async () => {
   let current = {
     ...identity,
     canonical_path: "C:\\HOST\\RUST-ANALYZER.EXE",
@@ -61,12 +61,12 @@ case changes as the same identity", () => {
         executable_basename: "rust-analyzer.exe",
       },
     ],
-    inspect: () => current,
+    inspect: async () => current,
   });
-  assert.equal(launch.prepare("rust").status, "ready");
+  assert.equal((await launch.prepare("rust")).status, "ready");
   current = {
     ...current,
     canonical_path: "c:\\host\\rust-analyzer.exe",
   };
-  assertRustPreparation(launch.prepare("rust"), current.canonical_path);
+  assertRustPreparation(await launch.prepare("rust"), current.canonical_path);
 });

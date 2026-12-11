@@ -7,6 +7,13 @@ export async function tick(): Promise<void> {
   await Promise.resolve();
 }
 
+// A restart prepares its replacement asynchronously, and a fake process drops
+// a reply sent before the client listens, so a test settles every pending
+// promise chain before the replacement answers.
+export function settle(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
 export async function ready(
   process: FakeProcess,
   scheduler = new Scheduler(),

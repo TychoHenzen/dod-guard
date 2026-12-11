@@ -1,17 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EXIT, main } from "./ci-wait.mjs";
+import { EXIT } from "./ci-wait.mjs";
 import { parseArguments } from "./ci-wait-args.mjs";
-import { checkRun, checks, fakeGh, REPOSITORY, SHA } from "./harness/ci-wait-support.mjs";
+import { checkRun, checks, REPOSITORY, runMain, SHA } from "./harness/ci-wait-support.mjs";
 
 const BASE = [`--repository=${REPOSITORY}`, `--sha=${SHA}`, "--attempts=1"];
-
-async function runMain(responses, argv) {
-  const { gh } = fakeGh(responses);
-  const printed = [];
-  const code = await main(argv, { gh, sleep: async () => {}, print: (line) => printed.push(line) });
-  return { code, printed };
-}
 
 test("main returns 0 for passed and prints PASSED", async () => {
   const passed = await runMain([checks([checkRun(1, "completed", "success")])], BASE);

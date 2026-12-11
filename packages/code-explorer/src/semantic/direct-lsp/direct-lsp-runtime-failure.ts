@@ -44,8 +44,14 @@ function recordRestart(
   const delay = state.recordCrash();
   if (delay === undefined) return;
   state.scheduleRestart(() => {
-    const replacement = state.options.restart?.();
-    if (replacement && onRestart)
-      void onRestart(replacement).catch(() => undefined);
+    void restartProcess(state, onRestart).catch(() => undefined);
   }, delay);
+}
+
+async function restartProcess(
+  state: DirectLspRuntimeState,
+  onRestart: ((process: LspProcess) => Promise<void>) | undefined,
+): Promise<void> {
+  const replacement = await state.options.restart?.();
+  if (replacement && onRestart) await onRestart(replacement);
 }

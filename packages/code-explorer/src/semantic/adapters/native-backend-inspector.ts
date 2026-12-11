@@ -14,22 +14,33 @@ export function createNativeBackendInspector(
   language: Language,
   executableBasename: string,
   entrypointBasenames?: readonly string[],
-) => BackendIdentity | undefined {
+) => Promise<BackendIdentity | undefined> {
   const roots = commandRoots.filter(
     (root) => isAbsolute(root) && !(projectRoot && isWithin(projectRoot, root)),
   );
-  return (language, executableBasename, entrypointBasenames = []) => {
-    for (const root of roots) {
-      const candidate = inspectBackendCandidate({
+  return (language, executableBasename, entrypointBasenames = []) =>
+    firstCandidate(roots, (root) =>
+      inspectBackendCandidate({
         language,
         root,
         projectRoot,
         executableBasename,
         entrypointBasenames,
         roots,
-      });
-      if (candidate) return candidate;
-    }
-    return undefined;
-  };
+      }),
+    );
+}
+
+// Roots are tried in order and the first match wins, so the executable under
+// a later root is never run for its version.
+async function firstCandidate(
+  roots: readonly string[],
+  inspectRoot: (root: string) => Promise<BackendIdentity | undefined>,
+): Promise<BackendIdentity | undefined> {
+  for (const root of roots) {
+    // biome-ignore lint/performance/noAwaitInLoops: the first root wins
+    const candidate = await inspectRoot(root);
+    if (candidate) return candidate;
+  }
+  return undefined;
 }

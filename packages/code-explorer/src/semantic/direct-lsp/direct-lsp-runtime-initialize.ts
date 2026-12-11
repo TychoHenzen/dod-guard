@@ -1,11 +1,9 @@
 import { DirectLspError } from "./direct-lsp-error.js";
 import {
-  INITIALIZE_TIMEOUT_MS,
+  BACKEND_START_TIMEOUT_MS,
   isInitializeResult,
-  pythonConfiguration,
 } from "./direct-lsp-protocol.js";
 import type { RestartProcess } from "./direct-lsp-restart-process.js";
-import { fail } from "./direct-lsp-runtime-failure.js";
 import { sendRequest } from "./direct-lsp-runtime-request.js";
 import type { DirectLspRuntimeState } from "./direct-lsp-runtime-state.js";
 
@@ -18,14 +16,14 @@ export async function initializeRuntime(input: {
     state: input.state,
     method: "initialize",
     params: initializeParams(input.state),
-    timeout: INITIALIZE_TIMEOUT_MS,
+    timeout: BACKEND_START_TIMEOUT_MS,
     expectedEpoch: input.expectedEpoch,
     onRestart: input.onRestart,
   });
   if (!(input.state.current(input.expectedEpoch) && isInitializeResult(result)))
     throw new DirectLspError("backend_failed");
   input.state.setServerCapabilities(result.capabilities);
-  checkAfterInitialize(input.state);
+  await checkAfterInitialize(input.state, input.expectedEpoch);
   input.state.send(
     { jsonrpc: "2.0", method: "initialized", params: {} },
     input.expectedEpoch,
@@ -45,8 +43,16 @@ function initializeParams(
   };
 }
 
-function checkAfterInitialize(state: DirectLspRuntimeState): void {
-  const confirmation = state.options.afterInitialize?.();
+async function checkAfterInitialize(
+  state: DirectLspRuntimeState,
+  expectedEpoch: number,
+): Promise<void> {
+  const confirmation = await state.options.afterInitialize?.();
+  // A crash or shutdown can land while the confirmation is read, and its
+  // verdict then belongs to a process that is gone.
+  if (!state.current(expectedEpoch)) {
+    throw new DirectLspError("backend_failed");
+  }
   if (confirmation?.status !== "unavailable") return;
   state.setState("unavailable");
   state.killProcess();

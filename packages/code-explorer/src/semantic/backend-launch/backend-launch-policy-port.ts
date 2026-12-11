@@ -6,8 +6,8 @@ export type BackendLaunchPolicy = {
   prepare(
     language: Language,
     projectConfiguration?: unknown,
-  ): preparation.BackendLaunchPreparation;
+  ): Promise<preparation.BackendLaunchPreparation>;
   confirmInitialized(
     language: Language,
-  ): confirmation.BackendLaunchConfirmation;
+  ): Promise<confirmation.BackendLaunchConfirmation>;
 };
