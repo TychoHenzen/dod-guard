@@ -277,8 +277,9 @@ test("starts a later request so the server can replace a stale embedded runtime"
   await controller.launch();
   assert.equal(port.opened[1].url, "http://127.0.0.1:4411/");
 });
-test("launch action leaves registered-project fixture content unchanged", async () => {
+test("launch action leaves registered-project fixture content unchanged", async (context) => {
   const root = await mkdtemp(join(tmpdir(), "openspec-dashboard-ui-"));
+  context.after(() => rm(root, { recursive: true, force: true }));
   const projectFile = join(root, "tasks.md");
   await writeFile(projectFile, "- [ ] unchanged\n");
   const before = createHash("sha256").update(await readFile(projectFile)).digest("hex");
