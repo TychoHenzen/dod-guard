@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { shadowingRanges } from "#quality-guard-reachability-shadows";
+import { shadowingRanges } from "#quality-guard-rules-reachability-shadows";
 
 const RANGE = { start: 0, end: 9 };
 
