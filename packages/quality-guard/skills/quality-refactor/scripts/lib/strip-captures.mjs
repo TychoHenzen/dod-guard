@@ -4,6 +4,27 @@ function countNewlines(text) {
   return count;
 }
 
+const DOT_QUALIFIER = /(\w*)\s*\.\s*$/;
+
+// The word before the dot that leads to the name at offset: `o` in `o._name`,
+// "" when the dot follows a bracket, and undefined when no dot leads to it.
+function qualifierBefore(content, offset) {
+  return DOT_QUALIFIER.exec(content.slice(0, offset))?.[1];
+}
+
+// Only a name that a dot leads to carries a qualifier, so the id of a plain
+// name keeps the two fields every reader of an interpolation relies on.
+function capturedId(content, openLine, found) {
+  const id = {
+    name: found.name,
+    line: openLine + countNewlines(content.slice(0, found.offset)),
+  };
+  if (found.qualifier !== undefined) {
+    id.qualifier = found.qualifier;
+  }
+  return id;
+}
+
 function identifiersInCapture(content) {
   const colonAt = content.indexOf(":");
   const questionAt = content.indexOf("?");
@@ -13,6 +34,7 @@ function identifiersInCapture(content) {
   return [...content.slice(0, cut).matchAll(/[A-Za-z_]\w*/g)].map((match) => ({
     name: match[0],
     offset: match.index,
+    qualifier: qualifierBefore(content, match.index),
   }));
 }
 
@@ -40,10 +62,9 @@ function readCapture(ctx, cursor, span) {
   const { start, captureStart, close } = span;
   const content = text.slice(captureStart, close);
   const openLine = cursor.line + countNewlines(text.slice(start, captureStart));
-  const ids = identifiersInCapture(content).map(({ name, offset }) => ({
-    name,
-    line: openLine + countNewlines(content.slice(0, offset)),
-  }));
+  const ids = identifiersInCapture(content).map((found) =>
+    capturedId(content, openLine, found),
+  );
   cursor.line += countNewlines(text.slice(start, close + mode.braceCount));
   cursor.index = close + mode.braceCount;
   return ids;

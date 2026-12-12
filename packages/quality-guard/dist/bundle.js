@@ -41646,6 +41646,20 @@ function countNewlines(text3) {
   for (const ch of text3) if (ch === "\n") count += 1;
   return count;
 }
+var DOT_QUALIFIER = /(\w*)\s*\.\s*$/;
+function qualifierBefore(content, offset) {
+  return DOT_QUALIFIER.exec(content.slice(0, offset))?.[1];
+}
+function capturedId(content, openLine, found) {
+  const id = {
+    name: found.name,
+    line: openLine + countNewlines(content.slice(0, found.offset))
+  };
+  if (found.qualifier !== void 0) {
+    id.qualifier = found.qualifier;
+  }
+  return id;
+}
 function identifiersInCapture(content) {
   const colonAt = content.indexOf(":");
   const questionAt = content.indexOf("?");
@@ -41654,7 +41668,8 @@ function identifiersInCapture(content) {
   );
   return [...content.slice(0, cut).matchAll(/[A-Za-z_]\w*/g)].map((match) => ({
     name: match[0],
-    offset: match.index
+    offset: match.index,
+    qualifier: qualifierBefore(content, match.index)
   }));
 }
 function isCaptureDelimiter(run, mode) {
@@ -41679,10 +41694,9 @@ function readCapture(ctx, cursor, span) {
   const { start, captureStart, close } = span;
   const content = text3.slice(captureStart, close);
   const openLine = cursor.line + countNewlines(text3.slice(start, captureStart));
-  const ids = identifiersInCapture(content).map(({ name, offset }) => ({
-    name,
-    line: openLine + countNewlines(content.slice(0, offset))
-  }));
+  const ids = identifiersInCapture(content).map(
+    (found) => capturedId(content, openLine, found)
+  );
   cursor.line += countNewlines(text3.slice(start, close + mode.braceCount));
   cursor.index = close + mode.braceCount;
   return ids;

@@ -1,3 +1,5 @@
+import { lineAt } from "../offsets.mjs";
+
 const STATIC_OR_CONST = /\bconst\b|(?<!')\bstatic\b/;
 // `override` (C#, Kotlin), `@Override` (Java), or a C# explicit interface
 // implementation, whose head ends with the interface name and a dot.
@@ -36,6 +38,14 @@ export function overridesContract(fn, code) {
 export function encloses(outer, inner) {
   return (
     outer !== inner && outer.start < inner.headerStart && inner.end <= outer.end
+  );
+}
+
+/** The names a string interpolation reads on the lines of fn's body. */
+export function interpolationsInFn(fn, context) {
+  const end = lineAt(context.starts, fn.end);
+  return context.interpolations.filter(
+    (id) => id.line >= fn.line && id.line <= end,
   );
 }
 

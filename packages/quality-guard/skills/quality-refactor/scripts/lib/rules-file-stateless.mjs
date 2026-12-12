@@ -1,4 +1,3 @@
-import { lineAt } from "./offsets.mjs";
 import {
   isOverridable,
   isPublic,
@@ -10,15 +9,8 @@ import {
   callsSiblingMethod,
   enclosingClass,
 } from "./rules-file/sibling-calls.mjs";
-import { encloses } from "./rules-file/state-support.mjs";
+import { encloses, interpolationsInFn } from "./rules-file/state-support.mjs";
 import { push } from "./violations.mjs";
-
-function interpolationsInFn(fn, context) {
-  const end = lineAt(context.starts, fn.end);
-  return context.interpolations.filter(
-    (id) => id.line >= fn.line && id.line <= end,
-  );
-}
 
 function touchesState(fn, fields, interpolations) {
   if (/\b(this|self)\b/.test(fn.body)) return true;
