@@ -82,6 +82,7 @@ const PASS_THROUGH_OPTIONS = [
   "projectStatusReader",
   "requiredChecksError",
   "requiredChecksReader",
+  "runJobCounts",
   // biome-ignore lint/security/noSecrets: Option name, not a credential.
   "upToDateRequired",
   "workflowDispatchError",
@@ -165,6 +166,17 @@ export class FixtureClient {
     }
     const runs = nextValue(this.workflowRuns);
     return typeof runs === "function" ? runs(headSha) : runs;
+  }
+
+  // A test scripts the job count of each run it expects to be asked about, so an unexpected read fails loudly.
+  countCiWorkflowRunJobs(runId) {
+    // biome-ignore lint/security/noSecrets: Client method name, not a credential.
+    this.calls.push(["countCiWorkflowRunJobs", runId]);
+    const counts = this.runJobCounts ?? {};
+    if (!(runId in counts)) {
+      throw new Error(`No job count scripted for run ${runId}`);
+    }
+    return counts[runId];
   }
 
   hasCiCheckRuns(headSha) {
