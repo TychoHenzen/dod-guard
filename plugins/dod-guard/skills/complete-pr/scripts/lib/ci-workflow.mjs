@@ -1,16 +1,11 @@
 // The ci.yml Actions workflow of one repository: its runs for a head, its check runs, and a dispatch.
+import { actionsRunId } from "./actions-run-link.mjs";
 import { isCiWorkflowPath } from "./ci-workflow-runs.mjs";
 import { ghJson, ghJsonPages, githubResponseContractError, readNamed } from "./gh-runner.mjs";
 import { readExactHeadCheckRuns } from "./required-checks.mjs";
 
-// ASSUMPTION: GitHub Actions links each job's check run to .../actions/runs/<run id>/job/<job id>.
-const ACTIONS_RUN_LINK = /\/actions\/runs\/(\d+)\/job\//u;
-
 function actionsRunIds(checkRuns) {
-  const ids = checkRuns
-    .filter((checkRun) => checkRun?.app?.slug === "github-actions")
-    .map((checkRun) => ACTIONS_RUN_LINK.exec(checkRun.details_url ?? "")?.[1]);
-  return [...new Set(ids.filter(Boolean))];
+  return [...new Set(checkRuns.map(actionsRunId).filter(Boolean))];
 }
 
 function readRunPath(repository, runId, commandRunner) {

@@ -5,7 +5,11 @@ import { readLinkedIssues } from "./linked-issues.mjs";
 import { readIssueProjectStatuses } from "./project-reads.mjs";
 import { markReady, mergePullRequest, readPullRequest, readPullRequestRefs, updateBranch } from "./pull-requests.mjs";
 import { enableRepositoryAutoMerge, readRepository } from "./repository.mjs";
-import { readRequiredChecks, readRequiresUpToDateBranches } from "./required-checks.mjs";
+import {
+  readRequiredChecks,
+  readRequiredChecksSkippedByRuns,
+  readRequiresUpToDateBranches,
+} from "./required-checks.mjs";
 import { readUnresolvedReviewThreads } from "./review-threads.mjs";
 
 export class GitHubClient {
@@ -47,6 +51,10 @@ export class GitHubClient {
 
   getRequiredChecks(pullRequest) {
     return readRequiredChecks(this.repository, pullRequest, this.#commandRunner);
+  }
+
+  getRequiredChecksSkippedByRuns(pullRequest, runIds) {
+    return readRequiredChecksSkippedByRuns(this.repository, pullRequest, runIds, this.#commandRunner);
   }
 
   requiresUpToDateBranches(branchName) {

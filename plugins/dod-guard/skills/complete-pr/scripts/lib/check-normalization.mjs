@@ -228,4 +228,4 @@ function normalizeRequiredChecks(protection, evidence) {
   return requiredCheckDefinitions(protection).map((definition) => requiredCheckResult(definition, evidence));
 }
 
-export { normalizeCheckRun, normalizeRequiredChecks };
+export { isSkipped, normalizeCheckRun, normalizeRequiredChecks };

@@ -43,6 +43,12 @@ const FORWARDING_ROWS = [
     "repos/owner/repo/branches/master/protection/required_status_checks",
   ],
   [
+    // biome-ignore lint/security/noSecrets: Client method name, not a credential.
+    "getRequiredChecksSkippedByRuns",
+    (client) => client.getRequiredChecksSkippedByRuns({ baseBranch: "master", headSha: "head-1" }, new Set(["2"])),
+    "repos/owner/repo/branches/master/protection/required_status_checks",
+  ],
+  [
     "getCiWorkflowRuns",
     (client) => client.getCiWorkflowRuns("head-1"),
     "repos/owner/repo/actions/workflows/ci.yml/runs?head_sha=head-1&per_page=100",
@@ -105,6 +111,8 @@ test("GitHubClient forwards every method to its resource with the injected runne
     "getPullRequestRefs",
     "getRepository",
     "getRequiredChecks",
+    // biome-ignore lint/security/noSecrets: Client method name, not a credential.
+    "getRequiredChecksSkippedByRuns",
     "getUnresolvedReviewThreads",
     // biome-ignore lint/security/noSecrets: Client method name, not a credential.
     "hasCiCheckRuns",
