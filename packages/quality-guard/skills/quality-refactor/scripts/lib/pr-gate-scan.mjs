@@ -85,9 +85,9 @@ function summarizeScan(parsed) {
 
 // The merge base is exported to a private directory, with no git worktree, so
 // the scan sees exactly the upstream files. `use` runs while the export still
-// exists: the head is scanned with it as its settings root, so only the merge
-// base's .quality-guard.json and line widths count. `excludes` is the gate's
-// own flags plus the merge base's excludePaths.
+// exists and is the head scan's settings root, so the .quality-guard.json
+// settings and line widths come from the merge base. The --exclude flags do
+// not, so a pull request that edits its own gate step can add exclusions.
 export function withMergeBase(options, cwd, use) {
   const mergeBase = git(["merge-base", options.base, "HEAD"], cwd).trim();
   const { dir, cleanup } = exportTree(cwd, mergeBase);

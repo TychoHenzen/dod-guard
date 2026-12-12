@@ -4,12 +4,12 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after } from "node:test";
-import { HEAD, MERGE, PULL } from "../closure-legacy.fake-gh.mjs";
 import { recordComments } from "../closure-records.mjs";
 import { FixtureClient, pull } from "../complete-pr.test-support.mjs";
 import { createCompletionRecorder } from "../completion-recorder.mjs";
 import { readLinkedIssues } from "../linked-issues.mjs";
 import { fakeGitHub } from "./closure-fake-github.mjs";
+import { HEAD, MERGE, PULL } from "./closure-legacy-fake-gh.mjs";
 
 // One folder per test file holds every handoff file it writes. The test run fails on any temp folder left
 // behind, so the folder is removed once the file's tests finish.

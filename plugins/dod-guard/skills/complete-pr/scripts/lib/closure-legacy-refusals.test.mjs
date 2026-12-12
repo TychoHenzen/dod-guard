@@ -1,9 +1,9 @@
 // Tests for the record-legacy refusals about the issue and its records: each row changes one field of an
 // accepted delivery, and the command must stop with that row's reason before it writes anything.
 import { test } from "node:test";
-import { HEAD, MERGE } from "./closure-legacy.fake-gh.mjs";
 import { expectRefusal } from "./closure-legacy.test-support.mjs";
 import { renderCompletionRecord } from "./closure-records.mjs";
+import { HEAD, MERGE } from "./harness/closure-legacy-fake-gh.mjs";
 
 // Spelled apart from the guard's own list, so a record name added to or dropped from the guard fails here.
 const STRUCTURED_RECORD_NAMES = [

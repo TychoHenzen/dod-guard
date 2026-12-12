@@ -3,16 +3,15 @@
 import { rmSync } from "node:fs";
 import { readHandoffMatrix } from "../../../../lib/handoff-matrix.mjs";
 import { readJsonFile, readTextFile } from "../../../../lib/read-text.mjs";
-import { REPOSITORY_NAME } from "../../../../lib/repository-identity.mjs";
 import { applyClosures } from "./closure-apply.mjs";
 import { recordCompletion } from "./closure-completion.mjs";
 import { annotateSnapshot } from "./closure-delivery.mjs";
 import { recordLegacy, recordOrdinary } from "./closure-legacy-command.mjs";
 import { childList, given, snapshotOptions } from "./closure-options.mjs";
 import { planClosures } from "./closure-plan.mjs";
-import { buildClosureSnapshot, writeClosureSnapshot } from "./closure-snapshot.mjs";
+import { writeClosureSnapshot } from "./closure-snapshot.mjs";
+import { snapshot } from "./closure-snapshot-command.mjs";
 import { runGh } from "./gh-runner.mjs";
-import { snapshotRunner } from "./snapshot-conditional.mjs";
 
 const RECORD_FILE_OPTIONS = ["repository", "result", "handoff-file"];
 
@@ -40,33 +39,6 @@ function annotate(args) {
   rmSync(args.output, { force: true });
   writeClosureSnapshot(args.output, annotated);
   return { output: args.output, repository: annotated.repository, items: annotated.items.length };
-}
-
-// The snapshot reads pass the exit codes they can read, such as the 1 of an HTTP 404; apply and
-// record pass none, so any non-zero exit throws. The snapshot's own reads are conditional
-// (snapshot-conditional.mjs), and the summary says what GitHub charged for them. A runner the caller
-// passes is used as it is. The command's own runner first confirms the pages the last snapshot of the
-// repository read, several at a time, and saves the pages this one read once the snapshot is written.
-function snapshot(args, passed) {
-  if (!(given(args.output) && REPOSITORY_NAME.test(args.repository ?? ""))) {
-    return false;
-  }
-  // A failed build must never leave an earlier snapshot for plan or apply to read, so the old file goes first.
-  rmSync(args.output, { force: true });
-  const runner = passed ?? snapshotRunner({ repository: args.repository });
-  const built = buildClosureSnapshot({ repository: args.repository, runner });
-  writeClosureSnapshot(args.output, built);
-  runner.remember?.();
-  return {
-    output: args.output,
-    repository: built.repository,
-    projectNumber: built.project.number,
-    items: built.items.length,
-    issues: built.issues.length,
-    pullRequests: built.pullRequests.length,
-    unlinkedPullRequests: built.unlinkedPullRequests.length,
-    ...(runner.requests ? { requests: { ...runner.requests } } : {}),
-  };
 }
 
 function record(args, runner = runGh) {
