@@ -60,7 +60,7 @@ async function baselinedScan({ scanner, root, base, out }) {
   const files = gate.changedFiles(base, root);
   const { dir, cleanup } = gate.exportTree(root, base);
   try {
-    runScanner(scanner, root, out, dir);
+    runScanner({ scanner, root, fd: out, settingsRoot: dir });
     const raw = JSON.parse(readDescriptor(out));
     const violations = raw.violations ?? [];
     const classified = gate.classifyChanges({ files, head: violations, base: baseViolations(scanner, dir) });

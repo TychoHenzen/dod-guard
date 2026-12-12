@@ -16,7 +16,7 @@ function readDescriptor(fd) {
 // ignores, so no ignored path is passed here. `settingsRoot` is the folder
 // whose .quality-guard.json and line-width configs the scan reads, for a scan
 // whose own tree must not set its limits. Without one the scan reads `root`.
-function runScanner(scanner, root, fd, settingsRoot) {
+function runScanner({ scanner, root, fd, settingsRoot }) {
   const args = [scanner, ".", `--root=${root}`, "--format=json"];
   if (settingsRoot !== undefined) {
     args.push(`--settings-root=${settingsRoot}`);
@@ -38,7 +38,7 @@ function runScanner(scanner, root, fd, settingsRoot) {
 function scanToFile(scanner, root, path) {
   const fd = openSync(path, "w+");
   try {
-    runScanner(scanner, root, fd);
+    runScanner({ scanner, root, fd });
     return JSON.parse(readDescriptor(fd));
   } finally {
     closeSync(fd);

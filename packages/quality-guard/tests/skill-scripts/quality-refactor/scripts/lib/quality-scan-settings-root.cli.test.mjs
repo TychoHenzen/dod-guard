@@ -46,7 +46,7 @@ function lineLengthFiles(root, ...flags) {
     .sort();
 }
 
-test("a scan with no settings root uses the scanned folder's own settings", (t) => {
+test("a plain scan reads the scanned folder's own settings", (t) => {
   const root = folder(t, {
     ...SOURCES,
     ".editorconfig": WIDTH_400,
@@ -55,7 +55,7 @@ test("a scan with no settings root uses the scanned folder's own settings", (t) 
   assert.deepEqual(lineLengthFiles(root), []);
 });
 
-test("a settings root replaces the scanned folder's width and excludePaths", (t) => {
+test("a settings root replaces own width and excludePaths", (t) => {
   const own = folder(t, {
     ...SOURCES,
     ".editorconfig": WIDTH_400,
@@ -70,7 +70,7 @@ test("a settings root replaces the scanned folder's width and excludePaths", (t)
   ]);
 });
 
-test("a settings root with no config files leaves the scan at the default width", (t) => {
+test("a settings root without configs leaves the default width", (t) => {
   const own = folder(t, { ...SOURCES, ".editorconfig": WIDTH_400 });
   const settings = folder(t, { "README.md": "none\n" });
   assert.deepEqual(lineLengthFiles(own, `--settings-root=${settings}`), [

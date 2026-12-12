@@ -35,13 +35,13 @@ function newLongLine(t, headConfig) {
   });
 }
 
-test("raising max_line_length in the pull request does not let a new long line through", (t) => {
+test("a raised max_line_length does not let a new long line through", (t) => {
   const result = runGate(newLongLine(t, { [EDITORCONFIG]: WIDTH_RAISED }));
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, NEW_LONG_LINE);
 });
 
-test("adding a biome.json in the pull request does not let a new long line through", (t) => {
+test("an added biome.json does not let a new long line through", (t) => {
   const biome = { formatter: { lineWidth: BIOME_WIDTH } };
   const result = runGate(newLongLine(t, { "biome.json": biome }));
   assert.equal(result.status, 1, result.stderr);
@@ -58,7 +58,7 @@ function untouchedLongLine(t, headConfig) {
   });
 }
 
-test("raising max_line_length in the pull request does not pay the cleanup quota", (t) => {
+test("a raised max_line_length does not pay the cleanup quota", (t) => {
   const repo = untouchedLongLine(t, { [EDITORCONFIG]: WIDTH_RAISED });
   const result = runGate(repo, "--fix-medium-high=1");
   assert.equal(result.status, 1, result.stderr);
@@ -67,7 +67,7 @@ test("raising max_line_length in the pull request does not pay the cleanup quota
   assert.match(report, OLD_LONG_LINE);
 });
 
-test("removing the long line still pays the cleanup quota after the width is raised", (t) => {
+test("removing the long line pays the quota after a raised width", (t) => {
   const repo = pullRequest(t, {
     base: {
       [EDITORCONFIG]: WIDTH_BASE,

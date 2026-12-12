@@ -55,8 +55,7 @@ function spawnFailure(result) {
 }
 
 // settingsRoot: the folder whose .quality-guard.json and line-width configs
-// judge the scan. The gate passes the merge base's export for both scans, so a
-// pull request that edits its own limits changes nothing about its own result.
+// judge the scan; the gate passes the merge base's export for both scans.
 // excludes: the gate's own --exclude flags, on top of that file's excludePaths.
 export function scanViolations(dir, { excludes, settingsRoot }) {
   const args = [
@@ -86,10 +85,9 @@ function summarizeScan(parsed) {
 
 // The merge base is exported to a private directory, with no git worktree, so
 // the scan sees exactly the upstream files. `use` runs while the export still
-// exists, because the head must be scanned with the merge base as its settings
-// root: its .quality-guard.json and line-width configs are the only ones that
-// count. `excludes` is what the gate treats as excluded: its own flags plus
-// the merge base's excludePaths.
+// exists: the head is scanned with it as its settings root, so only the merge
+// base's .quality-guard.json and line widths count. `excludes` is the gate's
+// own flags plus the merge base's excludePaths.
 export function withMergeBase(options, cwd, use) {
   const mergeBase = git(["merge-base", options.base, "HEAD"], cwd).trim();
   const { dir, cleanup } = exportTree(cwd, mergeBase);
