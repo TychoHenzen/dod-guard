@@ -150,11 +150,15 @@ already applies to rules the repository turned on as errors.
   repository-relative path) lists code that is not the repository's own.
   `registeredAttributes` lists C# attribute names, beyond the built-in
   `GlobalClass`, whose classes are built by reflection and so are never a
-  `dead-export`. The scanner reads both keys itself. The gate passes
-  `--no-config` and reads both from the merge base for both scans, as
-  `--exclude` and `--registered-attribute` flags, so a pull request cannot
-  loosen its own rules. It exits 2 on an invalid file or on a HEAD scan of
-  zero files, and lists changed files it skipped. The commit gate's
+  `dead-export`. The scanner reads both keys itself, from `--root` or from
+  `--settings-root` when given. A pull request is judged by the limits its
+  merge base had: the gate and review-pr's `scan` pass `--settings-root`
+  with the merge base's export, which moves the read of this file and of every
+  line-width config (Biome, `.editorconfig`, ruff) to that folder, so a pull
+  request cannot loosen its own rules or widen its own lines. A new setting
+  the scanner reads from the tree must go through that one folder too. The
+  gate exits 2 on an invalid file or on a HEAD scan of zero files, and lists
+  changed files it skipped. The commit gate's
   TypeScript reader must accept and reject the same file; the parity test
   holds them together.
 - Inside a git repository the scan reads the checkout through one view, built

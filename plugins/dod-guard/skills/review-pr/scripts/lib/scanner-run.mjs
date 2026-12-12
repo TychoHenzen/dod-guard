@@ -13,9 +13,15 @@ function readDescriptor(fd) {
 
 // The whole-repository report runs to megabytes, so the scanner writes straight
 // to the descriptor instead of through a pipe. The scanner leaves out what git
-// ignores, so no ignored path is passed here.
-function runScanner(scanner, root, fd) {
-  const result = spawnSync(process.execPath, [scanner, ".", `--root=${root}`, "--format=json"], {
+// ignores, so no ignored path is passed here. `settingsRoot` is the folder
+// whose .quality-guard.json and line-width configs the scan reads, for a scan
+// whose own tree must not set its limits. Without one the scan reads `root`.
+function runScanner({ scanner, root, fd, settingsRoot }) {
+  const args = [scanner, ".", `--root=${root}`, "--format=json"];
+  if (settingsRoot !== undefined) {
+    args.push(`--settings-root=${settingsRoot}`);
+  }
+  const result = spawnSync(process.execPath, args, {
     cwd: root,
     stdio: ["ignore", fd, "pipe"],
     shell: false,
@@ -32,7 +38,7 @@ function runScanner(scanner, root, fd) {
 function scanToFile(scanner, root, path) {
   const fd = openSync(path, "w+");
   try {
-    runScanner(scanner, root, fd);
+    runScanner({ scanner, root, fd });
     return JSON.parse(readDescriptor(fd));
   } finally {
     closeSync(fd);
