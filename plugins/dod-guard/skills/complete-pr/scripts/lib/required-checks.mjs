@@ -56,22 +56,31 @@ function readStatusCheckProtection(repository, branchName, commandRunner) {
   return protectionResponse.data ?? {};
 }
 
-// The "require branches to be up to date before merging" rule is the strict flag of the required status checks.
-export function readRequiresUpToDateBranches(repository, branchName, commandRunner) {
-  return readStatusCheckProtection(repository, branchName, commandRunner)?.strict === true;
-}
-
-export function readRequiredChecks(repository, pullRequest, commandRunner) {
+// Null when the base branch requires no status checks, else the protection with the head's runs and statuses.
+function readRequiredCheckEvidence(repository, pullRequest, commandRunner) {
   const protection = readStatusCheckProtection(repository, pullRequest.baseBranch, commandRunner);
   if (protection === null) {
-    return [];
+    return null;
   }
   const checkRuns = readExactHeadCheckRuns(
     `repos/${repository}/commits/${pullRequest.headSha}/check-runs?per_page=100`,
     commandRunner,
   );
   const statuses = readCommitStatuses(repository, pullRequest.headSha, commandRunner);
-  return normalizeRequiredChecks(protection, { checkRuns, statuses, headSha: pullRequest.headSha });
+  return { checkRuns, headSha: pullRequest.headSha, protection, statuses };
+}
+
+// The "require branches to be up to date before merging" rule is the strict flag of the required status checks.
+export function readRequiresUpToDateBranches(repository, branchName, commandRunner) {
+  return readStatusCheckProtection(repository, branchName, commandRunner)?.strict === true;
+}
+
+export function readRequiredChecks(repository, pullRequest, commandRunner) {
+  const evidence = readRequiredCheckEvidence(repository, pullRequest, commandRunner);
+  if (evidence === null) {
+    return [];
+  }
+  return normalizeRequiredChecks(evidence.protection, evidence);
 }
 
 // Protection keeps no history and GitHub merged only once every check then required passed, so a check
@@ -81,4 +90,4 @@ export function readMergedRequiredChecks(repository, pullRequest, commandRunner)
   return readRequiredChecks(repository, pullRequest, commandRunner).filter((check) => check.state !== "MISSING");
 }
 
-export { readExactHeadCheckRuns };
+export { readExactHeadCheckRuns, readRequiredCheckEvidence };

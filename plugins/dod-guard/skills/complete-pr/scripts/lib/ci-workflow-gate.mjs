@@ -42,7 +42,7 @@ async function pollCiWorkflowRun(client, pullRequest, recovery) {
 
 async function readOrDispatchCiWorkflow(client, pullRequest, recovery) {
   const { headSha } = pullRequest;
-  const state = await readCiWorkflowState(client, headSha);
+  const state = await readCiWorkflowState(client, pullRequest);
   if (state) {
     return state;
   }

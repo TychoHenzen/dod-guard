@@ -1,5 +1,6 @@
 // Folds the exact-head ci.yml runs into one pending or pass state.
 import { normalizeCheckRun } from "./check-normalization.mjs";
+import { requireHandStartedRunsRanRequiredChecks } from "./ci-dispatched-run-gate.mjs";
 import { requireCiWorkflowRun } from "./ci-workflow-runs.mjs";
 import { stop } from "./completion-error.mjs";
 
@@ -25,7 +26,9 @@ function ciWorkflowStateLabel(check) {
   return check.state ?? "<missing>";
 }
 
-async function readCiWorkflowState(client, headSha) {
+// "pass" means every run succeeded and no required check rests on a skip by a hand-started run.
+async function readCiWorkflowState(client, pullRequest) {
+  const { headSha } = pullRequest;
   const runs = requireCiWorkflowRun(await client.getCiWorkflowRuns(headSha), headSha, (run) =>
     client.countCiWorkflowRunJobs(run.id),
   );
@@ -43,6 +46,7 @@ async function readCiWorkflowState(client, headSha) {
   if (sawPendingRun) {
     return "pending";
   }
+  await requireHandStartedRunsRanRequiredChecks(client, pullRequest, runs);
   return "pass";
 }
 

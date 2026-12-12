@@ -45,10 +45,11 @@ function handleCiDispatchReadError(readError, dispatchError, headSha) {
   stop("ci_workflow_dispatch_ambiguous", message);
 }
 
-async function readCiDispatchResult(client, headSha, dispatchError) {
+async function readCiDispatchResult(client, pullRequest, dispatchError) {
+  const { headSha } = pullRequest;
   let state;
   try {
-    state = await readCiWorkflowState(client, headSha);
+    state = await readCiWorkflowState(client, pullRequest);
   } catch (readError) {
     return handleCiDispatchReadError(readError, dispatchError, headSha);
   }
@@ -74,7 +75,7 @@ async function dispatchMissingCiWorkflow(client, pullRequest, recovery) {
   } catch (error) {
     dispatchError = error;
   }
-  return readCiDispatchResult(client, headSha, dispatchError);
+  return readCiDispatchResult(client, pullRequest, dispatchError);
 }
 
 export { dispatchMissingCiWorkflow, requireTrustedCiHead };
