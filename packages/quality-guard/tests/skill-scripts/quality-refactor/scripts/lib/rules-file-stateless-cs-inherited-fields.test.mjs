@@ -69,6 +69,19 @@ const USES_INHERITED_FIELD = [
   ["a ref argument", "private int Swap() => Cpu.Exchange(ref _slot, 1);"],
   ["a lambda body", "private int Pick(int[] a) => a.Count(x => x > _min);"],
   ["an interpolation", 'private string Label() => $"item {_name}";'],
+  [
+    "an interpolated member of this",
+    'private string Label() => $"item {this._name}";',
+  ],
+  ["a ternary branch", "private int Pick(bool c) => c? _a : 0;"],
+  [
+    "a ternary branch with a call",
+    "private int Pick(bool c) => c? _a.Next() : 0;",
+  ],
+  [
+    "a ternary branch after an index",
+    "private int Pick(bool[] a) => a[0]? _b : 0;",
+  ],
   ["a double underscore", "private int Peek() => __cursor;"],
   ["an underscore PascalCase call", "private void Wake() { _Ready(); }"],
 ];

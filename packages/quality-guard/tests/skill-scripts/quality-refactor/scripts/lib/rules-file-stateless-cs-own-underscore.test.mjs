@@ -28,9 +28,26 @@ const DECLARES_ITS_OWN = [
     "an array local",
     "private int F(int v) { int[] _a = new int[v]; return 1; }",
   ],
+  ["a nullable local", "private int F(int v) { int? _a = v; return _a ?? 0; }"],
+  [
+    "a nullable reference local",
+    "private int F(string s) { string? _s = s; return _s?.Length ?? 0; }",
+  ],
+  [
+    "a nullable generic local",
+    "private int F() { List<int>? _a = null; return _a?.Count ?? 0; }",
+  ],
+  [
+    "a nullable array local",
+    "private int F() { int[]? _a = null; return _a?.Length ?? 0; }",
+  ],
   [
     "a foreach variable",
     "private void F(int[] a) { foreach (var _x in a) {} }",
+  ],
+  [
+    "a nullable foreach variable",
+    "private void F(int[] a) { foreach (int? _x in a) {} }",
   ],
   [
     "an out variable",
@@ -60,6 +77,14 @@ const DECLARES_ITS_OWN = [
   ["a discard", "private void F(int v) { _ = v.ToString(); }"],
   ["a lambda discard", "private int F(int[] a) => a.Count(_ => true);"],
   ["a member of another object", "private int F(StaffReport o) => o._count;"],
+  [
+    "a member of another object in an interpolation",
+    'private string F(StaffReport o) => $"{o._count}";',
+  ],
+  [
+    "a member of a call result in an interpolation",
+    'private string F(StaffReport o) => $"{o.Next()._count}";',
+  ],
 ];
 
 for (const [label, member] of DECLARES_ITS_OWN) {

@@ -39,15 +39,30 @@ const EXPRESSION_WORDS = new Set([
 // Each pattern finds a name that a type, `var` or a lambda arrow declares.
 // A gap is a space or tab only, so a name on the next line stays a use.
 // The generic form has no `(`, `;` or `=`, so `a < b && c > _x` is no type.
+// A `?` right after the type makes it nullable (`int? _a`), and it is the
+// first half of a ternary too (`c? _a : _b`), so `nullable` marks the match
+// that declaredByShape keeps only where a declarator can end.
 const DECLARATIONS = [
-  new RegExp(String.raw`\b(?<word>\w+)[ \t]+(?<name>${NAME})\b`, "g"),
   new RegExp(
-    String.raw`\w[ \t]*<[\w.,\s<>?\[\]]*>\??[ \t]+(?<name>${NAME})\b`,
+    String.raw`\b(?<word>\w+)(?<nullable>\?)?[ \t]+(?<name>${NAME})\b`,
     "g",
   ),
-  new RegExp(String.raw`\]\??[ \t]+(?<name>${NAME})\b`, "g"),
+  new RegExp(
+    String.raw`\w[ \t]*<[\w.,\s<>?\[\]]*>(?<nullable>\?)?[ \t]+(?<name>${NAME})\b`,
+    "g",
+  ),
+  new RegExp(
+    String.raw`\](?<nullable>\?)?[ \t]+(?<name>${NAME})\b`,
+    "g",
+  ),
   new RegExp(String.raw`(?<![.\w$])(?<name>${NAME})\s*=>`, "g"),
 ];
+
+// What follows a declared name: `= v`, the end of a statement, the next
+// declarator or parameter, the `)` that closes a list, or `in` of a foreach.
+// ASSUMPTION: a ternary branch that starts with an unspaced `?` and assigns
+// (`c? _a = 1 : 2`) is too rare to tell apart from `int? _a = 1`.
+const DECLARATOR_END = /^\s*(?:=(?![=>])|[;,)]|in\b)/;
 
 // `(_a, _b) => ...` and `var (_a, _b) = ...` list names with no type.
 const NAME_LISTS = [/\(([^()]*)\)\s*=>/g, /\bvar\s*\(([^()]*)\)/g];
@@ -61,9 +76,14 @@ function listedNames(body, pattern) {
   );
 }
 
+function endsDeclarator(body, match) {
+  return DECLARATOR_END.test(body.slice(match.index + match[0].length));
+}
+
 function declaredByShape(body, pattern) {
   return [...body.matchAll(pattern)]
     .filter((match) => !EXPRESSION_WORDS.has(match.groups.word))
+    .filter((match) => !match.groups.nullable || endsDeclarator(body, match))
     .map((match) => match.groups.name);
 }
 
@@ -81,15 +101,25 @@ function declaredNames(fn) {
   ]);
 }
 
+// A name after a dot in an interpolation carries the word before the dot, as
+// strip-captures reads it. `this` and `base` lead to the object's own fields.
+const OWN_RECEIVERS = new Set(["this", "base"]);
+
+function isOwnUse(id) {
+  return id.qualifier === undefined || OWN_RECEIVERS.has(id.qualifier);
+}
+
 /**
  * Bare `_name` uses in the body and in string interpolations that the method
- * does not declare. A name after a dot belongs to another object.
+ * does not declare. A name after a dot belongs to another object, unless the
+ * dot follows `this` or `base`.
  */
 export function undeclaredFieldUses(fn, interpolations) {
   const declared = declaredNames(fn);
   const used = [
     ...[...fn.body.matchAll(BARE_USE)].map((match) => match[0]),
     ...interpolations
+      .filter(isOwnUse)
       .map((id) => id.name)
       .filter((name) => UNDERSCORE_NAME.test(name)),
   ];

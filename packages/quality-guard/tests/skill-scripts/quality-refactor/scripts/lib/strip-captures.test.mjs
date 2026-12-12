@@ -35,3 +35,20 @@ test("a C# interpolated string yields every identifier it reads", () => {
     { name: "_name", line: 1 },
   ]);
 });
+
+test("a C# member after a dot carries the word before the dot", () => {
+  const { interpolations } = strip(
+    'var s = $"{o._name} {this._id} {o.Next()._n} {_own}";',
+    "cs",
+  );
+  assert.deepEqual(interpolations, [
+    { name: "o", line: 1 },
+    { name: "_name", line: 1, qualifier: "o" },
+    { name: "this", line: 1 },
+    { name: "_id", line: 1, qualifier: "this" },
+    { name: "o", line: 1 },
+    { name: "Next", line: 1, qualifier: "o" },
+    { name: "_n", line: 1, qualifier: "" },
+    { name: "_own", line: 1 },
+  ]);
+});
