@@ -29,7 +29,7 @@ Sort the ticket before "Preflight checkpoint", at the verified head. The ordinar
 node <skill-dir>/scripts/ordinary-proof.mjs --repository=<owner/repository> --pull=<pull-request-number> --head-sha=<verified-head-sha>
 ```
 
-- Exit 0, outcome `ordinary`: the ticket is on the ordinary path. Skip "Structured finalization proof" and "Pending exact-head CI", and of "Preflight checkpoint" keep only its draft-skipped recovery. An ordinary ticket has no handoff, and the helper waits for every required check at the exact pushed head before it merges. Continue at "Review threads".
+- Exit 0, outcome `ordinary`: the ticket is on the ordinary path. Skip "Structured finalization proof" and "Pending exact-head CI", and of "Preflight checkpoint" keep only its draft-skipped recovery. An ordinary ticket has no handoff, so a conflict triage record goes in a pull request comment, as "Record" in `standards/conflict-triage.md` says. The helper waits for every required check at the exact pushed head before it merges. Continue at "Review threads".
 - Exit 3, outcome `structured`: the issue carries a structured record or comment, listed under `markers`. Run every other section as written, starting with "Preflight checkpoint".
 - Exit 1, outcome `refused`: stop with the printed `reasons` before any ready, auto-merge, CI dispatch, or merge. Fix a gap in the pull request body, such as an unchecked or missing criterion, only when that criterion has fresh evidence at the verified head, then rerun the proof.
 - Exit 2: a usage error or a failed read. Stop and report it.

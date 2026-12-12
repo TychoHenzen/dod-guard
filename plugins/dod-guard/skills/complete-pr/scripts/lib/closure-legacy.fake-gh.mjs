@@ -9,6 +9,7 @@ const HEAD = "a".repeat(SHA_LENGTH);
 const MERGE = "b".repeat(SHA_LENGTH);
 const REPOS_PATH = /^repos\//;
 const ISSUE_COMMENTS = /\/issues\/61\/comments/;
+const PULL_COMMENTS = /\/issues\/62\/comments/;
 const CHECK_RUNS = /^repos\/o\/r\/commits\/([0-9a-f]{40})\/check-runs/;
 const COMMIT_STATUS = /^repos\/o\/r\/commits\/([0-9a-f]{40})\/status/;
 const BODY_PREFIX = "body=";
@@ -82,7 +83,8 @@ function answerRead(state, endpoint) {
   return shaRead(state, endpoint) ?? NOT_FOUND;
 }
 
-// The runner answers every gh call from state. Only the comments read answers with the comment list; the
+// The runner answers every gh call from state. Only the comments reads answer with a comment list (the
+// issue's from state.comments, the pull request's from state.pullComments, empty when unset); the
 // check-run and status reads also slurp pages.
 function runnerOf(state) {
   return (args) => {
@@ -90,6 +92,9 @@ function runnerOf(state) {
     const endpoint = String(args.find((value) => REPOS_PATH.test(String(value))));
     if (args.includes("--slurp") && ISSUE_COMMENTS.test(endpoint)) {
       return reply([state.comments]);
+    }
+    if (args.includes("--slurp") && PULL_COMMENTS.test(endpoint)) {
+      return reply([state.pullComments ?? []]);
     }
     return answerWrite(state, { method: methodOf(args), endpoint, args }) ?? answerRead(state, endpoint);
   };

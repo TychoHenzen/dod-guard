@@ -84,6 +84,16 @@ test("a handoff comment sends the ticket to the structured sections even when th
   assert.deepEqual(result.json.markers, ["issue #61 has an implementation handoff comment"]);
 });
 
+// The ordinary route keeps its conflict triage record in a pull request comment (standards/conflict-triage.md,
+// "Record"), so a pull request that carries one is still an ordinary ticket.
+test("a conflict triage comment on the pull request leaves the ticket ordinary", () => {
+  const fx = ordinaryFixture();
+  fx.state.pullComments = [{ id: 9, body: "## Conflict triage\n\n- Base: `bbb`\n- Merge: none\n" }];
+  const result = prove(fx);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.json, { outcome: "ordinary", pull: 62, issue: 61, headSha: HEAD });
+});
+
 test("bad options exit 2 with the usage, and a failed read exits 2", () => {
   const fx = ordinaryFixture();
   for (const argv of [[], ["--repository=o/r", "--pull=62", "--head-sha=abc"], ["--pull=x", ...ARGS.slice(1)]]) {
