@@ -16,8 +16,8 @@ import { collectFiles, loadFiles } from "./lib/walk.mjs";
 
 // The width resolver is built per scan, so a Biome config fixed between runs
 // is read fresh on the next one.
-function scanEachFile({ files, config, view }) {
-  const widthFor = createWidthResolver(view.root);
+function scanEachFile({ files, config, view, settingsRoot }) {
+  const widthFor = createWidthResolver(view.root, settingsRoot);
   const scans = new Map();
   let violations = [];
   for (const file of files) {
@@ -51,7 +51,8 @@ export function scan(options, config) {
   // target must still see scenes and project files that reference its
   // exported types.
   const manifests = collectManifests(view, options.excludes);
-  const perFile = scanEachFile({ files, config, view });
+  const settingsRoot = options.settingsRoot ?? root;
+  const perFile = scanEachFile({ files, config, view, settingsRoot });
   const scans = perFile.scans;
   let violations = perFile.violations.concat(
     checkProject({ view, files, scans, config, manifests }),

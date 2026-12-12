@@ -18,8 +18,13 @@ export const USAGE = `quality-scan [paths...] [options]
                              reflection, so they are never dead exports
                              (repeatable; GlobalClass is built in)
   --root=<dir>               anchor for relative paths (default: cwd)
-  --no-config                ignore <root>/.quality-guard.json (the gate passes
-                             its own --exclude and --registered-attribute lists)
+  --settings-root=<dir>      read .quality-guard.json and the line-width configs
+                             (Biome, .editorconfig, ruff) from this folder
+                             instead of <root>; the gate and review-pr pass
+                             the merge base's export, so a pull request cannot
+                             change the limits that judge it
+  --no-config                ignore .quality-guard.json (in <settings-root>
+                             when given, else <root>)
   --top=N                    text mode: show N worst files (default 15)
 
 Rules: ${ALL_RULES.join(", ")}`;
