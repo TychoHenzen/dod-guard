@@ -26,7 +26,9 @@ function ciWorkflowStateLabel(check) {
 }
 
 async function readCiWorkflowState(client, headSha) {
-  const runs = requireCiWorkflowRun(await client.getCiWorkflowRuns(headSha), headSha);
+  const runs = requireCiWorkflowRun(await client.getCiWorkflowRuns(headSha), headSha, (run) =>
+    client.countCiWorkflowRunJobs(run.id),
+  );
   if (!runs) {
     return null;
   }
