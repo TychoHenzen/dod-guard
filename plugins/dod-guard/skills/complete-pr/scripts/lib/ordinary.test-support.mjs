@@ -2,7 +2,7 @@
 // body closes it, declares the ordinary path, and checks both items. The state object feeds the fake gh
 // runner of the record-legacy tests, which answers the same issue and pull request numbers.
 // biome-ignore-all lint/style/useNamingConvention: the fixture mirrors GitHub REST field names, which are snake_case
-import { HEAD, ISSUE, MERGE, PULL, REPO, runnerOf } from "./closure-legacy.fake-gh.mjs";
+import { HEAD, ISSUE, MERGE, PULL, REPO, runnerOf } from "./harness/closure-legacy-fake-gh.mjs";
 
 const CRITERIA = ["The proof passes an ordinary pull request.", "The record posts once."];
 const DECLARATION = "- Handoff: none, ordinary path";

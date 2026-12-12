@@ -5,12 +5,12 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { HEAD, MERGE, REPO } from "./closure-legacy.fake-gh.mjs";
 import { recordComments } from "./closure-records.mjs";
 import { createCompletionRecorder } from "./completion-recorder.mjs";
 import { CLOSING_ISSUE, closingComments } from "./harness/closure-completion-cases.mjs";
 import { mergeResult, REPOSITORY } from "./harness/closure-deliveries.mjs";
 import { fakeGitHub } from "./harness/closure-fake-github.mjs";
+import { HEAD, MERGE, REPO } from "./harness/closure-legacy-fake-gh.mjs";
 import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 import { ordinaryFixture } from "./ordinary.test-support.mjs";
 
