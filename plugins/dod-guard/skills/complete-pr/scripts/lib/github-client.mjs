@@ -1,5 +1,10 @@
 import { readRequiredChecksSkippedByRuns } from "./checks-skipped-by-runs.mjs";
-import { dispatchCiWorkflow, readCiWorkflowRuns, readHasCiCheckRuns } from "./ci-workflow.mjs";
+import {
+  dispatchCiWorkflow,
+  readCiWorkflowRunJobCount,
+  readCiWorkflowRuns,
+  readHasCiCheckRuns,
+} from "./ci-workflow.mjs";
 import { runGh } from "./gh-runner.mjs";
 import { deleteBranchRef, readBranchRef, readCommit, readCommitsBehind } from "./git-refs.mjs";
 import { readLinkedIssues } from "./linked-issues.mjs";
@@ -60,6 +65,10 @@ export class GitHubClient {
 
   getCiWorkflowRuns(headSha) {
     return readCiWorkflowRuns(this.repository, headSha, this.#commandRunner);
+  }
+
+  countCiWorkflowRunJobs(runId) {
+    return readCiWorkflowRunJobCount(this.repository, runId, this.#commandRunner);
   }
 
   hasCiCheckRuns(headSha) {

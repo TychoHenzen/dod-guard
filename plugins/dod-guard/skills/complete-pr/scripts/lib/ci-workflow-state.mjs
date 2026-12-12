@@ -29,7 +29,9 @@ function ciWorkflowStateLabel(check) {
 // "pass" means every run succeeded and no required check rests on a skip by a hand-started run.
 async function readCiWorkflowState(client, pullRequest) {
   const { headSha } = pullRequest;
-  const runs = requireCiWorkflowRun(await client.getCiWorkflowRuns(headSha), headSha);
+  const runs = requireCiWorkflowRun(await client.getCiWorkflowRuns(headSha), headSha, (run) =>
+    client.countCiWorkflowRunJobs(run.id),
+  );
   if (!runs) {
     return null;
   }

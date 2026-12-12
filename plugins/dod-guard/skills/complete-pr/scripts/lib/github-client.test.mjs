@@ -28,6 +28,8 @@ test("reads the live base branch tip from its branch ref and returns null when t
   assert.equal(absent.getBaseBranchRef("master"), null);
 });
 
+const JOBS_RUN_ID = 7;
+
 // Each client method, a call of it, and a marker its first request must carry.
 const FORWARDING_ROWS = [
   ["getRepository", (client) => client.getRepository(), "repos/owner/repo"],
@@ -52,6 +54,12 @@ const FORWARDING_ROWS = [
     "getCiWorkflowRuns",
     (client) => client.getCiWorkflowRuns("head-1"),
     "repos/owner/repo/actions/workflows/ci.yml/runs?head_sha=head-1&per_page=100",
+  ],
+  [
+    // biome-ignore lint/security/noSecrets: Client method name, not a credential.
+    "countCiWorkflowRunJobs",
+    (client) => client.countCiWorkflowRunJobs(JOBS_RUN_ID),
+    `repos/owner/repo/actions/runs/${JOBS_RUN_ID}/jobs`,
   ],
   // biome-ignore lint/security/noSecrets: Client method name, not a credential.
   ["hasCiCheckRuns", (client) => client.hasCiCheckRuns("head-1"), "repos/owner/repo/commits/head-1/check-runs"],
@@ -98,6 +106,8 @@ test("GitHubClient forwards every method to its resource with the injected runne
   }
 
   assert.deepEqual(FORWARDING_ROWS.map(([name]) => name).sort(), [
+    // biome-ignore lint/security/noSecrets: Client method name, not a credential.
+    "countCiWorkflowRunJobs",
     "countCommitsBehind",
     "deleteBranchRef",
     "dispatchCiWorkflow",

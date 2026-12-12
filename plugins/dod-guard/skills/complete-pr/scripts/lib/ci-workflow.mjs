@@ -31,6 +31,20 @@ export function readCiWorkflowRuns(repository, headSha, commandRunner) {
   return ghJsonPages(`${workflowRunsPath}${query}`, "workflow_runs", commandRunner);
 }
 
+// The run list carries no job count, so this reads the jobs of one run. total_count is the count for
+// the latest attempt, which is the attempt the run's conclusion describes.
+export function readCiWorkflowRunJobCount(repository, runId, commandRunner) {
+  if (!Number.isSafeInteger(runId)) {
+    throw githubResponseContractError(`repos/${repository}/actions/workflows/ci.yml/runs`, "an integer id on each run");
+  }
+  const endpoint = `repos/${repository}/actions/runs/${runId}/jobs?per_page=1`;
+  const { data } = readNamed("workflow run jobs", endpoint, () => ghJson(["api", endpoint], [0], commandRunner));
+  if (!Number.isSafeInteger(data?.total_count)) {
+    throw githubResponseContractError(endpoint, "the integer total_count of jobs");
+  }
+  return data.total_count;
+}
+
 export function dispatchCiWorkflow(repository, branchName, commandRunner) {
   commandRunner([
     "api",
