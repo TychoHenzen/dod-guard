@@ -1,5 +1,4 @@
 import { normalizeRequiredChecks } from "./check-normalization.mjs";
-import { checksSkippedByRuns } from "./checks-skipped-by-runs.mjs";
 import { errorMessage, ghJson, ghJsonPages, ghJsonPagesData, isHttpNotFound, readNamed } from "./gh-runner.mjs";
 import { encodeBranch } from "./git-refs.mjs";
 
@@ -57,7 +56,7 @@ function readStatusCheckProtection(repository, branchName, commandRunner) {
   return protectionResponse.data ?? {};
 }
 
-// Returns null when the base branch requires no status checks, else the protection with the head's check runs and statuses.
+// Null when the base branch requires no status checks, else the protection with the head's runs and statuses.
 function readRequiredCheckEvidence(repository, pullRequest, commandRunner) {
   const protection = readStatusCheckProtection(repository, pullRequest.baseBranch, commandRunner);
   if (protection === null) {
@@ -84,16 +83,6 @@ export function readRequiredChecks(repository, pullRequest, commandRunner) {
   return normalizeRequiredChecks(evidence.protection, evidence);
 }
 
-// Names the required checks that pass only because the workflow runs in runIds skipped them.
-export function readRequiredChecksSkippedByRuns(repository, pullRequest, runIds, commandRunner) {
-  const evidence = readRequiredCheckEvidence(repository, pullRequest, commandRunner);
-  if (evidence === null) {
-    return [];
-  }
-  const checks = normalizeRequiredChecks(evidence.protection, evidence);
-  return checksSkippedByRuns(checks, { checkRuns: evidence.checkRuns, headSha: evidence.headSha, runIds });
-}
-
 // Protection keeps no history and GitHub merged only once every check then required passed, so a check
 // required today with no run or status on the merged head was not required then. Only MISSING is dropped, and
 // an empty list stays "required checks missing or empty" (PBI #948 AC-3). The live gate keeps readRequiredChecks.
@@ -101,4 +90,4 @@ export function readMergedRequiredChecks(repository, pullRequest, commandRunner)
   return readRequiredChecks(repository, pullRequest, commandRunner).filter((check) => check.state !== "MISSING");
 }
 
-export { readExactHeadCheckRuns };
+export { readExactHeadCheckRuns, readRequiredCheckEvidence };

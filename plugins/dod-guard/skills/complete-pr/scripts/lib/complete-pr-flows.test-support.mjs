@@ -1,7 +1,8 @@
 // Flow fixtures shared by the complete-pr test files: convergence calls, merging pull sequences, and REST readers.
-import { protectionEndpoint, pull, requiredCheckNames } from "./complete-pr.test-support.mjs";
+import { pull, requiredCheckNames } from "./complete-pr.test-support.mjs";
 import { GitHubClient } from "./github-client.mjs";
-import { headShaField } from "./github-client.test-support.mjs";
+import { headShaField, okResponse } from "./github-client.test-support.mjs";
+import { restChecksRunner } from "./harness/rest-checks-runner.mjs";
 import { waitForHeadConvergence } from "./head-convergence.mjs";
 
 // Converges a ready pull request at headSha on head-2 with a zero-delay poll of headPollLimit reads.
@@ -28,28 +29,10 @@ export function protectedRestReader(checkRuns) {
   return restChecksReader({ protection: protectedRequiredChecks(), checkRuns });
 }
 
-// Answers the REST required-check reads for head-1 and fails any other command, including gh pr checks.
-function restChecksRunner({ protection, checkRuns = [] }) {
-  return (args) => {
-    const endpoint = args.find((value) => typeof value === "string" && value.startsWith("repos/"));
-    if (endpoint === protectionEndpoint) {
-      return protection;
-    }
-    if (endpoint === "repos/owner/repo/commits/head-1/check-runs?per_page=100") {
-      // biome-ignore lint/style/useNamingConvention: object keys mirror the GitHub REST field names.
-      return { stderr: "", status: 0, stdout: JSON.stringify({ check_runs: checkRuns }) };
-    }
-    if (endpoint === "repos/owner/repo/commits/head-1/status?per_page=100") {
-      return { stderr: "", status: 0, stdout: JSON.stringify({ sha: "head-1", statuses: [] }) };
-    }
-    throw new Error(`Unexpected command: ${args.join(" ")}`);
-  };
-}
-
 function protectedRequiredChecks() {
   // biome-ignore lint/style/useNamingConvention: object keys mirror the GitHub REST field names.
   const checks = requiredCheckNames.map((context) => ({ app_id: 15_368, context }));
-  return { stderr: "", status: 0, stdout: JSON.stringify({ checks }) };
+  return okResponse(JSON.stringify({ checks }));
 }
 
 const FIRST_RUN_ID = 1000;
@@ -86,10 +69,4 @@ export function newestRunFailsPerCheck() {
 export function restChecksReader(responses) {
   const reader = new GitHubClient("owner/repo", 24, restChecksRunner(responses));
   return (pullRequest) => reader.getRequiredChecks(pullRequest);
-}
-
-// The real REST reader of required checks that only the given runs skipped, for FixtureClient's skippedChecksReader option.
-export function restSkippedChecksReader(responses) {
-  const reader = new GitHubClient("owner/repo", 24, restChecksRunner(responses));
-  return (pullRequest, runIds) => reader.getRequiredChecksSkippedByRuns(pullRequest, runIds);
 }

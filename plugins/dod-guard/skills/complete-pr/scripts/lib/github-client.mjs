@@ -1,3 +1,4 @@
+import { readRequiredChecksSkippedByRuns } from "./checks-skipped-by-runs.mjs";
 import { dispatchCiWorkflow, readCiWorkflowRuns, readHasCiCheckRuns } from "./ci-workflow.mjs";
 import { runGh } from "./gh-runner.mjs";
 import { deleteBranchRef, readBranchRef, readCommit, readCommitsBehind } from "./git-refs.mjs";
@@ -5,11 +6,7 @@ import { readLinkedIssues } from "./linked-issues.mjs";
 import { readIssueProjectStatuses } from "./project-reads.mjs";
 import { markReady, mergePullRequest, readPullRequest, readPullRequestRefs, updateBranch } from "./pull-requests.mjs";
 import { enableRepositoryAutoMerge, readRepository } from "./repository.mjs";
-import {
-  readRequiredChecks,
-  readRequiredChecksSkippedByRuns,
-  readRequiresUpToDateBranches,
-} from "./required-checks.mjs";
+import { readRequiredChecks, readRequiresUpToDateBranches } from "./required-checks.mjs";
 import { readUnresolvedReviewThreads } from "./review-threads.mjs";
 
 export class GitHubClient {
@@ -54,7 +51,7 @@ export class GitHubClient {
   }
 
   getRequiredChecksSkippedByRuns(pullRequest, runIds) {
-    return readRequiredChecksSkippedByRuns(this.repository, pullRequest, runIds, this.#commandRunner);
+    return readRequiredChecksSkippedByRuns({ pullRequest, repository: this.repository, runIds }, this.#commandRunner);
   }
 
   requiresUpToDateBranches(branchName) {

@@ -1,6 +1,7 @@
 // Finds the required checks that count as passing only because the given workflow runs skipped them.
 import { actionsRunId } from "./actions-run-link.mjs";
-import { isSkipped } from "./check-normalization.mjs";
+import { isSkipped, normalizeRequiredChecks } from "./check-normalization.mjs";
+import { readRequiredCheckEvidence } from "./required-checks.mjs";
 
 function isPassingSkip(check) {
   return check.bucket === "pass" && check.state === "SKIPPED";
@@ -21,4 +22,14 @@ function checksSkippedByRuns(checks, evidence) {
     .filter((name) => skippedOnlyByRuns(name, evidence));
 }
 
-export { checksSkippedByRuns };
+// Reads the pull request's required checks at its head and names those that pass only on skips by runIds.
+function readRequiredChecksSkippedByRuns({ pullRequest, repository, runIds }, commandRunner) {
+  const evidence = readRequiredCheckEvidence(repository, pullRequest, commandRunner);
+  if (evidence === null) {
+    return [];
+  }
+  const checks = normalizeRequiredChecks(evidence.protection, evidence);
+  return checksSkippedByRuns(checks, { checkRuns: evidence.checkRuns, headSha: evidence.headSha, runIds });
+}
+
+export { checksSkippedByRuns, readRequiredChecksSkippedByRuns };
