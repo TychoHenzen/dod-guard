@@ -54,18 +54,18 @@ function spawnFailure(result) {
   return result.status === 0 ? undefined : result.stderr.trim();
 }
 
-// settings: the merge base's { excludes, registeredAttributes }, passed as
-// flags because --no-config keeps the scanned tree's own
-// .quality-guard.json out.
-export function scanViolations(dir, { excludes, registeredAttributes = [] }) {
+// settingsRoot: the folder whose .quality-guard.json and line-width configs
+// judge the scan. The gate passes the merge base's export for both scans, so a
+// pull request that edits its own limits changes nothing about its own result.
+// excludes: the gate's own --exclude flags, on top of that file's excludePaths.
+export function scanViolations(dir, { excludes, settingsRoot }) {
   const args = [
     SCAN,
     ".",
     "--format=json",
     `--root=${dir}`,
-    "--no-config",
+    `--settings-root=${settingsRoot}`,
     ...excludes.map((x) => `--exclude=${x}`),
-    ...registeredAttributes.map((name) => `--registered-attribute=${name}`),
   ];
   const result = spawnSync(process.execPath, args, {
     cwd: dir,
@@ -85,19 +85,20 @@ function summarizeScan(parsed) {
 }
 
 // The merge base is exported to a private directory, with no git worktree, so
-// the scan sees exactly the upstream files. Its .quality-guard.json is the only
-// setting that counts, so a pull request cannot change its own exclusions or
-// registered attributes.
-export function scanMergeBase(options, cwd) {
+// the scan sees exactly the upstream files. `use` runs while the export still
+// exists, because the head must be scanned with the merge base as its settings
+// root: its .quality-guard.json and line-width configs are the only ones that
+// count. `excludes` is what the gate treats as excluded: its own flags plus
+// the merge base's excludePaths.
+export function withMergeBase(options, cwd, use) {
   const mergeBase = git(["merge-base", options.base, "HEAD"], cwd).trim();
   const { dir, cleanup } = exportTree(cwd, mergeBase);
   try {
     const repo = loadRepoConfig(dir);
     const excludes = [...options.excludes, ...repo.excludePaths];
-    const { registeredAttributes } = repo;
-    const settings = { excludes, registeredAttributes };
+    const settings = { excludes: options.excludes, settingsRoot: dir };
     const { violations } = scanViolations(dir, settings);
-    return { mergeBase, ...settings, violations };
+    return use({ mergeBase, dir, excludes, violations });
   } finally {
     cleanup();
   }

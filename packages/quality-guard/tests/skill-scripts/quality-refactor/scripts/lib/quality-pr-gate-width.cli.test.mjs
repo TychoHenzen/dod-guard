@@ -36,23 +36,25 @@ test("a width-120 config blocks a new 130-char line as high", (t) => {
   );
 });
 
-// The long lines stay put and the head only appends a short line: the gate
-// compares only files the pull request changed, so a.js must be touched for
-// its base findings, judged by the base tree's width-80 config, to show.
-test("widening the formatter resolves findings on the base side", (t) => {
+// The long lines stay put and the head only appends a short line and widens the
+// formatter: the gate compares only files the pull request changed, so a.js
+// must be touched for its findings to show. The merge base's width of 80 judges
+// the head as well, so both lines are still open and the quota is unmet.
+test("widening the formatter in the pull request resolves nothing", (t) => {
   const long = `${lineOf(90)}\n${lineOf(110)}\n`;
   const repo = pullRequest(t, {
     base: { "biome.json": biomeAt(80), "src/a.js": long },
     head: { "biome.json": biomeAt(120), "src/a.js": `${long}${SHORT}\n` },
   });
   const result = runGate(repo);
-  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /Pre-existing quota NOT met/);
   const report = readFileSync(result.report, "utf8");
-  assert.match(report, /removed by this pull request \(2\)/);
+  assert.match(report, /still open in the changed files \(2\)/);
   assert.match(report, /a\.js:1` line-length \(medium\).*\(width 80\)/);
   assert.match(report, /a\.js:2` line-length \(medium\).*\(width 80\)/);
+  assert.doesNotMatch(report, /removed by this pull request/);
   assert.doesNotMatch(report, /## New findings/);
-  assert.doesNotMatch(report, /still open|grew/);
 });
 
 // A config the scanner cannot read must never turn the gate into an
