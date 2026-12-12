@@ -49,7 +49,9 @@ first and writes the new one in one step, so a failed read leaves no file at
 that path. Each REST read goes out with the ETag GitHub last answered for it, and
 a 304 Not Modified answer, which the rate limit does not charge, reuses the stored
 answer it confirms; the summary's requests object counts charged and notModified
-reads. The store lives in the folder DOD_GUARD_GITHUB_CACHE names, or else as
+reads, and passedThrough the calls that are not REST reads. A snapshot that
+fails part way prints the same requests object in the state of its failure
+line, so a caller can count the reads it made before it stopped. The store lives in the folder DOD_GUARD_GITHUB_CACHE names, or else as
 dod-guard/github-etags under LOCALAPPDATA, XDG_CACHE_HOME or ~/.cache, in that
 order. DOD_GUARD_GITHUB_CACHE=off turns the store off, so every read goes to
 GitHub without an ETag and is charged. Before it builds the snapshot, the

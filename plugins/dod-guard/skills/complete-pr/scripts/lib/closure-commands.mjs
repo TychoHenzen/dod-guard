@@ -47,13 +47,23 @@ function annotate(args) {
 // (snapshot-conditional.mjs), and the summary says what GitHub charged for them. A runner the caller
 // passes is used as it is. The command's own runner first confirms the pages the last snapshot of the
 // repository read, several at a time, and saves the pages this one read once the snapshot is written.
-function snapshot(args, passed) {
-  if (!(given(args.output) && REPOSITORY_NAME.test(args.repository ?? ""))) {
-    return false;
+function requestsOf(runner) {
+  if (!runner.requests) {
+    return {};
   }
-  // A failed build must never leave an earlier snapshot for plan or apply to read, so the old file goes first.
-  rmSync(args.output, { force: true });
-  const runner = passed ?? snapshotRunner({ repository: args.repository });
+  return { requests: { ...runner.requests } };
+}
+
+// A snapshot that fails part way still made reads, and a caller that counts GitHub's rate-limit use needs
+// them. The failure line prints the error's state, so the counts go there, in the shape the summary uses.
+function withReads(error, runner) {
+  if (error instanceof Error && runner.requests) {
+    error.state = { ...error.state, ...requestsOf(runner) };
+  }
+  return error;
+}
+
+function buildAndWrite(args, runner) {
   const built = buildClosureSnapshot({ repository: args.repository, runner });
   writeClosureSnapshot(args.output, built);
   runner.remember?.();
@@ -65,8 +75,22 @@ function snapshot(args, passed) {
     issues: built.issues.length,
     pullRequests: built.pullRequests.length,
     unlinkedPullRequests: built.unlinkedPullRequests.length,
-    ...(runner.requests ? { requests: { ...runner.requests } } : {}),
+    ...requestsOf(runner),
   };
+}
+
+function snapshot(args, passed) {
+  if (!(given(args.output) && REPOSITORY_NAME.test(args.repository ?? ""))) {
+    return false;
+  }
+  // A failed build must never leave an earlier snapshot for plan or apply to read, so the old file goes first.
+  rmSync(args.output, { force: true });
+  const runner = passed ?? snapshotRunner({ repository: args.repository });
+  try {
+    return buildAndWrite(args, runner);
+  } catch (error) {
+    throw withReads(error, runner);
+  }
 }
 
 function record(args, runner = runGh) {
