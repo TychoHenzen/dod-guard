@@ -34,15 +34,17 @@ function createBiomeResolver(root) {
 /**
  * Build a resolver for one scan. It maps a scanned file's absolute or
  * root-relative path to `{ width, source }`: `source` is the deciding config
- * relative to `root` (Biome, .editorconfig or ruff), or "default" with a null
- * width when none governs the file.
+ * relative to `settingsRoot` (Biome, .editorconfig or ruff), or "default" with
+ * a null width when none governs the file. `settingsRoot` is where the configs
+ * are read, and defaults to `root`. The pull-request gate points it at the
+ * merge base, so a pull request cannot change the width that judges it.
  */
-export function createWidthResolver(root) {
+export function createWidthResolver(root, settingsRoot = root) {
   // In order of precedence: the first source with a width decides.
   const sources = [
-    createBiomeResolver(root),
-    createEditorconfigResolver(root),
-    createRuffResolver(root),
+    createBiomeResolver(settingsRoot),
+    createEditorconfigResolver(settingsRoot),
+    createRuffResolver(settingsRoot),
   ];
   return (filePath) => {
     const relFile = rootRelative(root, filePath);

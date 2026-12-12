@@ -12,6 +12,7 @@ function defaultOptions() {
     testPaths: [],
     registeredAttributes: [],
     root: process.cwd(),
+    settingsRoot: null,
     noConfig: false,
     top: 15,
   };

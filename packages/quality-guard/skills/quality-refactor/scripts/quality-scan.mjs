@@ -21,7 +21,7 @@ function main(argv) {
   }
   if (!options.noConfig) {
     try {
-      const repo = loadRepoConfig(options.root);
+      const repo = loadRepoConfig(options.settingsRoot ?? options.root);
       options.excludes.push(...repo.excludePaths);
       options.registeredAttributes.push(...repo.registeredAttributes);
     } catch (error) {
