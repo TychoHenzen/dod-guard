@@ -87,3 +87,9 @@ export function restChecksReader(responses) {
   const reader = new GitHubClient("owner/repo", 24, restChecksRunner(responses));
   return (pullRequest) => reader.getRequiredChecks(pullRequest);
 }
+
+// The real REST reader of required checks that only the given runs skipped, for FixtureClient's skippedChecksReader option.
+export function restSkippedChecksReader(responses) {
+  const reader = new GitHubClient("owner/repo", 24, restChecksRunner(responses));
+  return (pullRequest, runIds) => reader.getRequiredChecksSkippedByRuns(pullRequest, runIds);
+}
