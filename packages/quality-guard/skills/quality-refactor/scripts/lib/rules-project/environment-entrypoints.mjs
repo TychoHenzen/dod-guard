@@ -1,18 +1,17 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { readText } from "../walk.mjs";
 
 const BUILD_SYSTEM = /\[build-system\]/;
 const DOTNET_PROJECT = /\.csproj$/i;
 const DOTNET_SOLUTION = /\.sln$/i;
 const PYTEST_CONFIGURATION = /\[tool\.pytest(?:\.|\])/i;
 
-function read(root, name) {
-  return readText(join(root, name));
+// The view leaves out a root file git ignores, which a fresh checkout lacks.
+function read(view, name) {
+  return view.read(join(view.root, name));
 }
 
-function packageJson(root) {
-  const text = read(root, "package.json");
+function packageJson(view) {
+  const text = read(view, "package.json");
   if (text === null) return null;
   try {
     return JSON.parse(text);
@@ -21,23 +20,20 @@ function packageJson(root) {
   }
 }
 
-function rootFiles(root) {
-  try {
-    return readdirSync(root, { withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => entry.name)
-      .sort();
-  } catch {
-    return [];
-  }
+function rootFiles(view) {
+  return view
+    .list(view.root)
+    .filter((entry) => entry.isFile())
+    .map((entry) => entry.name)
+    .sort();
 }
 
 function command(value, name) {
   return typeof value === "string" && value.trim() !== "" ? name : null;
 }
 
-function nodeEntrypoints(root) {
-  const node = packageJson(root);
+function nodeEntrypoints(view) {
+  const node = packageJson(view);
   if (node === null) return [];
   const scripts = node.scripts ?? {};
   return [
@@ -49,14 +45,14 @@ function nodeEntrypoints(root) {
   ];
 }
 
-function cargoEntrypoints(root) {
-  return rootFiles(root).includes("Cargo.toml")
+function cargoEntrypoints(view) {
+  return rootFiles(view).includes("Cargo.toml")
     ? [{ file: "Cargo.toml", build: "cargo build", test: "cargo test" }]
     : [];
 }
 
-function dotnetEntrypoints(root) {
-  const files = rootFiles(root);
+function dotnetEntrypoints(view) {
+  const files = rootFiles(view);
   const solutions = files.filter((name) => DOTNET_SOLUTION.test(name));
   if (solutions.length === 1) return [dotnetCommand(solutions[0])];
   if (solutions.length > 1)
@@ -80,19 +76,19 @@ const ambiguousDotnet = (file, kind, files) => ({
   reason: `multiple root .NET ${kind} files (${files.join(", ")})`,
 });
 
-function pythonEntrypoints(root) {
-  const python = read(root, "pyproject.toml");
+function pythonEntrypoints(view) {
+  const python = read(view, "pyproject.toml");
   if (python === null) return [];
   const build = BUILD_SYSTEM.test(python) ? "python -m build" : null;
   const test = PYTEST_CONFIGURATION.test(python) ? "python -m pytest" : null;
   return [{ file: "pyproject.toml", build, test }];
 }
 
-export function rootEntrypoints(root) {
+export function rootEntrypoints(view) {
   return [
-    ...nodeEntrypoints(root),
-    ...cargoEntrypoints(root),
-    ...dotnetEntrypoints(root),
-    ...pythonEntrypoints(root),
+    ...nodeEntrypoints(view),
+    ...cargoEntrypoints(view),
+    ...dotnetEntrypoints(view),
+    ...pythonEntrypoints(view),
   ];
 }

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildConfig } from "#quality-guard-config";
+import { createCheckoutView } from "#quality-guard-checkout-view";
 import { checkEnvironment } from "#quality-guard-rules-project";
 import { withProject } from "./rules-environment-test-support.mjs";
 
@@ -10,10 +11,9 @@ test("reports a malformed package.json as no root manifest", () => {
     "package.json, Cargo.toml, pyproject.toml, .sln, or .csproj";
   withProject({ "package.json": "{" }, (root) =>
     assert.deepEqual(
-      checkEnvironment(root, buildConfig()).map((violation) => [
-        violation.file,
-        violation.message,
-      ]),
+      checkEnvironment(createCheckoutView(root), buildConfig()).map(
+        (violation) => [violation.file, violation.message],
+      ),
       [
         [
           "<repository root>",

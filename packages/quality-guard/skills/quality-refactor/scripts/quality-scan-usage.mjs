@@ -2,10 +2,15 @@ import { ALL_RULES } from "./lib/config.mjs";
 
 export const USAGE = `quality-scan [paths...] [options]
 
+  Inside a git repository, a folder walk skips the untracked files git
+  ignores, as a fresh checkout lacks them. A path named here is scanned
+  even when git ignores it.
+
   --format=text|json|units   text (default), raw violations, or per-file
                              work units
   --rules=a,b,c              only run these rules (default: all)
-  --exclude=<fragment>       skip paths whose "/" + relative path contains this fragment (repeatable)
+  --exclude=<fragment>       skip paths whose "/" + relative path contains
+                             this fragment (repeatable)
   --test-path=<fragment>     treat paths containing this fragment as test code
                              (repeatable)
   --registered-attribute=<Name>

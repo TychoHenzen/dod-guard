@@ -10,47 +10,52 @@ import {
   checkReachability,
   checkWildcardImports,
 } from "./lib/rules-project.mjs";
+import { createCheckoutView } from "./lib/checkout-view.mjs";
 import { collectManifests } from "./lib/manifests.mjs";
 import { collectFiles, loadFiles } from "./lib/walk.mjs";
 
 // The width resolver is built per scan, so a Biome config fixed between runs
 // is read fresh on the next one.
-function scanEachFile(files, config, root) {
-  const widthFor = createWidthResolver(root);
+function scanEachFile({ files, config, view }) {
+  const widthFor = createWidthResolver(view.root);
   const scans = new Map();
   let violations = [];
   for (const file of files) {
-    const result = scanFile(file, config, widthFor);
+    const result = scanFile(file, config, { widthFor, view });
     scans.set(file.rel, result);
     violations = violations.concat(result.violations);
   }
   return { scans, violations };
 }
 
+// Rules that read across files, or the checkout around them.
+function checkProject({ view, files, scans, config, manifests }) {
+  return [
+    ...checkReachability({ files, scans, config, manifests }),
+    ...checkWildcardImports({ files, scans, config }),
+    ...checkCommentReferences({ view, files, scans, config }),
+    ...checkDuplication(files, config),
+    ...checkEnvironment(view, config),
+  ];
+}
+
 export function scan(options, config) {
   const { root } = options;
   const targets = options.paths.map((path) => resolve(root, path));
+  const view = createCheckoutView(root, targets);
   const files = loadFiles(
-    collectFiles(targets, root, options.excludes),
+    collectFiles(targets, view, options.excludes),
     options.testPaths,
   );
   // Collect manifests from the repository root because a narrowed source
   // target must still see scenes and project files that reference its
   // exported types.
-  const manifests = collectManifests(root, options.excludes);
-  const perFile = scanEachFile(files, config, root);
+  const manifests = collectManifests(view, options.excludes);
+  const perFile = scanEachFile({ files, config, view });
   const scans = perFile.scans;
   let violations = perFile.violations.concat(
-    checkReachability({ files, scans, config, manifests }),
+    checkProject({ view, files, scans, config, manifests }),
   );
-  violations = violations.concat(
-    checkWildcardImports({ files, scans, config }),
-  );
-  violations = violations.concat(
-    checkCommentReferences({ root, files, scans, config }),
-  );
-  violations = violations.concat(checkDuplication(files, config));
-  violations = violations.concat(checkEnvironment(root, config));
   if (options.rules)
     violations = violations.filter((violation) =>
       options.rules.includes(violation.rule),

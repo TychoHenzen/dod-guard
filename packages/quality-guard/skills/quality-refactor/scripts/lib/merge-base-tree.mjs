@@ -16,6 +16,9 @@ function runGit(args, cwd, env) {
 }
 
 export function exportTree(cwd, rev) {
+  // ASSUMPTION: the OS temp folder is outside every git work tree, so the
+  // scan of the export asks no repository which files to skip. The export
+  // holds only committed files, so it has none to skip.
   const parent = mkdtempSync(join(tmpdir(), "quality-pr-gate-base-"));
   const dir = join(parent, "tree");
   const env = { ...process.env, GIT_INDEX_FILE: join(parent, "index") };

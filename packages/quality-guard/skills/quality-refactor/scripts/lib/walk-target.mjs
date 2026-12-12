@@ -1,8 +1,10 @@
 import { statSync } from "node:fs";
-import { extname, relative } from "node:path";
+import { extname } from "node:path";
 import { LANG_BY_EXT } from "./config.mjs";
 
-export function collectTarget({ target, root, excludes, take, out, walk }) {
+// `scope` is `{ view, excludes }`, the walk context of collectFiles. A target
+// named on the command line is read even when git ignores it.
+export function collectTarget({ target, scope, take, out, walk }) {
   let info;
   try {
     info = statSync(target);
@@ -10,15 +12,9 @@ export function collectTarget({ target, root, excludes, take, out, walk }) {
     return;
   }
   if (info.isDirectory()) {
-    walk(target, { root, excludes }, take);
+    walk(target, scope, take);
     return;
   }
   const lang = LANG_BY_EXT[extname(target).toLowerCase()];
-  if (lang) {
-    out.push({
-      path: target,
-      rel: relative(root, target).split("\\").join("/"),
-      lang,
-    });
-  }
+  if (lang) out.push({ path: target, rel: scope.view.rel(target), lang });
 }

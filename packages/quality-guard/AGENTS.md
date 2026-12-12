@@ -145,7 +145,7 @@ already applies to rules the repository turned on as errors.
   A C# `partial` type split across hand-written siblings is measured as one
   class, so the scanner still sees a long class after its members are
   moved into another `partial` file. Generated `*.g.cs` and designer files
-  are not counted.
+  are not counted, and neither is a sibling git ignores.
 - `.quality-guard.json` `excludePaths` (a substring of "/" plus the
   repository-relative path) lists code that is not the repository's own.
   `registeredAttributes` lists C# attribute names, beyond the built-in
@@ -157,6 +157,17 @@ already applies to rules the repository turned on as errors.
   zero files, and lists changed files it skipped. The commit gate's
   TypeScript reader must accept and reject the same file; the parity test
   holds them together.
+- Inside a git repository the scan reads the checkout through one view, built
+  once per scan (`lib/checkout-view.mjs`, from `lib/git-ignored.mjs`), that
+  never returns an untracked file git ignores, because CI scans a fresh
+  checkout that never holds them. The folder walk, the manifests, the sibling
+  files of a C# partial type, the targets of `@see` and `@config` comments and
+  the root entry-point files all read through it, and a new reader of
+  scanned content must too. The line-width and `.quality-guard.json` config
+  readers still read the disk directly. An untracked file git does not
+  ignore is still scanned, and a path named on the command line is read even
+  when git ignores it. Outside a git work tree a `.gitignore` changes
+  nothing.
 - Point `--root` at the repository, not at the target directory. Manifest
   files such as Godot scenes are collected from the root, and a scene that
   wires a class usually sits above the scanned subdirectory.

@@ -1,4 +1,4 @@
-import { existsSync, realpathSync, statSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { extname, isAbsolute, relative, resolve } from "node:path";
 import { LANG_BY_EXT } from "../config.mjs";
 import { readText } from "../walk.mjs";
@@ -41,16 +41,18 @@ function checkedFile(root, candidate) {
   }
 }
 
-function targetFor(root, target) {
+// A target git ignores is missing, as it is in a fresh checkout.
+function targetFor(view, target) {
+  const { root } = view;
   const candidate = resolve(root, target.replaceAll("\\", "/"));
-  if (!pathInside(root, candidate) || !existsSync(candidate))
+  if (!pathInside(root, candidate) || !view.exists(candidate))
     return { kind: "missing" };
   return checkedFile(root, candidate);
 }
 
-export function loadTarget(root, target, cache) {
+export function loadTarget(view, target, cache) {
   if (cache.targets.has(target)) return cache.targets.get(target);
-  const resolved = targetFor(root, target);
+  const resolved = targetFor(view, target);
   if (resolved.kind !== "file") {
     cache.targets.set(target, resolved);
     return resolved;
@@ -82,13 +84,13 @@ function remember(cache, key, value) {
   return value;
 }
 
-export function missingSee({ target, symbol, root, files, cache }) {
+export function missingSee({ target, symbol, view, files, cache }) {
   if (URL.test(target)) return false;
   const key = `see:${target}#${symbol ?? ""}`;
   if (cache.results.has(key)) return cache.results.get(key);
   return remember(
     cache,
     key,
-    seeResult(loadTarget(root, target, cache), symbol, files),
+    seeResult(loadTarget(view, target, cache), symbol, files),
   );
 }

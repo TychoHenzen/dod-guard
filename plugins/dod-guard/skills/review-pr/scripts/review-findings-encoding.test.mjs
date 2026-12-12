@@ -47,8 +47,7 @@ const GATE_STUBS = {
 };
 
 // A stand-in quality-guard plugin whose scanner prints an empty report, with
-// the gate stubs in its lib folder, in a repository the scan can list ignored
-// paths from.
+// the gate stubs in its lib folder.
 function stubPlugin(dir) {
   const scripts = join(dir, "skills", "quality-refactor", "scripts");
   const lib = join(scripts, "lib");
@@ -57,8 +56,6 @@ function stubPlugin(dir) {
   for (const [name, text] of Object.entries(GATE_STUBS)) {
     writeFileSync(join(lib, name), `${text}\n`);
   }
-  const init = spawnSync("git", ["init", "--quiet", dir], { encoding: "utf8", shell: false });
-  assert.equal(init.status, 0, init.stderr);
   return [{ id: "quality-guard@stub", enabled: true, installPath: dir }];
 }
 
