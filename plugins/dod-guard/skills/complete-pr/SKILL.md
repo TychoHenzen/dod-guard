@@ -76,7 +76,7 @@ Then call `node <plugin-root>/skills/complete-pr/scripts/run-detached.mjs wait <
 
 Never dispatch a second workflow run for a head.
 
-When a check ran more than once on the head, the wait script and the helper take its newest run that was not skipped. A skipped result counts as passing only when every run of that check was skipped, so a later run that skips a job never hides that job's failure.
+When a check ran more than once on the head, the wait script and the helper take its newest run that was not skipped. A skipped result counts as passing only when every run of that check was skipped, so a later run that skips a job never hides that job's failure. The helper also stops, naming the check, when every skip of a required check came from a hand-started (`workflow_dispatch`) `ci.yml` run, because a skip there can be the event and not the workflow's choice; a skip by a `pull_request` run still counts as passing.
 
 ## Bounded branch synchronization
 
@@ -141,6 +141,7 @@ Pass the exact pushed head SHA already verified. The helper never adopts a mutab
 - `missing_linked_issue`: the PR closes no issue of its own repository. The helper stops before any ready, auto-merge, CI, or merge step. For a PBI PR, add `Closes #<parent>` to the PR body, or split the undelivered scope into its own issue and narrow the parent so this PR delivers all of it, then rerun. There is no partial-delivery mode: a PR closes its parent.
 - `--no-linked-issue`: only for a PR the user deliberately opened without a backlog issue (a one-off doc or tooling change). The helper then merges and cleans up a PR that closes no issue and returns an empty `linkedIssues`; a PR that does link issues still gets them confirmed closed. Never pass it for a `next-ticket`, `quick-pbi` or `goal-sdlc` PR, and never to get past `missing_linked_issue` on one: that stop means the PR body lost its `Closes #<parent>`.
 - `duplicate_ci_workflow_run`: follow the printed recovery (rerun the failed run), then rerun this skill.
+- `required_check_skipped_by_dispatch`: the message names each required check whose only results at the head are skips from a hand-started `ci.yml` run, so it never ran there. Dispatch cannot recover it, because the job runs only on a `pull_request` event: report the named checks and end the run. Nothing merged and no second run starts.
 - `ci_workflow_run_timeout`: the exact-head ci.yml run stayed pending, or none appeared, within the helper's short wait. The message can also say the head already has ci.yml check runs that the run list does not show yet; the helper then started no run, so do not start one. Wait at the same head as "Wait for required checks" says, then rerun this skill from "Resolve the pull request" at the head that wait ended on.
 - `missing_required_checks`: the base branch reports no required checks at all (branch protection absent or empty), so no head can satisfy it and waiting on the head cannot help. Report it and end the run. Repairing protection is the owner's decision; this skill never weakens it.
 - `unknown_check_state`: a required context returned no run or an unsupported state on the exact head. If the workflow was draft-skipped, use the dispatch recovery in "Preflight checkpoint" once, read back run, workflow, ref, and head, and rerun this skill. Otherwise report it and end the run.
