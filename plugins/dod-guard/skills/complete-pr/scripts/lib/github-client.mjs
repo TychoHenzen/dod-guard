@@ -1,3 +1,4 @@
+import { readRequiredChecksSkippedByRuns } from "./checks-skipped-by-runs.mjs";
 import {
   dispatchCiWorkflow,
   readCiWorkflowRunJobCount,
@@ -52,6 +53,10 @@ export class GitHubClient {
 
   getRequiredChecks(pullRequest) {
     return readRequiredChecks(this.repository, pullRequest, this.#commandRunner);
+  }
+
+  getRequiredChecksSkippedByRuns(pullRequest, runIds) {
+    return readRequiredChecksSkippedByRuns({ pullRequest, repository: this.repository, runIds }, this.#commandRunner);
   }
 
   requiresUpToDateBranches(branchName) {

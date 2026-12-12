@@ -83,6 +83,7 @@ const PASS_THROUGH_OPTIONS = [
   "requiredChecksError",
   "requiredChecksReader",
   "runJobCounts",
+  "skippedChecksReader",
   // biome-ignore lint/security/noSecrets: Option name, not a credential.
   "upToDateRequired",
   "workflowDispatchError",
@@ -157,6 +158,13 @@ export class FixtureClient {
       return this.requiredChecksReader(pullRequest);
     }
     return nextValue(this.checks);
+  }
+
+  // Without a scripted reader no required check was skipped by the given runs.
+  getRequiredChecksSkippedByRuns(pullRequest, runIds) {
+    // biome-ignore lint/security/noSecrets: Client method name, not a credential.
+    this.calls.push(["getRequiredChecksSkippedByRuns", [...runIds]]);
+    return this.skippedChecksReader?.(pullRequest, runIds) ?? [];
   }
 
   getCiWorkflowRuns(headSha) {
