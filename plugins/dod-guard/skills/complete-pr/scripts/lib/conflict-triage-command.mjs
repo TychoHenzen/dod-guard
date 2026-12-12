@@ -1,7 +1,14 @@
 import { commitMerge } from "./conflict-triage-commit.mjs";
 import { UsageError } from "./conflict-triage-flags.mjs";
 import { checkRegeneration } from "./conflict-triage-generators.mjs";
-import { outsideRepository, readJsonIfSet, readJudgement, required } from "./conflict-triage-inputs.mjs";
+import {
+  outsideRepository,
+  readAnswers,
+  readJsonIfSet,
+  readJudgement,
+  readVerification,
+  required,
+} from "./conflict-triage-inputs.mjs";
 import { abortOwnMerge } from "./conflict-triage-own-merge.mjs";
 import { pushMerge } from "./conflict-triage-push.mjs";
 import { verifyResolution } from "./conflict-triage-resolution.mjs";
@@ -24,10 +31,10 @@ const COMMANDS = {
     const record = buildTriageRecord({
       ...state,
       ...readJudgement(flags.decisions),
-      answers: readJsonIfSet(flags.answers) ?? [],
+      answers: readAnswers(flags.answers),
       mergeSha: flags.merge ?? state.mergeSha ?? null,
       stop: readJsonIfSet(flags.stop) ?? state.stop ?? null,
-      verification: readJsonIfSet(flags.verification) ?? [],
+      verification: readVerification(flags.verification),
     });
     return record.text ?? record;
   },
