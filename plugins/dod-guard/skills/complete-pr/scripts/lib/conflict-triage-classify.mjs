@@ -10,10 +10,8 @@ const MODIFY_DELETE_CODES = new Set(["UD", "DU"]);
 const NON_TEXT_MODES = new Set(["120000", "160000"]);
 
 // ASSUMPTION: test files live under a test, tests, __tests__ or UnitTests
-// directory (any case), carry a .test or .spec suffix, or are C# files named
-// *Test.cs or *Tests.cs; the class only tells the applier the stale-test rule
-// applies. UnitTests is the one C# folder named, because the triage of
-// CardCleaner PR 665 recorded a file under it as source.
+// directory, carry a .test or .spec suffix, or are C# files named *Test.cs or
+// *Tests.cs; the class only tells the applier the stale-test rule applies.
 const TEST_DIRS = new Set(["test", "tests", "__tests__", "unittests"]);
 
 const TEST_FILE = /\.(?:test|spec)\.[^/]+$/i;

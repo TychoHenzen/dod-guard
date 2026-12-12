@@ -86,11 +86,8 @@ function summarizeScan(parsed) {
 
 // The merge base is exported to a private directory, with no git worktree, so
 // the scan sees exactly the upstream files. The settings in its
-// .quality-guard.json (excludePaths and registered attributes) come from the
-// merge base, so a pull request cannot change those. The --exclude flags do
-// not: they arrive as options.excludes from the gate step, and in a GitHub
-// pull_request workflow that step is the pull request's own workflow file, so
-// a pull request that edits its own gate step can add exclusions here.
+// .quality-guard.json come from the merge base; the --exclude flags do not, so
+// a pull request that edits its own gate step can add exclusions.
 export function scanMergeBase(options, cwd) {
   const mergeBase = git(["merge-base", options.base, "HEAD"], cwd).trim();
   const { dir, cleanup } = exportTree(cwd, mergeBase);
