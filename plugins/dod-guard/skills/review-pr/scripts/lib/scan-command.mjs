@@ -1,9 +1,8 @@
 import { closeSync, existsSync, ftruncateSync, openSync, writeSync } from "node:fs";
 import { readJsonFile } from "../../../../lib/read-text.mjs";
 import { applyRepoLimits, repoLimits } from "./repo-limits.mjs";
-import { baselineMarks } from "./scan-baseline.mjs";
+import { baselinedScan } from "./scan-baseline.mjs";
 import { scannerPath } from "./scanner-location.mjs";
-import { readDescriptor, runScanner } from "./scanner-run.mjs";
 
 // The repository's own limits replace the scanner's defaults before any later
 // command numbers the violations. One descriptor carries the raw report and
@@ -31,18 +30,16 @@ function existingScanner(args) {
 }
 
 // The marks go on the raw report, which is what the CI gate compares, before
-// the repository's limits drop anything.
+// the repository's limits drop anything. The head scan reads its settings from
+// the merge base, not from --root.
 // The repository's limits are read from --root, so the gate's own flags are
 // never passed here.
 async function scan(args) {
   const scanner = existingScanner(args);
   const out = openSync(args.out, "w+");
   try {
-    runScanner(scanner, args.root, out);
-    const raw = JSON.parse(readDescriptor(out));
-    const violations = raw.violations ?? [];
-    const baseline = await baselineMarks({ scanner, root: args.root, base: args.base, violations });
-    return { scanner, out: args.out, ...limitReport(out, args.root, { ...raw, baseline }) };
+    const report = await baselinedScan({ scanner, root: args.root, base: args.base, out });
+    return { scanner, out: args.out, ...limitReport(out, args.root, report) };
   } finally {
     closeSync(out);
   }

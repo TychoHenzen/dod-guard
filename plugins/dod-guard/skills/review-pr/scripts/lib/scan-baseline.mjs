@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { scanToFile } from "./scanner-run.mjs";
+import { readDescriptor, runScanner, scanToFile } from "./scanner-run.mjs";
 
 // Which scanner findings a pull request did not introduce. The answer comes
 // from the installed quality-guard's own PR gate code, so a review and the CI
@@ -50,17 +50,25 @@ function baseViolations(scanner, dir) {
   return scanToFile(scanner, dir, join(dirname(dir), "base-scan.json")).violations ?? [];
 }
 
-// Marks, in place, each head violation the merge base `base` already had.
-async function baselineMarks({ scanner, root, base, violations }) {
+// Scans the head into the descriptor `out` and returns its report with each
+// violation the merge base `base` already had marked in place. The head is
+// judged by the merge base's own settings (line widths, excludePaths,
+// registeredAttributes), as the CI gate judges it, so a pull request that edits
+// them cannot change what its own review reports.
+async function baselinedScan({ scanner, root, base, out }) {
   const gate = await gateModules(scanner);
   const files = gate.changedFiles(base, root);
   const { dir, cleanup } = gate.exportTree(root, base);
   try {
+    runScanner(scanner, root, out, dir);
+    const raw = JSON.parse(readDescriptor(out));
+    const violations = raw.violations ?? [];
     const classified = gate.classifyChanges({ files, head: violations, base: baseViolations(scanner, dir) });
-    return { base, existing: markPreexisting(violations, classified), fresh: classified.fresh.length };
+    const baseline = { base, existing: markPreexisting(violations, classified), fresh: classified.fresh.length };
+    return { ...raw, baseline };
   } finally {
     cleanup();
   }
 }
 
-export { baselineMarks, gateModules, markPreexisting };
+export { baselinedScan, gateModules, markPreexisting };
