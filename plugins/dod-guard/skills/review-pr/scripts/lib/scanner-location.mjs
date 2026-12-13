@@ -1,15 +1,17 @@
+import { NEEDED_SCANNER_VERSION, versionBelow } from "./scanner-version.mjs";
+
 const SCANNER = "skills/quality-refactor/scripts/quality-scan.mjs";
 
-function claudeRoots(registry) {
+function claudeInstalls(registry) {
   return (Array.isArray(registry) ? registry : [])
     .filter((entry) => String(entry.id).startsWith("quality-guard@") && entry.enabled)
-    .map((entry) => entry.installPath);
+    .map((entry) => ({ id: entry.id, root: entry.installPath, version: entry.version }));
 }
 
-function codexRoots(registry) {
+function codexInstalls(registry) {
   return (registry?.installed ?? [])
     .filter((entry) => String(entry.pluginId).startsWith("quality-guard@") && entry.enabled)
-    .map((entry) => entry.source?.path);
+    .map((entry) => ({ id: entry.pluginId, root: entry.source?.path, version: entry.version }));
 }
 
 function disabledClaudeIds(registry) {
@@ -49,17 +51,42 @@ function nextStepHint(client, registry) {
   return `. It is not installed; run: claude plugin install quality-guard@${marketplaceOf(registry)}`;
 }
 
+// An install older than the review's needed version has a scanner that rejects
+// an option the review passes, so the scan would die on that option's "unknown
+// option" error. The plugin list's own version field is the only source read.
+// ASSUMPTION: a list entry with no x.y.z version is unknown, not old, so it
+// still reaches the scanner. Only Claude gets an update command, as with the
+// install and enable hints above.
+function updateCommand(client, install) {
+  if (client !== "claude") {
+    return "";
+  }
+  return `; run: claude plugin update ${install.id}`;
+}
+
+function requireNeededVersion(client, install) {
+  if (!versionBelow(install.version, NEEDED_SCANNER_VERSION)) {
+    return;
+  }
+  throw new Error(
+    `The installed quality-guard is ${install.version}, but the review needs ${NEEDED_SCANNER_VERSION} or later. Update the quality-guard plugin${updateCommand(client, install)}`,
+  );
+}
+
 // The scanner ships in the quality-guard plugin; the client's own plugin list
 // is the only trusted locator.
 function scannerPath(client, registry) {
-  const roots = (client === "codex" ? codexRoots(registry) : claudeRoots(registry)).filter(Boolean);
-  if (roots.length !== 1) {
-    const hint = roots.length === 0 ? nextStepHint(client, registry) : "";
+  const installs = (client === "codex" ? codexInstalls(registry) : claudeInstalls(registry)).filter(
+    (install) => install.root,
+  );
+  if (installs.length !== 1) {
+    const hint = installs.length === 0 ? nextStepHint(client, registry) : "";
     throw new Error(
-      `Expected one enabled quality-guard plugin in the ${client} plugin list, found ${roots.length}${hint}`,
+      `Expected one enabled quality-guard plugin in the ${client} plugin list, found ${installs.length}${hint}`,
     );
   }
-  return `${roots[0].replaceAll("\\", "/")}/${SCANNER}`;
+  requireNeededVersion(client, installs[0]);
+  return `${installs[0].root.replaceAll("\\", "/")}/${SCANNER}`;
 }
 
 export { scannerPath };

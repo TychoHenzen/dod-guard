@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { scannerPath } from "./scanner-location.mjs";
+import { NEEDED_SCANNER_VERSION } from "./scanner-version.mjs";
 
 const SCANNER = "skills/quality-refactor/scripts/quality-scan.mjs";
 const FOUND_ZERO_PATTERN = /found 0/;
@@ -127,4 +128,97 @@ test("no install command is named when an entry exists or the client is Codex", 
 test("an enabled install resolves the scanner after the install command was followed", () => {
   const registry = [{ id: "quality-guard@dod-guard", enabled: true, installPath: "C:\\cache\\quality-guard" }];
   assert.equal(scannerPath("claude", registry), `C:/cache/quality-guard/${SCANNER}`);
+});
+
+function claudeInstall(version) {
+  return [{ id: "quality-guard@dod-guard", version, enabled: true, installPath: "C:\\cache\\quality-guard" }];
+}
+
+// The needed version is a constant that later changes raise, so the cases pick
+// versions around it instead of naming 0.8.8 and 0.8.9 as literals.
+function older(version) {
+  const [major, minor, patch] = version.split(".").map(Number);
+  return patch > 0 ? `${major}.${minor}.${patch - 1}` : `${major}.${minor - 1}.9`;
+}
+
+function newer(version) {
+  const [major, minor, patch] = version.split(".").map(Number);
+  return `${major}.${minor}.${patch + 1}`;
+}
+
+test("a Claude install older than the needed version stops the review and names both versions and the update", () => {
+  const installed = older(NEEDED_SCANNER_VERSION);
+  assert.throws(
+    () => scannerPath("claude", claudeInstall(installed)),
+    (error) =>
+      error.message ===
+      `The installed quality-guard is ${installed}, but the review needs ${NEEDED_SCANNER_VERSION} or later. Update the quality-guard plugin; run: claude plugin update quality-guard@dod-guard`,
+  );
+});
+
+test("an installed 0.8.8, the release before the settings-folder option, is named as too old", () => {
+  assert.throws(
+    () => scannerPath("claude", claudeInstall("0.8.8")),
+    (error) =>
+      error.message.includes("installed quality-guard is 0.8.8") &&
+      error.message.includes(`needs ${NEEDED_SCANNER_VERSION} or later`) &&
+      error.message.includes("claude plugin update quality-guard@dod-guard"),
+  );
+});
+
+test("a Codex install older than the needed version names both versions and gives no Claude command", () => {
+  const installed = older(NEEDED_SCANNER_VERSION);
+  const registry = {
+    installed: [
+      { pluginId: "quality-guard@dod-guard-monorepo", version: installed, enabled: true, source: { path: "C:\\m" } },
+    ],
+  };
+  assert.throws(
+    () => scannerPath("codex", registry),
+    (error) =>
+      error.message ===
+      `The installed quality-guard is ${installed}, but the review needs ${NEEDED_SCANNER_VERSION} or later. Update the quality-guard plugin`,
+  );
+});
+
+test("an install at or above the needed version still resolves the scanner", () => {
+  for (const version of [NEEDED_SCANNER_VERSION, newer(NEEDED_SCANNER_VERSION), "99.0.0"]) {
+    assert.equal(scannerPath("claude", claudeInstall(version)), `C:/cache/quality-guard/${SCANNER}`, version);
+  }
+  const codex = {
+    installed: [
+      {
+        pluginId: "quality-guard@x",
+        version: NEEDED_SCANNER_VERSION,
+        enabled: true,
+        source: { path: "C:\\m\\packages\\quality-guard" },
+      },
+    ],
+  };
+  assert.equal(scannerPath("codex", codex), `C:/m/packages/quality-guard/${SCANNER}`);
+});
+
+test("compares the version parts as numbers, so 0.10.0 is not older than 0.9.0", () => {
+  assert.equal(scannerPath("claude", claudeInstall("0.10.0")), `C:/cache/quality-guard/${SCANNER}`);
+  assert.equal(scannerPath("claude", claudeInstall("1.0.0")), `C:/cache/quality-guard/${SCANNER}`);
+});
+
+test("an install whose list entry has no x.y.z version is unknown, not old", () => {
+  for (const version of [undefined, null, "", "latest", "0.8", 8]) {
+    assert.equal(scannerPath("claude", claudeInstall(version)), `C:/cache/quality-guard/${SCANNER}`, String(version));
+  }
+});
+
+test("a missing or disabled install keeps its own message even when the list shows an old version", () => {
+  const disabled = [{ id: "quality-guard@dod-guard", version: "0.1.0", enabled: false, installPath: "a" }];
+  assert.throws(
+    () => scannerPath("claude", disabled),
+    (error) =>
+      error.message.includes("found 0") && error.message.includes("claude plugin enable quality-guard@dod-guard"),
+  );
+  assert.throws(
+    () => scannerPath("claude", []),
+    (error) =>
+      error.message.includes("found 0") && error.message.includes("claude plugin install quality-guard@dod-guard"),
+  );
 });
