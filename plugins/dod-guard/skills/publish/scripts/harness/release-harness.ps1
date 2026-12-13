@@ -6,6 +6,11 @@ $publishedSha = 'fedcba9876543210fedcba9876543210fedcba98'
 $parentSha = '0123456789abcdef0123456789abcdef01234567'
 $otherSha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 $version = '5.4.56'
+# The plugin the release verification is asked to confirm. Any plugin but dod-guard gets its own
+# registration at $releasedVersion beside dod-guard's at $version, so a check against the wrong
+# registration fails on the version.
+$releasedPlugin = if ($env:DOD_GUARD_FIXTURE_PLUGIN) { $env:DOD_GUARD_FIXTURE_PLUGIN } else { 'dod-guard' }
+$releasedVersion = if ($releasedPlugin -eq 'dod-guard') { $version } else { '0.8.9' }
 $protectionEndpoint = 'repos/TychoHenzen/dod-guard/branches/master/protection'
 $adminEndpoint = $protectionEndpoint + '/enforce_admins'
 $checksPath = '/commits/' + $publishedSha + '/check-runs?per_page=100'
@@ -46,23 +51,36 @@ if ($fixtureStage -eq 'duplicate-check') {
     $checkRuns | Where-Object { $_.name -ne 'build-test' }
   )
 }
-$codexPlugin = [pscustomobject]@{
-  pluginId = 'dod-guard@dod-guard-monorepo'
-  name = 'dod-guard'
-  marketplaceName = 'dod-guard-monorepo'
-  version = $version
-  enabled = $true
-  installed = $true
+function New-FixtureCodexPlugin([string]$Name, [string]$PluginVersion, [string]$Root) {
+  $plugin = [pscustomobject]@{
+    pluginId = $Name + '@dod-guard-monorepo'
+    name = $Name
+    marketplaceName = 'dod-guard-monorepo'
+    version = $PluginVersion
+    enabled = $true
+    installed = $true
+  }
+  if ($Root) {
+    $marketplaceSource = [pscustomobject]@{ sourceType = 'git'; source = 'https://github.com/TychoHenzen/dod-guard.git' }
+    $localSource = [pscustomobject]@{ source = 'local'; path = $Root }
+    $plugin | Add-Member -NotePropertyName source -NotePropertyValue $localSource
+    $plugin | Add-Member -NotePropertyName marketplaceSource -NotePropertyValue $marketplaceSource
+  }
+  $plugin
 }
-if ($env:DOD_GUARD_FIXTURE_ROOT) {
-  $marketplaceSource = [pscustomobject]@{ sourceType = 'git'; source = 'https://github.com/TychoHenzen/dod-guard.git' }
-  $localSource = [pscustomobject]@{ source = 'local'; path = $env:DOD_GUARD_FIXTURE_ROOT }
-  $codexPlugin | Add-Member -NotePropertyName source -NotePropertyValue $localSource
-  $codexPlugin | Add-Member -NotePropertyName marketplaceSource -NotePropertyValue $marketplaceSource
+function New-FixtureClaudePlugin([string]$Name, [string]$PluginVersion, [string]$Root) {
+  $plugin = [pscustomobject]@{ id = $Name + '@dod-guard'; version = $PluginVersion; enabled = $true }
+  if ($Root) { $plugin | Add-Member -NotePropertyName installPath -NotePropertyValue $Root }
+  $plugin
 }
-$codexRegistry = @{ installed = @($codexPlugin) } | ConvertTo-Json -Depth 10 -Compress
-$claudePlugin = [pscustomobject]@{ id = 'dod-guard@dod-guard'; version = $version; enabled = $true }
-if ($env:DOD_GUARD_FIXTURE_ROOT) {
-  $claudePlugin | Add-Member -NotePropertyName installPath -NotePropertyValue $env:DOD_GUARD_FIXTURE_ROOT
+$codexPlugins = @(New-FixtureCodexPlugin 'dod-guard' $version $env:DOD_GUARD_FIXTURE_ROOT)
+$claudePlugins = @(New-FixtureClaudePlugin 'dod-guard' $version $env:DOD_GUARD_FIXTURE_ROOT)
+if ($releasedPlugin -ne 'dod-guard' -and $fixtureStage -ne 'plugin-missing') {
+  $staleVersion = '0.8.8'
+  $codexVersion = if ($fixtureStage -eq 'codex-stale') { $staleVersion } else { $releasedVersion }
+  $claudeVersion = if ($fixtureStage -eq 'claude-stale') { $staleVersion } else { $releasedVersion }
+  $codexPlugins += New-FixtureCodexPlugin $releasedPlugin $codexVersion $env:DOD_GUARD_FIXTURE_PLUGIN_ROOT
+  $claudePlugins += New-FixtureClaudePlugin $releasedPlugin $claudeVersion $env:DOD_GUARD_FIXTURE_PLUGIN_ROOT
 }
-$claudeRegistry = ConvertTo-Json -InputObject @($claudePlugin) -Depth 10 -Compress
+$codexRegistry = @{ installed = $codexPlugins } | ConvertTo-Json -Depth 10 -Compress
+$claudeRegistry = ConvertTo-Json -InputObject $claudePlugins -Depth 10 -Compress

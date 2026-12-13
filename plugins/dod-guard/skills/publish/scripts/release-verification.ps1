@@ -250,6 +250,7 @@ function Test-ReleaseVerificationProtection {
 function Test-ReleaseVerificationClient {
     param(
         [Parameter(Mandatory = $true)][string]$Client,
+        [Parameter(Mandatory = $true)][string]$Plugin,
         [AllowNull()][object]$Preflight,
         [Parameter(Mandatory = $true)][string]$ExpectedVersion
     )
@@ -258,7 +259,7 @@ function Test-ReleaseVerificationClient {
         throw "$Client installation preflight returned a failure"
     }
     if ($Preflight.version -ne $ExpectedVersion) {
-        throw "$Client registration version does not match expected version"
+        throw "$Client registration version does not match expected version for ${Plugin}: expected $ExpectedVersion, registered $($Preflight.version)"
     }
     $identity = Get-ReleaseVerificationProperty $Preflight "pluginIdentity"
     if (-not (Test-ReleaseVerificationObject $identity)) {
@@ -266,14 +267,14 @@ function Test-ReleaseVerificationClient {
     }
     if ($Client -eq "codex") {
         if (
-            (Get-ReleaseVerificationProperty $identity "pluginId") -ne "dod-guard@dod-guard-monorepo" -or
-            (Get-ReleaseVerificationProperty $identity "name") -ne "dod-guard" -or
+            (Get-ReleaseVerificationProperty $identity "pluginId") -ne "${Plugin}@dod-guard-monorepo" -or
+            (Get-ReleaseVerificationProperty $identity "name") -ne $Plugin -or
             (Get-ReleaseVerificationProperty $identity "marketplaceName") -ne "dod-guard-monorepo"
         ) {
-            throw "Codex registration identity does not match dod-guard"
+            throw "Codex registration identity does not match $Plugin"
         }
-    } elseif ((Get-ReleaseVerificationProperty $identity "id") -ne "dod-guard@dod-guard") {
-        throw "Claude registration identity does not match dod-guard"
+    } elseif ((Get-ReleaseVerificationProperty $identity "id") -ne "${Plugin}@dod-guard") {
+        throw "Claude registration identity does not match $Plugin"
     }
 }
 
@@ -284,6 +285,8 @@ function Invoke-ReleaseVerification {
         [Parameter(Mandatory = $true)][ValidatePattern("^[A-Za-z0-9_.-]+$")][string]$Repo,
         [Parameter(Mandatory = $true)][ValidatePattern("^[0-9a-fA-F]{40}$")][string]$PublishedSha,
         [Parameter(Mandatory = $true)][ValidatePattern("^[0-9a-fA-F]{40}$")][string]$ExpectedParentSha,
+        # No default: a forgotten plugin name stops the run instead of checking the wrong plugin.
+        [Parameter(Mandatory = $true)][ValidatePattern("^[A-Za-z0-9_.-]+$")][string]$Plugin,
         [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$ExpectedVersion,
         [scriptblock]$InvokeCommand
     )
@@ -304,6 +307,7 @@ function Invoke-ReleaseVerification {
         Error = $null
         PublishedSha = $PublishedSha
         ExpectedParentSha = $ExpectedParentSha
+        Plugin = $Plugin
         ExpectedVersion = $ExpectedVersion
         Commands = [ordered]@{}
         Git = [ordered]@{}
@@ -375,14 +379,14 @@ function Invoke-ReleaseVerification {
             $evidence.Stage = $preflightName
             $preflightPath = Join-Path $PSScriptRoot "preflight-installation.mjs"
             # --registered-root: judge the registration the client now reports, not this session's loaded root.
-            $preflightArguments = @($preflightPath, $client, "--registered-root", "--inventory-status", [string]$inventoryStatus)
+            $preflightArguments = @($preflightPath, $client, "--plugin", $Plugin, "--registered-root", "--inventory-status", [string]$inventoryStatus)
             $preflightOutput = Invoke-ReleaseVerificationCommand $InvokeCommand $preflightName "node" $preflightArguments $inventory $evidence.Commands
             try {
                 $preflight = $preflightOutput | ConvertFrom-Json
             } catch {
                 throw "$client installation preflight returned malformed JSON"
             }
-            Test-ReleaseVerificationClient $client $preflight $ExpectedVersion
+            Test-ReleaseVerificationClient $client $Plugin $preflight $ExpectedVersion
             $evidence.Clients[$client] = [ordered]@{
                 InventoryStatus = $evidence.Commands[$inventoryName].ExitCode
                 PreflightStatus = $evidence.Commands[$preflightName].ExitCode
