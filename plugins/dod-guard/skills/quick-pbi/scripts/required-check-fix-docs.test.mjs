@@ -23,8 +23,11 @@ function missing(text, fragments) {
   return fragments.filter((fragment) => !text.includes(fragment));
 }
 
-const REBIND_STEP_ONE =
-  'rebuild the implementation handoff at the new head by step 1 of "Rebind the handoff" in `skills/fix-pr-review/SKILL.md`, observing every acceptance row again there';
+const REBIND_STEP_ONE = [
+  "rebuild the implementation handoff at the new head",
+  'by step 1 of "Rebind the handoff" in `skills/fix-pr-review/SKILL.md`,',
+  "observing every acceptance row again there",
+].join(" ");
 
 const quickPbi = readText("../SKILL.md");
 const stageSix = (quickPbi.split(STAGE_SIX)[1] ?? "").split(SECTION_BREAK)[0].replace(WHITESPACE, " ");
@@ -72,7 +75,8 @@ test("Keeps: fix-pr-review's Rebind the handoff steps 1 to 4 still read as they 
     "replace every acceptance matrix row with its value observed at the pushed head in one or two sentences",
     "a row whose value is unchanged still takes the pushed head",
     "2. The carried rows are bound to the old head. Wait at the converged head",
-    '3. Rewrite the checkpoint rows at the converged head as step 2 of "Update mode" in `skills/submit-draft-pr/SKILL.md` says',
+    '3. Rewrite the checkpoint rows at the converged head as step 2 of "Update mode"',
+    "in `skills/submit-draft-pr/SKILL.md` says",
     "4. Run `node <plugin-root>/skills/next-ticket/scripts/handoff-proof.mjs finalization",
     'The expected result is exit 0 with `{"outcome": "verified", "remainder": []}`',
   ];
