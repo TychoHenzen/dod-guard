@@ -24,6 +24,7 @@ import {
   listCheckedFiles,
 } from "./lib/content-checks.mjs";
 import { createPluginChecks } from "./lib/plugin-checks.mjs";
+import { checkScannerVersion } from "./lib/scanner-version-check.mjs";
 import { checkStandalonePlugins, loadStandalonePlugins } from "./lib/standalone-checks.mjs";
 import { discoverPluginWorkspaces } from "./lib/workspace-discovery.mjs";
 
@@ -69,6 +70,7 @@ async function main() {
   );
   for (const pkg of packages) checkPackage(pkg, packages);
   checkMarketplace(join(ROOT, ".claude-plugin", "marketplace.json"), packages, true);
+  checkScannerVersion(ROOT, report);
 
   const standaloneCounts = checkStandalonePlugins(standalone, report);
   for (const plugin of standalone) {
