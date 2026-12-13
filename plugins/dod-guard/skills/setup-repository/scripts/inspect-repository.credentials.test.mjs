@@ -106,15 +106,17 @@ test("lists findings sorted by file and then by line", async (t) => {
   // One entry per line: true puts the sample token on that line, false puts plain text there.
   const lines = (...tokenOnLine) =>
     tokenOnLine.map((hasToken) => (hasToken ? SAMPLE_GITHUB_TOKEN : "plain")).join("\n");
-  await mkdir(path.join(root, "dir"), { recursive: true });
-  await writeFile(path.join(root, "dir", "c.txt"), lines(false, true));
-  await writeFile(path.join(root, "b.txt"), lines(true, false, false, true));
-  await writeFile(path.join(root, "a.txt"), lines(false, true));
+  // The file walk lists the directory "a" before "a-b.txt", so it yields a/x.txt first, while comparing
+  // the full paths puts a-b.txt first. Only the sort can produce the expected order below.
+  await mkdir(path.join(root, "a"), { recursive: true });
+  await writeFile(path.join(root, "a", "x.txt"), lines(false, true));
+  await writeFile(path.join(root, "a-b.txt"), lines(true, false, false, true));
+  await writeFile(path.join(root, "b.txt"), lines(false, true));
 
   const report = await inspectRepository(root);
 
   assert.deepEqual(
     report.credentialFindings.map(({ file, line }) => `${file}:${line}`),
-    ["a.txt:2", "b.txt:1", "b.txt:4", "dir/c.txt:2"],
+    ["a-b.txt:1", "a-b.txt:4", "a/x.txt:2", "b.txt:2"],
   );
 });
