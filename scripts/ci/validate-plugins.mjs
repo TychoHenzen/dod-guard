@@ -57,8 +57,7 @@ function emitResult(scanned) {
   return 1;
 }
 
-// Everything after the per-package manifest checks: the code-free plugins, then
-// the repository-wide content rules. Returns the counts the summary prints.
+// The code-free plugins, then the repository-wide content rules; returns the counts the summary prints.
 async function checkStandaloneAndContent({ packages, standalone, isTracked, checks }) {
   const standaloneCounts = checkStandalonePlugins(standalone, report);
   for (const plugin of standalone) {
