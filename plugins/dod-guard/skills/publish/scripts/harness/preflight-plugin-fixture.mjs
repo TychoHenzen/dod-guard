@@ -1,8 +1,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { MANIFEST_DIRECTORY } from "./preflight-fixture.mjs";
-import { registeredRegistry } from "./registered-root-fixture.mjs";
 import { registryFor, wrapRegistry } from "./preflight-registry.mjs";
+import { registeredRegistry } from "./registered-root-fixture.mjs";
 
 export const OTHER_PLUGIN = "quality-guard";
 export const OTHER_VERSION = "0.8.9";

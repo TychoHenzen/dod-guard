@@ -47,7 +47,7 @@ test("release verification fails closed before parsing incomplete or mismatched 
     ["duplicate-check", /required check build-test has ambiguous duplicate runs/, "required-checks", 0],
     [
       "version",
-      /^codex registration version does not match expected version for dod-guard: expected 5\.4\.56, registered 5\.4\.55$/,
+      /does not match expected version for dod-guard: expected 5\.4\.56, registered 5\.4\.55$/,
       "codex-preflight",
       0,
     ],

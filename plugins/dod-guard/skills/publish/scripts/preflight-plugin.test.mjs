@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { realpath } from "node:fs/promises";
 import { test } from "node:test";
 import { assertRejected, CLIENTS } from "./harness/preflight-fixture.mjs";
-import { createReleaseFixture, RELEASED_VERSION, runRegistered } from "./harness/registered-root-fixture.mjs";
 import {
   createOtherPluginRoot,
   dodGuardEntries,
@@ -12,6 +11,7 @@ import {
   otherPluginEntries,
 } from "./harness/preflight-plugin-fixture.mjs";
 import { wrapRegistry } from "./harness/preflight-registry.mjs";
+import { createReleaseFixture, RELEASED_VERSION, runRegistered } from "./harness/registered-root-fixture.mjs";
 
 const OTHER_PINS = ["--plugin", OTHER_PLUGIN];
 const OTHER_IDENTITY = {
@@ -71,7 +71,7 @@ test("naming dod-guard is the same as naming no plugin", async (t) => {
   }
 });
 
-test("fails closed on a missing, disabled, duplicate, foreign, or contradicted registration of the named plugin", async (t) => {
+test("fails closed on a missing, disabled, duplicate, or foreign registration of the named plugin", async (t) => {
   for (const client of CLIENTS) {
     const fixture = await createReleaseFixture(t, client);
     const otherRoot = await createOtherPluginRoot(fixture);

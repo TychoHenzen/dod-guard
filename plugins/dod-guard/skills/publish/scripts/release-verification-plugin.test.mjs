@@ -55,11 +55,8 @@ test(
 
       assert.equal(outcome.Success, false, client);
       assert.equal(outcome.Stage, `${client}-preflight`, client);
-      assert.equal(
-        outcome.Error,
-        `${client} registration version does not match expected version for quality-guard: expected 0.8.9, registered 0.8.8`,
-        client,
-      );
+      const versions = "expected version for quality-guard: expected 0.8.9, registered 0.8.8";
+      assert.equal(outcome.Error, `${client} registration version does not match ${versions}`, client);
     }
   },
 );

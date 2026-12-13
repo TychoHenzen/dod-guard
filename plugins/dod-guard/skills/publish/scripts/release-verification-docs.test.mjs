@@ -30,7 +30,7 @@ function verificationCommand(markdown) {
   return markdown.match(COMMAND)?.[0] ?? "";
 }
 
-test("E3: the verification command in the publish step and in USAGE.md names every parameter, the plugin among them", () => {
+test("E3: the verification command in SKILL.md and USAGE.md names every parameter, the plugin included", () => {
   const parameters = mandatoryParameters();
   assert.ok(parameters.includes("Plugin"), parameters.join(", "));
   for (const markdown of [procedure(), read("../../../USAGE.md")]) {
