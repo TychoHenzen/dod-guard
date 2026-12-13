@@ -68,11 +68,11 @@ function compareFindings(a, b) {
   return a.file.localeCompare(b.file) || lineOf(a) - lineOf(b);
 }
 
-// Each scan holds a file handle until its read finishes, so opening every tracked file at once ran out
-// of handles on a repository with about 8,200 files (Windows allows 8,192 per process).
+// Each scan holds a file handle until its read finishes, so opening every file at once failed with
+// EMFILE and no report on a repository of 9,000 files on Windows (#1457).
 // ASSUMPTION: 64 files open at a time stays under the lowest default limits (macOS allows 256) and was
 // the batch size that finished on dod-guard itself.
-export const FILES_OPEN_AT_A_TIME = 64;
+const FILES_OPEN_AT_A_TIME = 64;
 
 // Runs `work` on every item with at most `limit` calls in flight and resolves with the results in item
 // order. After a failure no lane starts another item, so a failed scan stops opening files.
