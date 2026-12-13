@@ -42,7 +42,9 @@ function summarize(packages, standalone, counts) {
   const agentCount = packages.reduce((n, p) => n + p.agents.length, counts.standaloneAgentCount);
   const pluginCount = packages.length + standalone.length;
   const { styleCount, hookCount, jsonCount, contentCount } = counts;
-  return `${pluginCount} plugins, ${skillCount} skills, ${agentCount} agents, ${styleCount} output styles, ${hookCount} standalone hooks, ${jsonCount} JSON files, ${contentCount} shipped docs`;
+  const components = `${skillCount} skills, ${agentCount} agents, ${styleCount} output styles`;
+  const files = `${hookCount} standalone hooks, ${jsonCount} JSON files, ${contentCount} shipped docs`;
+  return `${pluginCount} plugins, ${components}, ${files}`;
 }
 
 function emitResult(scanned) {
@@ -55,6 +57,29 @@ function emitResult(scanned) {
   return 1;
 }
 
+// Everything after the per-package manifest checks: the code-free plugins, then
+// the repository-wide content rules. Returns the counts the summary prints.
+async function checkStandaloneAndContent({ packages, standalone, isTracked, checks }) {
+  const standaloneCounts = checkStandalonePlugins(standalone, report);
+  for (const plugin of standalone) {
+    checks.checkStandaloneHooks(plugin);
+    await checks.checkOpenCodeAdapter(plugin);
+  }
+  const checkedFiles = listCheckedFiles(ROOT, report) ?? [];
+  const jsonCount = checkJsonSyntax(ROOT, report, checkedFiles);
+  checkOrphanPluginContent(ROOT, report, checkedFiles);
+  const contentCount = checkShippedContent(ROOT, report, checkedFiles);
+  checkGitTracked([...packages, ...standalone], report, isTracked);
+  return {
+    styleCount: standaloneCounts.styleCount,
+    hookCount: standaloneCounts.hookCount,
+    standaloneSkillCount: standaloneCounts.skillCount,
+    standaloneAgentCount: standaloneCounts.agentCount,
+    jsonCount,
+    contentCount,
+  };
+}
+
 async function main() {
   const packages = discoverPluginWorkspaces(PACKAGES_DIR);
   const standalone = loadStandalonePlugins(ROOT);
@@ -64,35 +89,13 @@ async function main() {
   }
 
   const isTracked = createTrackedPredicate(ROOT, report);
-  const { checkPackage, checkMarketplace, checkOpenCodeAdapter, checkStandaloneHooks } = createPluginChecks(
-    report,
-    isTracked,
-  );
-  for (const pkg of packages) checkPackage(pkg, packages);
-  checkMarketplace(join(ROOT, ".claude-plugin", "marketplace.json"), packages, true);
+  const checks = createPluginChecks(report, isTracked);
+  for (const pkg of packages) checks.checkPackage(pkg, packages);
+  checks.checkMarketplace(join(ROOT, ".claude-plugin", "marketplace.json"), packages, true);
   checkScannerVersion(ROOT, report);
 
-  const standaloneCounts = checkStandalonePlugins(standalone, report);
-  for (const plugin of standalone) {
-    checkStandaloneHooks(plugin);
-    await checkOpenCodeAdapter(plugin);
-  }
-  const checkedFiles = listCheckedFiles(ROOT, report) ?? [];
-  const jsonCount = checkJsonSyntax(ROOT, report, checkedFiles);
-  checkOrphanPluginContent(ROOT, report, checkedFiles);
-  const contentCount = checkShippedContent(ROOT, report, checkedFiles);
-  checkGitTracked([...packages, ...standalone], report, isTracked);
-
-  return emitResult(
-    summarize(packages, standalone, {
-      styleCount: standaloneCounts.styleCount,
-      hookCount: standaloneCounts.hookCount,
-      standaloneSkillCount: standaloneCounts.skillCount,
-      standaloneAgentCount: standaloneCounts.agentCount,
-      jsonCount,
-      contentCount,
-    }),
-  );
+  const counts = await checkStandaloneAndContent({ packages, standalone, isTracked, checks });
+  return emitResult(summarize(packages, standalone, counts));
 }
 
 process.exitCode = await main();

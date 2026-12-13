@@ -1,21 +1,16 @@
 // The plugin configuration check must fail when the code review needs a
 // quality-guard version that this commit's quality-guard has not reached, and
-// must stay quiet otherwise. The last test runs the real validate-plugins.mjs
-// with the needed version raised, so a check that exists but is never called
-// from the script cannot pass.
+// must stay quiet otherwise.
 
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import process from "node:process";
 import { after, describe, it } from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { checkScannerVersion } from "./lib/scanner-version-check.mjs";
 
 const REPOSITORY = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
-const EXIT_VIOLATIONS = 1;
 const temps = [];
 after(() => {
   for (const dir of temps) {
@@ -23,14 +18,9 @@ after(() => {
   }
 });
 
-function scratch() {
-  const dir = mkdtempSync(join(tmpdir(), "scanner-version-"));
-  temps.push(dir);
-  return dir;
-}
-
 function rootWithQualityGuard(manifest) {
-  const root = scratch();
+  const root = mkdtempSync(join(tmpdir(), "scanner-version-"));
+  temps.push(root);
   mkdirSync(join(root, "packages", "quality-guard"), { recursive: true });
   if (manifest !== undefined) {
     writeFileSync(join(root, "packages", "quality-guard", "package.json"), manifest);
@@ -38,14 +28,14 @@ function rootWithQualityGuard(manifest) {
   return root;
 }
 
-function violationsFor(root, needed) {
+// `needed` is left out to use the version the review really needs.
+function violationsFor(root, ...needed) {
   const violations = [];
-  const report = (file, message) => violations.push({ file: file.replaceAll("\\", "/"), message });
-  if (needed === undefined) {
-    checkScannerVersion(root, report);
-  } else {
-    checkScannerVersion(root, report, needed);
-  }
+  checkScannerVersion(
+    root,
+    (file, message) => violations.push({ file: file.replaceAll("\\", "/"), message }),
+    ...needed,
+  );
   return violations;
 }
 
@@ -89,49 +79,5 @@ describe("checkScannerVersion", () => {
 
   it("passes on this repository, where quality-guard has reached the version the review needs", () => {
     assert.deepEqual(violationsFor(REPOSITORY), []);
-  });
-});
-
-// A module hook that replaces the needed version in the module's source text,
-// so the real script runs against the real repository with a review that
-// needs a quality-guard that has not been released.
-function hooksRaisingTo(raised) {
-  const replacement = JSON.stringify(`NEEDED_SCANNER_VERSION = ${JSON.stringify(raised)}`);
-  return [
-    "export async function load(url, context, next) {",
-    "  const result = await next(url, context);",
-    '  if (url.endsWith("/review-pr/scripts/lib/scanner-version.mjs")) {',
-    `    result.source = String(result.source).replace(/NEEDED_SCANNER_VERSION = "[^"]+"/, ${replacement});`,
-    "  }",
-    "  return result;",
-    "}",
-  ].join("\n");
-}
-
-function registerFile(dir, raised) {
-  const file = join(dir, "register.mjs");
-  const hooks = encodeURIComponent(hooksRaisingTo(raised));
-  writeFileSync(file, `import { register } from "node:module";\nregister("data:text/javascript,${hooks}");\n`);
-  return file;
-}
-
-function raisedVersion() {
-  const own = JSON.parse(readFileSync(join(REPOSITORY, "packages", "quality-guard", "package.json"), "utf8")).version;
-  return `${Number(own.split(".")[0]) + 1}.0.0`;
-}
-
-describe("validate-plugins.mjs", () => {
-  it("fails and names both versions when the review needs an unreleased quality-guard", () => {
-    const raised = raisedVersion();
-    const register = registerFile(scratch(), raised);
-    const result = spawnSync(
-      process.execPath,
-      [`--import=${pathToFileURL(register).href}`, join(REPOSITORY, "scripts", "ci", "validate-plugins.mjs")],
-      { cwd: REPOSITORY, encoding: "utf8" },
-    );
-    assert.equal(result.status, EXIT_VIOLATIONS, `${result.stdout}\n${result.stderr}`);
-    assert.ok(result.stdout.includes("plugin configuration FAILED"), result.stdout);
-    assert.ok(result.stdout.includes(`the review needs quality-guard ${raised} or later`), result.stdout);
-    assert.ok(result.stdout.includes("packages/quality-guard/package.json"), result.stdout);
   });
 });

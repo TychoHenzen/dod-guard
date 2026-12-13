@@ -68,9 +68,9 @@ function requireNeededVersion(client, install) {
   if (!versionBelow(install.version, NEEDED_SCANNER_VERSION)) {
     return;
   }
-  throw new Error(
-    `The installed quality-guard is ${install.version}, but the review needs ${NEEDED_SCANNER_VERSION} or later. Update the quality-guard plugin${updateCommand(client, install)}`,
-  );
+  const found = `The installed quality-guard is ${install.version}`;
+  const needed = `the review needs ${NEEDED_SCANNER_VERSION} or later`;
+  throw new Error(`${found}, but ${needed}. Update the quality-guard plugin${updateCommand(client, install)}`);
 }
 
 // The scanner ships in the quality-guard plugin; the client's own plugin list

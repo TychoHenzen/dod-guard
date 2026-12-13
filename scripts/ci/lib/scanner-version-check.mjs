@@ -35,10 +35,8 @@ function checkScannerVersion(root, report, needed = NEEDED_SCANNER_VERSION) {
     return;
   }
   if (versionBelow(own, needed)) {
-    report(
-      file,
-      `the review needs quality-guard ${needed} or later, but quality-guard's version is ${own}; raise quality-guard's version to at least ${needed} in the same change`,
-    );
+    const problem = `the review needs quality-guard ${needed} or later, but quality-guard's version is ${own}`;
+    report(file, `${problem}; raise quality-guard's version to at least ${needed} in the same change`);
   }
 }
 

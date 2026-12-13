@@ -1,10 +1,6 @@
-// The oldest quality-guard release whose scanner accepts every option that
-// scanner-run.mjs passes it. 0.8.9 is the first release with --settings-root.
-// The review runs the scanner that is installed on the machine, not the one in
-// the same commit, so a change that makes the review pass a newer option raises
-// this number in the same change. The plugin-config check in CI fails while
-// quality-guard's own version is lower, so the release exists before any review
-// needs it.
+// Oldest quality-guard whose scanner accepts every option scanner-run.mjs passes (0.8.9 added --settings-root).
+// The review runs the installed scanner, not this commit's, so a change that passes a newer option raises this
+// number, and the plugin-config check in CI then requires quality-guard's own version to match.
 const NEEDED_SCANNER_VERSION = "0.8.9";
 
 const VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)$/;
