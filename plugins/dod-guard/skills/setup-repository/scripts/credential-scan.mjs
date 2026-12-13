@@ -68,7 +68,32 @@ function compareFindings(a, b) {
   return a.file.localeCompare(b.file) || lineOf(a) - lineOf(b);
 }
 
+// Each scan holds a file handle until its read finishes, so opening every tracked file at once ran out
+// of handles on a repository with about 8,200 files (Windows allows 8,192 per process).
+// ASSUMPTION: 64 files open at a time stays under the lowest default limits (macOS allows 256) and was
+// the batch size that finished on dod-guard itself.
+export const FILES_OPEN_AT_A_TIME = 64;
+
+// Runs `work` on every item with at most `limit` calls in flight and resolves with the results in item
+// order. After a failure no lane starts another item, so a failed scan stops opening files.
+async function mapLimited(items, limit, work) {
+  const results = new Array(items.length);
+  let next = 0;
+  let failed = false;
+  const lane = async () => {
+    while (!failed && next < items.length) {
+      const index = next++;
+      results[index] = await work(items[index]).catch((error) => {
+        failed = true;
+        throw error;
+      });
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane));
+  return results;
+}
+
 export async function credentialFindings(root, files) {
-  const findings = (await Promise.all(files.map((file) => credentialFindingsForFile(root, file)))).flat();
-  return findings.sort(compareFindings);
+  const perFile = await mapLimited(files, FILES_OPEN_AT_A_TIME, (file) => credentialFindingsForFile(root, file));
+  return perFile.flat().sort(compareFindings);
 }
