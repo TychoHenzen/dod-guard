@@ -4,10 +4,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COMMANDS } from "./closure-commands.mjs";
-import { HEAD, MERGE, REPO } from "./closure-legacy.fake-gh.mjs";
 import { recordOrdinaryDelivery } from "./closure-legacy.mjs";
 import { parseCompletionRecord, renderCompletionRecord } from "./closure-records.mjs";
 import { ClosureStop } from "./closure-stop.mjs";
+import { HEAD, MERGE, REPO } from "./harness/closure-legacy-fake-gh.mjs";
 import { CRITERIA, checkedExcept, ordinaryFixture, pullBody } from "./ordinary.test-support.mjs";
 
 const NOT_TARGET_REPOSITORY = () => {
