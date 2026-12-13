@@ -39,6 +39,20 @@ test("the collapse command stops on a context with no run, which is why step 2 k
   assert.deepEqual(result, { rows: [], problems: ["run 1 is malformed"] });
 });
 
+test("a head where no context has started has nothing to collapse, so its six rows are all pending", () => {
+  assert.deepEqual(collapseContextRuns([]), { rows: [], problems: ["no runs to collapse"] });
+  const rows = OTHER_SIX.map(notStarted);
+
+  assert.deepEqual(
+    rows.map((row) => row.context),
+    OTHER_SIX,
+  );
+  assert.deepEqual(
+    checkpointRemainder(rows, HEAD),
+    OTHER_SIX.map((context) => `required context ${context} is pending`),
+  );
+});
+
 test("two started contexts and four that have not started give six rows, and only those four stay pending", () => {
   const collapsed = collapseContextRuns([
     started("lint", "pull_request", LINT_RUN_ID),

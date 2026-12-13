@@ -49,6 +49,19 @@ test("E2: a context with no run stays out of the runs file and its row joins the
   );
 });
 
+test("E2: with no run for any required context the collapse command is skipped, and the pending rows stand", () => {
+  assert.deepEqual(
+    missing(step, [
+      sentence(
+        "When no required context has a run at the head, skip the command,",
+        "because an empty runs file makes it exit 1 with `no runs to collapse`,",
+        "and write the `pending` rows alone.",
+      ),
+    ]),
+    [],
+  );
+});
+
 test("Keeps: complete-pr refreshes a pending row bound to the verified head", () => {
   const section = sectionOf(readSkill("../../complete-pr/SKILL.md"), "Preflight checkpoint");
   assert.deepEqual(
