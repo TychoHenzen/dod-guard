@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSON_RECORDS, TEXT_RECORDS } from "../../../lib/record-readers.mjs";
 import { gate, parseError } from "../../next-ticket/scripts/testing/handoff-proof-harness.mjs";
-import { HEAD } from "./lib/closure-legacy.fake-gh.mjs";
+import { HEAD } from "./lib/harness/closure-legacy-fake-gh.mjs";
 import { CRITERIA, checkedExcept, ordinaryFixture, pullBody } from "./lib/ordinary.test-support.mjs";
 import { runCli } from "./ordinary-proof.mjs";
 

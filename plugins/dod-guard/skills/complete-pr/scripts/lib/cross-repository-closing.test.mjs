@@ -3,9 +3,9 @@
 // repository's issue in its result as skipped, without reading it. Issue #1413.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ISSUE, REPO } from "./closure-legacy.fake-gh.mjs";
 import { completePullRequest } from "./complete-pr.mjs";
 import { createCompletionRecorder } from "./completion-recorder.mjs";
+import { ISSUE, REPO } from "./harness/closure-legacy-fake-gh.mjs";
 import {
   commentWrites,
   mergingClient,

@@ -9,16 +9,22 @@ const MODIFY_DELETE_CODES = new Set(["UD", "DU"]);
 // merge, so a conflict on either stops the run as unclassified.
 const NON_TEXT_MODES = new Set(["120000", "160000"]);
 
-// ASSUMPTION: test files live under a test directory or carry a .test or
-// .spec suffix; the class only tells the applier the stale-test rule applies.
-const TEST_DIRS = new Set(["test", "tests", "__tests__"]);
+// ASSUMPTION: test files live under a test, tests, __tests__ or UnitTests
+// directory, carry a .test or .spec suffix, or are C# files named *Test.cs or
+// *Tests.cs; the class only tells the applier the stale-test rule applies.
+const TEST_DIRS = new Set(["test", "tests", "__tests__", "unittests"]);
 
 const TEST_FILE = /\.(?:test|spec)\.[^/]+$/i;
 
+// Case-sensitive on purpose: the capital T starts a word, so Contest.cs and Latest.cs stay source.
+const CSHARP_TEST_FILE = /Tests?\.cs$/;
+
 // The last segment is the file name, so a file called test is not a test directory.
 function isTestPath(path) {
-  const segments = path.split("/");
-  return segments.slice(0, -1).some((segment) => TEST_DIRS.has(segment.toLowerCase())) || TEST_FILE.test(path);
+  const folders = path.split("/").slice(0, -1);
+  return (
+    folders.some((folder) => TEST_DIRS.has(folder.toLowerCase())) || TEST_FILE.test(path) || CSHARP_TEST_FILE.test(path)
+  );
 }
 
 // A file that announces it is generated, but matches no generator the target
