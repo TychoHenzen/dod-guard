@@ -1,6 +1,6 @@
 {
   "name": "quality-guard",
-  "version": "0.8.8",
+  "version": "0.8.9",
   "description": "Advisory structural and plaintext quality diagnostics, report evidence, and guided refactoring.",
   "author": {
     "name": "tychohenzen",
