@@ -211,6 +211,20 @@ the expected and observed SHAs.
 
 ## Record
 
+`record` renders the `## Conflict triage` section. `--answers` holds a JSON
+list of entries with `id`, `fact` and `citation`, and `--verification` a JSON
+list of entries with `name` and `result`, each field a string. `record`
+refuses any other shape with exit 2 and a message that names the expected
+list.
+
+An ordinary-path pull request has no handoff comment, and posting one would
+move its issue to the structured path ("Choose the path" in
+`standards/project-workflow.md`). Post its section as one pull request
+comment that starts with `## Conflict triage`, and update that comment after
+a second conflict merge instead of adding another. Check it with
+`github-text-check --kind=comment` and write the named parts shorter when it
+is over the cap. The rest of this section is for a structured PBI.
+
 Add one `## Conflict triage` section to the PBI's single `## Implementation
 handoff` comment, rendered by `record`. When the comment already holds one,
 replace it and never add a second: a second conflict merge's record replaces the
