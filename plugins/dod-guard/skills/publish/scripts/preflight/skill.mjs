@@ -1,6 +1,7 @@
 import { realpath } from "node:fs/promises";
 import { normalize, resolve } from "node:path";
 import { failure, installationObserved } from "./failure.mjs";
+import { LOADED_PLUGIN } from "./identity.mjs";
 import { absoluteInstallPath, isInside, normalizedPath, readRegularFile } from "./paths.mjs";
 
 async function findSkillPath(ctx, installation) {
@@ -42,7 +43,7 @@ function checkVersionPin(ctx, installation, evidence) {
       installationObserved(installation, {
         manifestVersion: evidence.manifest.version,
         pluginRoot: installation.pluginRoot,
-        skillPath: evidence.skillPath,
+        skillPath: evidence.skillPath ?? "unavailable",
       }),
     );
   }
@@ -66,7 +67,10 @@ function validateRequestedPins(ctx, installation, evidence) {
   return checkVersionPin(ctx, installation, evidence) ?? checkPathPin(ctx, installation, evidence.skillPath);
 }
 
+// Only dod-guard ships the publish skill, so another plugin has no skill to resolve and keeps
+// just the version pin. A skill-path pin for it is refused when the arguments are parsed.
 export async function resolveSkillPath(ctx, installation, manifest) {
+  if (ctx.plugin !== LOADED_PLUGIN) return checkVersionPin(ctx, installation, { manifest }) ?? {};
   const skillPath = await findSkillPath(ctx, installation);
   if (typeof skillPath !== "string") return skillPath;
   const skillFailure = await validateSkillFile(ctx, installation, skillPath);
