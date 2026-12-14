@@ -1,19 +1,14 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before } from "node:test";
+import { runScript } from "./run-cli.mjs";
 
 const SCRIPT = new URL("../migration-check.mjs", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1");
 
 export function run(args) {
-  try {
-    const stdout = execFileSync("node", [SCRIPT, ...args], { encoding: "utf8", timeout: 10_000 });
-    return { code: 0, stdout, stderr: "" };
-  } catch ({ status: code, stdout = "", stderr = "" }) {
-    return { code, stdout, stderr };
-  }
+  return runScript(SCRIPT, args);
 }
 
 export function runJson(path) {

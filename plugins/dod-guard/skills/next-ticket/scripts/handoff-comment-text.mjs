@@ -4,6 +4,7 @@
 // task's slice and evidence ids, the row's path, proof, expected and evidence ids), and the commit
 // names the files. Nothing the body or git already holds is copied here. The remainder line also
 // takes the caller's notes, because work can stay open while every row is settled.
+import { HANDOFF_HEADING } from "../../../lib/comment-rules.mjs";
 
 // A row whose status is one of these needs no remainder entry.
 const SETTLED = new Set(["pass", "inapplicable"]);
@@ -42,7 +43,7 @@ function remainderText(rows, notes) {
 
 function commentText({ lines, rows, headSha, notes = [] }) {
   return (
-    "## Implementation handoff\n\n" +
+    `${HANDOFF_HEADING}\n\n` +
     `${lines.join("\n")}\n` +
     "\n## Acceptance matrix\n\n```json\n" +
     `${matrixBlock(rows, headSha)}\n` +

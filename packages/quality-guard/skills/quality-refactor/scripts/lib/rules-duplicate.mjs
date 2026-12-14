@@ -48,6 +48,13 @@ function firstPerFile(group) {
   });
 }
 
+// The gate keys a finding by its message, so the sites list in code-unit order,
+// which no locale or file system's case rules change.
+function bySite(left, right) {
+  if (left.file !== right.file) return left.file < right.file ? -1 : 1;
+  return left.line - right.line;
+}
+
 function bucketWindows(files) {
   const buckets = new Map();
   for (const file of files) {
@@ -86,7 +93,7 @@ export function checkDuplication(files, config) {
   const out = [];
   const reported = new Set();
   for (const group of bucketWindows(files).values()) {
-    const hits = firstPerFile(group);
+    const hits = firstPerFile(group).sort(bySite);
     if (hits.length >= 2) emitGroup({ hits, config, reported, out });
   }
   return out;

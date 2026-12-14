@@ -4,27 +4,12 @@
 // the earliest would keep the stale record. A demoted comment keeps its text under a `## Superseded
 // handoff` heading, which is not the handoff heading, so the finalization gate sees exactly one. Every
 // function is pure; reading and patching comments belongs to the callers.
+import { HANDOFF_HEADING, isBy, isHandoff } from "./comment-rules.mjs";
 import { readHandoffMatrix } from "./handoff-matrix.mjs";
 
-const HANDOFF_HEADING = "## Implementation handoff";
 const SUPERSEDED_HEADING = "## Superseded handoff";
 const SHORT_SHA_LENGTH = 7;
 const LINE_BREAK = /\r?\n/;
-
-function headingLine(body) {
-  return String(body ?? "")
-    .trimStart()
-    .split(LINE_BREAK, 1)[0]
-    .trimEnd();
-}
-
-function isHandoff(comment) {
-  return headingLine(comment?.body) === HANDOFF_HEADING;
-}
-
-function isBy(comment, author) {
-  return String(comment.user?.login).toLowerCase() === author.toLowerCase();
-}
 
 function newestFirst(left, right) {
   const byTime = Date.parse(right.created_at) - Date.parse(left.created_at);
