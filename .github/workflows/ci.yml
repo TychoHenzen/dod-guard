@@ -83,6 +83,7 @@ jobs:
           plugins/dod-guard/skills/publish/scripts/maintenance-wrapper-responses.test.mjs
           plugins/dod-guard/skills/publish/scripts/release-verification.test.mjs
           plugins/dod-guard/skills/publish/scripts/release-verification-helper.test.mjs
+          plugins/dod-guard/skills/publish/scripts/release-verification-plugin.test.mjs
           plugins/dod-guard/skills/publish/scripts/release-native-command.test.mjs
           plugins/dod-guard/skills/publish/scripts/maintenance-native.test.mjs
 

@@ -54,7 +54,8 @@ $verificationArguments = @{
   Repo = 'dod-guard'
   PublishedSha = $publishedSha
   ExpectedParentSha = $parentSha
-  ExpectedVersion = $version
+  Plugin = $releasedPlugin
+  ExpectedVersion = $releasedVersion
   InvokeCommand = $invokeCommand
 }
 $result = Invoke-ReleaseVerification @verificationArguments

@@ -1,5 +1,8 @@
+import { LOADED_PLUGIN } from "./preflight/identity.mjs";
+
 const flagOptions = new Map([["--registered-root", "registeredRoot"]]);
 const valueOptions = new Map([
+  ["--plugin", "plugin"],
   ["--version", "version"],
   ["--skill-path", "path"],
   ["--inventory-status", "inventoryStatus"],
@@ -43,12 +46,24 @@ function readAll(options, requested) {
   }
 }
 
-// Client errors win over inventory errors; option errors are checked before both.
+function validatePlugin(requested) {
+  if (requested.plugin === undefined) return;
+  if (!/^[A-Za-z0-9_.-]+$/.test(requested.plugin)) {
+    return "Invalid --plugin: must be a plugin name of letters, digits, '.', '_' or '-'";
+  }
+  if (requested.plugin !== LOADED_PLUGIN && requested.path !== undefined) {
+    return `Invalid --skill-path: the publish skill is shipped only by ${LOADED_PLUGIN}`;
+  }
+}
+
+// Client errors win over inventory errors, and those win over plugin errors; option errors are
+// checked before all three.
 function validateRequest(client, requested) {
   if (client !== "codex" && client !== "claude") return "Client must be codex or claude";
   if (requested.inventoryStatus !== undefined && !/^\d+$/.test(requested.inventoryStatus)) {
     return "Invalid --inventory-status: must be a non-negative integer";
   }
+  return validatePlugin(requested);
 }
 
 export function parseArguments(args) {

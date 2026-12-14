@@ -1,4 +1,5 @@
 import { failure } from "./failure.mjs";
+import { LOADED_PLUGIN } from "./identity.mjs";
 import { readManifest } from "./manifest.mjs";
 import { selectRegistration } from "./registration.mjs";
 import { readRegistry } from "./registry-input.mjs";
@@ -16,7 +17,12 @@ async function locateInstallation(ctx) {
 }
 
 async function resolvePreflight(args, scriptRoot) {
-  const ctx = { client: args.client, requested: args.requested, scriptRoot };
+  const ctx = {
+    client: args.client,
+    requested: args.requested,
+    scriptRoot,
+    plugin: args.requested.plugin ?? LOADED_PLUGIN,
+  };
   if (args.error) return failure(ctx, args.error, { registry: "unavailable" });
   const installation = await locateInstallation(ctx);
   if (installation.ok === false) return installation;

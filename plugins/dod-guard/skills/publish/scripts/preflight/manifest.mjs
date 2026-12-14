@@ -47,7 +47,7 @@ async function loadManifest(ctx, installation, pluginRoot) {
 function validateManifest(ctx, installation, loadedManifest) {
   const { resolvedManifestPath } = loadedManifest;
   const { name, version } = loadedManifest.manifest ?? {};
-  if (name === "dod-guard" && version === installation.version) {
+  if (name === ctx.plugin && version === installation.version) {
     return { manifest: loadedManifest.manifest };
   }
   return failure(

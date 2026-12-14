@@ -1,10 +1,12 @@
 const repository = "https://github.com/TychoHenzen/dod-guard.git";
 
-const EXPECTED_CODEX = {
-  pluginId: "dod-guard@dod-guard-monorepo",
-  name: "dod-guard",
-  marketplaceName: "dod-guard-monorepo",
-};
+// The plugin that ships this helper and the publish skill. Only its registration is also judged
+// against the loaded root and the publish skill; any other plugin of the marketplace is judged on
+// its registration and manifest alone.
+export const LOADED_PLUGIN = "dod-guard";
+
+const CODEX_MARKETPLACE = "dod-guard-monorepo";
+const CLAUDE_MARKETPLACE = "dod-guard";
 
 export function summary(client, entry) {
   if (client === "codex") {
@@ -22,34 +24,38 @@ export function summary(client, entry) {
   return { id: entry?.id, version: entry?.version, enabled: entry?.enabled, installPath: entry?.installPath };
 }
 
-export function isDodGuardEntry(client, entry) {
+export function isPluginEntry(client, entry, plugin) {
   if (client === "codex") {
     const id = typeof entry?.pluginId === "string" ? entry.pluginId : "";
-    return entry?.name === "dod-guard" || id.split("@")[0] === "dod-guard";
+    return entry?.name === plugin || id.split("@")[0] === plugin;
   }
   const id = typeof entry?.id === "string" ? entry.id : "";
-  return id.split("@")[0] === "dod-guard";
+  return id.split("@")[0] === plugin;
 }
 
 function marketplaceSourceIsExpected(source) {
   return source?.sourceType === "git" && source?.source === repository;
 }
 
-function codexIdentityIsExpected(entry) {
+function codexIdentity(plugin) {
+  return { pluginId: `${plugin}@${CODEX_MARKETPLACE}`, name: plugin, marketplaceName: CODEX_MARKETPLACE };
+}
+
+function codexIdentityIsExpected(entry, plugin) {
   return (
-    Object.entries(EXPECTED_CODEX).every(([key, value]) => entry[key] === value) &&
+    Object.entries(codexIdentity(plugin)).every(([key, value]) => entry[key] === value) &&
     marketplaceSourceIsExpected(entry.marketplaceSource)
   );
 }
 
-export function identityIsExpected(client, entry) {
-  if (client === "codex") return codexIdentityIsExpected(entry);
-  return entry.id === "dod-guard@dod-guard";
+export function identityIsExpected(client, entry, plugin) {
+  if (client === "codex") return codexIdentityIsExpected(entry, plugin);
+  return entry.id === `${plugin}@${CLAUDE_MARKETPLACE}`;
 }
 
-export function expectedIdentity(client) {
+export function expectedIdentity(client, plugin) {
   if (client === "codex") {
-    return { ...EXPECTED_CODEX, marketplaceSource: { sourceType: "git", source: repository } };
+    return { ...codexIdentity(plugin), marketplaceSource: { sourceType: "git", source: repository } };
   }
-  return { id: "dod-guard@dod-guard" };
+  return { id: `${plugin}@${CLAUDE_MARKETPLACE}` };
 }
