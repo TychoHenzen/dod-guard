@@ -8,34 +8,41 @@ import { render } from "./handoff-comment-render.mjs";
 const SHA_LENGTH = 40;
 // Any issue number serves, as a deferral is checked for shape only.
 const TAKEN_BY = 1055;
+const TRAILING_COMMA = /,$/u;
 const HEAD = "b".repeat(SHA_LENGTH);
 const carryForward = { paths: ["lib/a.mjs"], fromHead: "a".repeat(SHA_LENGTH) };
-const PLANNED = [
-  { id: "R1", contract: "AC-1" },
-  { id: "R2", contract: "AC-2" },
-  { id: "R3", contract: "AC-3", reason: "planned reason" },
+const FIXED = ["id", "contract", "status", "observed"];
+
+const ROWS = [
+  {
+    planned: { id: "R1", contract: "AC-1" },
+    entry: { deferredTo: [TAKEN_BY], carryForward, reason: "carried", status: "pass", observed: "seen" },
+    keys: [...FIXED, "reason", "carryForward", "deferredTo"],
+  },
+  {
+    planned: { id: "R2", contract: "AC-2" },
+    entry: { notExercised: ["the second clause"], reason: "no window", status: "unverified", observed: "half seen" },
+    keys: [...FIXED, "reason", "notExercised"],
+  },
+  {
+    planned: { id: "R3", contract: "AC-3", reason: "planned reason" },
+    entry: { status: "inapplicable", observed: "none applies" },
+    keys: [...FIXED, "reason"],
+  },
 ];
-const ENTRIES = {
-  R1: { deferredTo: [TAKEN_BY], carryForward, reason: "carried", status: "pass", observed: "seen" },
-  R2: { notExercised: ["the second clause"], reason: "no window", status: "unverified", observed: "half seen" },
-  R3: { status: "inapplicable", observed: "none applies" },
-};
 
 test("lists every optional row field in one order, after the observed text", () => {
-  const input = { tasks: [], plannedAcceptanceMatrix: PLANNED };
-  const evidence = { tasks: [], rows: ENTRIES };
+  const input = { tasks: [], plannedAcceptanceMatrix: ROWS.map((row) => row.planned) };
+  const evidence = { tasks: [], rows: Object.fromEntries(ROWS.map((row) => [row.planned.id, row.entry])) };
   const request = { input, evidence, headSha: HEAD, carried: { text: "" }, previousHandoff: "", pendingCi: [] };
 
   const { text, errors } = render(request);
 
   assert.equal(errors, undefined);
-  const rows = text.split("\n").filter((line) => line.startsWith('{"id":'));
-  const keys = rows.map((line) => Object.keys(JSON.parse(line.replace(/,$/u, ""))));
-  const fixed = ["id", "contract", "status", "observed"];
-  assert.deepEqual(keys, [
-    [...fixed, "reason", "carryForward", "deferredTo"],
-    [...fixed, "reason", "notExercised"],
-    [...fixed, "reason"],
-  ]);
+  const built = text.split("\n").filter((line) => line.startsWith('{"id":'));
+  assert.deepEqual(
+    built.map((line) => Object.keys(JSON.parse(line.replace(TRAILING_COMMA, "")))),
+    ROWS.map((row) => row.keys),
+  );
   assert.equal(readHandoffMatrix(text).error, undefined);
 });
