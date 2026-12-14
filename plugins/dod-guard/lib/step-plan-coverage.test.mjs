@@ -6,7 +6,10 @@ import { proxyRemainder } from "./step-plan-proxy.mjs";
 
 const TWO_TASKS = [{ id: "task-1" }, { id: "task-2" }];
 const WORDED = "## Step plan: task-2 (v2)";
-const WORDED_REPORT = `"${WORDED}" is not read as a step plan heading; write '## Step plan: <task-id>' with nothing after the id`;
+const WORDED_REPORT = [
+  `"${WORDED}" is not read as a step plan heading;`,
+  "write '## Step plan: <task-id>' with nothing after the id",
+].join(" ");
 const NO_TASK_2 = "task task-2 has no step plan: the plans file holds no '## Step plan: task-2' heading";
 const MORE_THAN_ONE_COMMIT = /more than one Commit line/u;
 
