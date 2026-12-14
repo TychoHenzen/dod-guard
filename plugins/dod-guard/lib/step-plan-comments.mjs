@@ -1,21 +1,6 @@
 // The step plan comments of an issue, read one way for every next-ticket script; pure, no file or network access.
+import { firstLine, isBy, isTrustedAuthor } from "./comment-rules.mjs";
 import { headingTask } from "./step-plan-parse.mjs";
-
-const TRUSTED = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
-const LINE_BREAK = /\r?\n/;
-
-// A comment's body from its first written character, which is where its heading is read.
-function headedBody(comment) {
-  return String(comment?.body ?? "").trimStart();
-}
-
-function firstLine(comment) {
-  return headedBody(comment).split(LINE_BREAK, 1)[0].trimEnd();
-}
-
-function isBy(comment, login) {
-  return String(comment.user?.login).toLowerCase() === login.toLowerCase();
-}
 
 // The task id the plan parser reads from the comment's heading, or "" when the comment has no such heading.
 function taskOf(comment) {
@@ -24,7 +9,7 @@ function taskOf(comment) {
 
 // The step plan rule of standards/project-workflow.md: the heading, and the authenticated user or a trusted role.
 function isPlan(comment, login) {
-  const trusted = isBy(comment, login) || TRUSTED.has(comment.author_association);
+  const trusted = isBy(comment, login) || isTrustedAuthor(comment);
   return taskOf(comment) !== "" && trusted;
 }
 
@@ -44,4 +29,4 @@ function latest(comments) {
   );
 }
 
-export { acceptedPlans, firstLine, headedBody, isBy, latest, postedAt, taskOf };
+export { acceptedPlans, latest, postedAt, taskOf };

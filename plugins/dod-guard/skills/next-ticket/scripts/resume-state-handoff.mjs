@@ -5,11 +5,11 @@
 //                  routes any fix.
 //   stale-handoff: the proof reports a line that names a planned row or a row or lens bound to another head, so the
 //                  handoff was written against another issue body or head, and next-ticket rebuilds it at the tip.
+import { isBy, isHandoff } from "../../../lib/comment-rules.mjs";
 import { readHandoffMatrix } from "../../../lib/handoff-matrix.mjs";
-import { firstLine, isBy, latest } from "../../../lib/step-plan-comments.mjs";
+import { latest } from "../../../lib/step-plan-comments.mjs";
 import { isTipPrefix } from "./resume-state-replaced.mjs";
 
-const HANDOFF_HEADING = "## Implementation handoff";
 // The two kinds of post-push line that "Structured-work convergence" in submit-draft-pr calls a stale handoff: the
 // handoff's rows disagree with the issue body's planned rows, or a row or lens was observed at another head.
 const STALE_LINES = [/\bplanned row\b/u, /\bis bound to .+, expected \S+$/u];
@@ -35,12 +35,15 @@ function liveReason(named, proof) {
   return `${named}, and the post-push proof reports ${proof.outcome}: ${proof.remainder[0]}`;
 }
 
+function newestOwnHandoff(comments, login) {
+  return latest(comments.filter((comment) => isHandoff(comment) && isBy(comment, login)));
+}
+
 // `proveHandoff(text)` runs the post-push proof on a handoff's text at the tip and returns {outcome, remainder}. A
 // caller that holds no issue body passes none and reads a handoff that names the tip as live-handoff: the pbi
 // workflow's assess and handoff steps, in their own repository, call classify that way and run the proof themselves.
 function handoffState({ comments, login, tip, proveHandoff }) {
-  const own = comments.filter((comment) => firstLine(comment) === HANDOFF_HEADING && isBy(comment, login));
-  const handoff = latest(own);
+  const handoff = newestOwnHandoff(comments, login);
   if (handoff === undefined || !namesTip(handoff, tip)) {
     return;
   }

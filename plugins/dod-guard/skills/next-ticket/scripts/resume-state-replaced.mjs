@@ -1,7 +1,8 @@
 // Whether a step plan replaced after the branch tip replaces work the branch holds, which is what makes
 // resume-state.mjs call a branch superseded. Pure: the subjects of the branch's commits come from the reader the caller
 // hands in, called only once a replaced plan needs them.
-import { acceptedPlans, headedBody, latest, postedAt, taskOf } from "../../../lib/step-plan-comments.mjs";
+import { headedBody } from "../../../lib/comment-rules.mjs";
+import { acceptedPlans, latest, postedAt, taskOf } from "../../../lib/step-plan-comments.mjs";
 import { parseStepPlans } from "../../../lib/step-plan-parse.mjs";
 
 const MIN_SHA_LENGTH = 7;

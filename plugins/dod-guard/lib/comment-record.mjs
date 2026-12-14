@@ -2,12 +2,9 @@
 // refine request all render a heading, a blank line, and a marker line, so each reads a comment through this
 // module. The parked record and the refine request also read their trusted records here.
 import { lines } from "./acceptance-criteria.mjs";
+import { isTrustedAuthor } from "./comment-rules.mjs";
 
 const NOT_STATED = "not stated";
-// Only a comment by someone with write-level standing on the repository can park a root or ask for a refine,
-// so a stranger's comment never holds the queue. A comment that does not state its author association is not
-// trusted.
-const TRUSTED_AUTHORS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 
 function recordPrefix({ heading, marker }) {
   return `${heading}\n\n${marker}`;
@@ -28,7 +25,7 @@ function isRecordComment(comment, kind) {
 // A stranger's comment never steers the queue, so only a trusted author's comment is read as a record.
 function trustedRecords(comments, kind) {
   return (Array.isArray(comments) ? comments : [])
-    .filter((comment) => TRUSTED_AUTHORS.has(comment?.author_association) && isRecordComment(comment, kind))
+    .filter((comment) => isTrustedAuthor(comment) && isRecordComment(comment, kind))
     .map((comment) => ({ commentId: comment.id ?? null, body: lines(comment.body) }));
 }
 
