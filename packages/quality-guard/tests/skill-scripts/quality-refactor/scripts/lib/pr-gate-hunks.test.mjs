@@ -53,6 +53,36 @@ test("renames key by new path, deletions by old path", () => {
   assert.deepEqual(hunks.get("c d.js")[0].head, { start: 1, lines: ["c();"] });
 });
 
+test("quoted header names are read back and keyed without the prefix", () => {
+  const output = diff(
+    'diff --git "a/src/caf\\303\\251 menu.mjs" "b/src/caf\\303\\251 menu.mjs"',
+    '--- "a/src/caf\\303\\251 menu.mjs"\t',
+    '+++ "b/src/caf\\303\\251 menu.mjs"\t',
+    "@@ -1 +1 @@",
+    "-old();",
+    "+new();",
+    'diff --git a/src/plain name.mjs "b/src/n\\303\\251 name.mjs"',
+    "--- a/src/plain name.mjs\t",
+    '+++ "b/src/n\\303\\251 name.mjs"\t',
+    "@@ -1 +1 @@",
+    "-x();",
+    "+y();",
+    'diff --git "a/src/gon\\303\\251.mjs" b/src/gon\\303\\251.mjs',
+    '--- "a/src/gon\\303\\251.mjs"',
+    "+++ /dev/null",
+    "@@ -1 +0,0 @@",
+    "-z();",
+  );
+  const hunks = parseHunks(output);
+  assert.deepEqual(
+    [...hunks.keys()],
+    ["src/caf\u00e9 menu.mjs", "src/n\u00e9 name.mjs", "src/gon\u00e9.mjs"],
+  );
+  assert.deepEqual(hunks.get("src/caf\u00e9 menu.mjs")[0].head.lines, [
+    "new();",
+  ]);
+});
+
 test("a pure rename has no hunks", () => {
   const output = diff(
     "diff --git a/x.js b/y.js",

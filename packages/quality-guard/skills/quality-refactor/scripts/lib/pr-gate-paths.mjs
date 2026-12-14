@@ -1,5 +1,6 @@
 // Path handling for the pull-request gate: normalizing scanner and git paths,
 // skipping generated output, and reading `git diff --name-status` rows.
+import { unquoteGitPath } from "./pr-gate-unquote.mjs";
 
 // Built-in exclusions of the gate; a repository adds its own through
 // excludePaths in .quality-guard.json.
@@ -15,9 +16,10 @@ export function isGenerated(path, excludes = GENERATED_PATHS) {
 }
 
 // Where the file lived at the merge base: the old name for a rename or copy,
-// null for an added file.
+// null for an added file. git quotes a name per field, so each is read alone.
 function toRow(line) {
-  const [status, first, second] = line.split("\t");
+  const [status, ...names] = line.split("\t");
+  const [first, second] = names.map(unquoteGitPath);
   if (status.startsWith("R") || status.startsWith("C"))
     return { path: second, basePath: first };
   if (status.startsWith("A")) return { path: first, basePath: null };

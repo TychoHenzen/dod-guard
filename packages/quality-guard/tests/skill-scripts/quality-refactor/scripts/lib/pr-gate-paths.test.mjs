@@ -40,6 +40,23 @@ test("parseNameStatus maps each file to its merge-base path", () => {
   ]);
 });
 
+test("parseNameStatus reads the quoted names git writes by default", () => {
+  const rows = [
+    'M\t"src/caf\\303\\251 menu.mjs"',
+    'A\t"src/a\\"b.mjs"',
+    'R100\tsrc/old name.mjs\t"src/n\\303\\251 name.mjs"',
+    'C090\t"src/\\303\\251.mjs"\t"src/\\303\\251 copy.mjs"',
+    'D\t"src/gon\\303\\251.mjs"',
+  ];
+  assert.deepEqual(parseNameStatus(rows.join("\n")), [
+    { path: "src/caf\u00e9 menu.mjs", basePath: "src/caf\u00e9 menu.mjs" },
+    { path: 'src/a"b.mjs', basePath: null },
+    { path: "src/n\u00e9 name.mjs", basePath: "src/old name.mjs" },
+    { path: "src/\u00e9 copy.mjs", basePath: "src/\u00e9.mjs" },
+    { path: "src/gon\u00e9.mjs", basePath: "src/gon\u00e9.mjs" },
+  ]);
+});
+
 test("a deleted file maps to itself so its findings count as removed", () => {
   assert.deepEqual(parseNameStatus("D\tsrc/gone.cs\n"), [
     { path: "src/gone.cs", basePath: "src/gone.cs" },
