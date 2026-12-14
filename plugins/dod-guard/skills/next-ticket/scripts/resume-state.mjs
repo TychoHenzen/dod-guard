@@ -23,23 +23,14 @@
 // ahead of its origin is the tip classified. A diverged branch is an error.
 // stdout is one JSON line {"state","reason"}, plus "remainder" for stale-handoff. Exit status: 0 classified, 2 usage
 // error, unreadable comments or body, a diverged branch, or a failed git read.
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { readChildren, readText } from "./handoff-proof-cli.mjs";
+import { readChildren, readCommentsFile, readText } from "./handoff-proof-cli.mjs";
 import { PROOFS } from "./handoff-proof-runs.mjs";
 import { classify } from "./resume-state-classify.mjs";
 import { branchSubjects } from "./resume-state-git.mjs";
 import { optionsOf, USAGE, workTip } from "./resume-state-options.mjs";
-
-function readComments(file) {
-  const comments = JSON.parse(readFileSync(file, "utf8"));
-  if (!Array.isArray(comments)) {
-    throw new Error("--comments-file must hold a JSON array");
-  }
-  return comments.flat(1);
-}
 
 // The proof runs at the full tip, as submit-draft-pr runs it at the pushed head, so a handoff that names the tip by a
 // shorter SHA is stale there too.
@@ -54,7 +45,7 @@ function runCli(argv, { stdout = process.stdout, stderr = process.stderr } = {})
     const parsed = optionsOf(argv);
     const tip = workTip(parsed);
     const { options } = parsed;
-    const comments = readComments(options["comments-file"]);
+    const comments = readCommentsFile(options["comments-file"]);
     const proveHandoff = handoffProver(options, tip.tip);
     const subjects = () => branchSubjects({ root: options.root, defaultBranch: options.default, tip: tip.tip });
     const result = classify({ comments, login: options.author, ...tip, branchSubjects: subjects, proveHandoff });
