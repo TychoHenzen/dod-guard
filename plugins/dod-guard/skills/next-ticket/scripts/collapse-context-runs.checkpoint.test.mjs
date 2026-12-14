@@ -5,7 +5,8 @@ import { test } from "node:test";
 import { HANDOFF_LIMITS } from "../../../lib/handoff-limits.mjs";
 import { checkpointSection } from "../../../lib/preflight-checkpoint.mjs";
 import { execute } from "./testing/collapse-context-runs-cli.mjs";
-import { buildHandoff, gate, HEAD_904, protectionFor, ROWS_904 } from "./testing/handoff-proof-harness.mjs";
+import { buildHandoff, gate, HEAD_904, ROWS_904 } from "./testing/handoff-proof-harness.mjs";
+import { protectionFor } from "./testing/protection-fixtures.mjs";
 
 // The ten checks that write-off's main branch requires, the case that went over the limit.
 const REQUIRED_CHECKS = [

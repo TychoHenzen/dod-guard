@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { row } from "./harness/preflight-checkpoint-rows.mjs";
-import { requiredContextRemainder } from "./preflight-checkpoint.mjs";
+import { requiredContextRemainder } from "./required-context-rows.mjs";
 
 const checks = (...names) => ({ checks: names.map((context) => ({ context })) });
 const NONE_REQUIRED =

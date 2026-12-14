@@ -54,12 +54,14 @@ test("reads only local files: no network, process, or GitHub module is imported"
     "node:process",
     "node:url",
     "./handoff-proof-cli.mjs",
+    "./handoff-proof-files.mjs",
     "./handoff-proof-runs.mjs",
     "./step-plan-input.mjs",
   ]);
-  assert.deepEqual(await importsOf("handoff-proof-cli.mjs"), [
+  assert.deepEqual(await importsOf("handoff-proof-cli.mjs"), ["../../../lib/args.mjs", "./handoff-proof-files.mjs"]);
+  assert.deepEqual(await importsOf("handoff-proof-files.mjs"), [
     "node:fs",
-    "../../../lib/args.mjs",
+    "../../../lib/handoff-values.mjs",
     "../../../lib/read-text.mjs",
   ]);
   assert.deepEqual(await importsOf("handoff-proof-runs.mjs"), [
@@ -72,6 +74,7 @@ test("reads only local files: no network, process, or GitHub module is imported"
     "../../../lib/post-push-input.mjs",
     "../../../lib/preflight-checkpoint.mjs",
     "../../../lib/pull-request-ci-rows.mjs",
+    "../../../lib/required-context-rows.mjs",
     "../../../lib/step-plan-proxy.mjs",
     "../../complete-pr/scripts/finalization-gate.mjs",
     "./structured-workflow-proof.mjs",

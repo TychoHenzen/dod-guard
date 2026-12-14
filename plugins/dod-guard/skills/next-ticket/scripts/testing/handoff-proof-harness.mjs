@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { CHECKPOINT_CONTEXTS, PROTECTION_904 } from "./protection-fixtures.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const script = path.join(here, "..", "handoff-proof.mjs");
@@ -20,7 +21,6 @@ export const LENSES_904 = HANDOFF_904.reviewLenses;
 export const buildHandoff = (rows) =>
   `## Implementation handoff\n\n## Acceptance matrix\n\n\`\`\`json\n${JSON.stringify(rows)}\n\`\`\`\n`;
 
-const CHECKPOINT_CONTEXTS = ["build-test", "quality-guard"];
 export const checkpointRows = (head = HEAD_904, state = "present") =>
   CHECKPOINT_CONTEXTS.map((context) => ({
     context,
@@ -31,15 +31,6 @@ export const checkpointRows = (head = HEAD_904, state = "present") =>
     headSha: head,
     state,
   }));
-// The saved response of the protection's required_status_checks endpoint, as gh prints it: the same names in
-// checks and in the older contexts list. The default protection requires exactly the rows checkpointRows writes.
-export const protectionFor = (contexts) => ({
-  strict: false,
-  contexts,
-  // biome-ignore lint/style/useNamingConvention: GitHub's own field name.
-  checks: contexts.map((context) => ({ context, app_id: 15_368 })),
-});
-export const PROTECTION_904 = protectionFor(CHECKPOINT_CONTEXTS);
 // The base record lines that step 2 of "Early preflight checkpoint" in submit-draft-pr writes above the rows.
 export const BASE_RECORD = [
   "- Base ref: master",
@@ -82,11 +73,14 @@ export const parseError = (remainder) => ({ status: 2, json: { outcome: "parse e
 export const withStaleRow = (rows, id = "R1") =>
   rows.map((row) => (row.id === id ? { ...row, headSha: "deadbeef" } : row));
 
+// Only finalization reads the protection, so only it is passed the file.
+const protectionArgs = (subcommand, file) => (subcommand === "finalization" ? [`--protection-file=${file}`] : []);
+
 // Runs a subcommand over a body and a handoff text, both saved to temporary
 // files, at the head under test. The defaults are the #904 body and handoff.
 // checkpoint undefined means the default (rows at head for finalization only, none
 // for refinement and post-push); null means no record; an array is written as given.
-// finalization also gets a protection file, PROTECTION_904 unless protection is given.
+// finalization also gets PROTECTION_904 as its protection file unless protection is given.
 export const gate = (
   subcommand,
   { body = BODY_TEXT, handoff = buildHandoff(ROWS_904), head = HEAD_904, checkpoint, protection = PROTECTION_904 } = {},
@@ -96,12 +90,10 @@ export const gate = (
   const files = [
     ["body.md", body],
     ["handoff.md", text],
+    ["protection.json", JSON.stringify(protection)],
   ];
-  if (subcommand === "finalization") {
-    files.push(["protection.json", JSON.stringify(protection)]);
-  }
   return withFiles(files, ([bodyFile, handoffFile, protectionFile]) => {
     const args = [`--body-file=${bodyFile}`, `--handoff-file=${handoffFile}`, `--head-sha=${head}`];
-    return run(subcommand, ...args, ...(protectionFile ? [`--protection-file=${protectionFile}`] : []));
+    return run(subcommand, ...args, ...protectionArgs(subcommand, protectionFile));
   });
 };

@@ -7,13 +7,13 @@ import {
   fixture,
   gate,
   HEAD_904,
-  PROTECTION_904,
   parseError,
   ROWS_904,
   run,
   usage,
   withFiles,
 } from "./testing/handoff-proof-harness.mjs";
+import { PROTECTION_904 } from "./testing/protection-fixtures.mjs";
 
 const HANDOFF_TEXT = buildHandoff(ROWS_904);
 const SAVED = [

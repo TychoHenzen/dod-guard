@@ -6,12 +6,12 @@ import {
   buildHandoff,
   fixture,
   HEAD_904,
-  PROTECTION_904,
   ROWS_904,
   run,
   withFiles,
   withTempFile,
 } from "./testing/handoff-proof-harness.mjs";
+import { PROTECTION_904 } from "./testing/protection-fixtures.mjs";
 
 const CORRECTED = fixture("issue-855-shape-corrected-body.md");
 const HANDOFF_TEXT = buildHandoff(ROWS_904);

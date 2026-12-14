@@ -33,15 +33,8 @@
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import {
-  isGodotCheckout,
-  optionsFrom,
-  readChildren,
-  readProtection,
-  readText,
-  switchOption,
-  UsageError,
-} from "./handoff-proof-cli.mjs";
+import { optionsFrom, switchOption } from "./handoff-proof-cli.mjs";
+import { isGodotCheckout, readChildren, readProtection, readText, UsageError } from "./handoff-proof-files.mjs";
 import { PROOFS } from "./handoff-proof-runs.mjs";
 import { readPlans } from "./step-plan-input.mjs";
 

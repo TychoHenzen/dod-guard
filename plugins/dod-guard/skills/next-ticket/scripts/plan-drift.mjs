@@ -18,7 +18,7 @@ import { GitError, gitTree, lostSince } from "../../../lib/step-plan-git.mjs";
 import { parseStepPlans } from "../../../lib/step-plan-parse.mjs";
 import { driftRemainder } from "../../../lib/step-plan-proxy.mjs";
 import { searchPlansIn } from "../../../lib/step-plan-search.mjs";
-import { readCommentsFile, readText, UsageError } from "./handoff-proof-cli.mjs";
+import { readCommentsFile, readText, UsageError } from "./handoff-proof-files.mjs";
 
 const OPTIONS = Object.freeze({
   "body-file": "issue-body.md",
