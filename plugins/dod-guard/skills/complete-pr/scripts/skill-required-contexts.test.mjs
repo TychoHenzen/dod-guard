@@ -32,3 +32,31 @@ test("the Preflight checkpoint takes the required contexts from the base branch'
   assert.ok(preflight.includes("protection/required_status_checks"));
   assert.ok(preflight.includes("a row for each context that list names"));
 });
+
+const GATE_COMMAND = /handoff-proof\.mjs finalization [^`\n]*--protection-file=/u;
+const rebind = readFileSync(new URL("../../fix-pr-review/SKILL.md", import.meta.url), "utf8");
+
+// The proof makes no GitHub call, so a caller that skips the protection read cannot run the gate at all.
+test("every finalization command in the skills passes the saved protection read", () => {
+  const finalization = skill
+    .split(SECTION_BREAK)
+    .find((part) => part.split(LINE_BREAK)[0] === "Structured finalization proof");
+  assert.ok(finalization, "SKILL.md has no Structured finalization proof section");
+  assert.match(finalization, GATE_COMMAND);
+  assert.ok(finalization.includes("protection/required_status_checks"));
+  assert.match(rebind, GATE_COMMAND);
+  for (const text of [skill, rebind]) {
+    const commands = text.match(/handoff-proof\.mjs finalization [^`\n]*/gu) ?? [];
+    assert.deepEqual(
+      commands.filter((command) => !command.includes("--protection-file=")),
+      [],
+    );
+  }
+});
+
+test("the Preflight checkpoint says the finalization proof compares the rows with protection", () => {
+  assert.ok(preflight, "SKILL.md has no Preflight checkpoint section");
+  assert.ok(preflight.includes("`--protection-file`"));
+  assert.ok(preflight.includes("each required context that has no row"));
+  assert.ok(preflight.includes("each row for a context that protection does not list"));
+});

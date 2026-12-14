@@ -6,6 +6,7 @@ import { HANDOFF_LIMITS } from "../../../lib/handoff-limits.mjs";
 import { checkpointSection } from "../../../lib/preflight-checkpoint.mjs";
 import { execute } from "./testing/collapse-context-runs-cli.mjs";
 import { buildHandoff, gate, HEAD_904, ROWS_904 } from "./testing/handoff-proof-harness.mjs";
+import { protectionFor } from "./testing/protection-fixtures.mjs";
 
 // The ten checks that write-off's main branch requires, the case that went over the limit.
 const REQUIRED_CHECKS = [
@@ -30,6 +31,8 @@ const LONG_BRANCH = "codex/23-turn-dependabot-nuget-updates-back-on".padEnd(BRAN
 const FIRST_RUN_ID = 46_617_941_025;
 const SIZE_LINE = /^the ## Preflight checkpoint section is \d+ characters, over the 3000-character limit/;
 const VERIFIED = { status: 0, json: { outcome: "verified", remainder: [] } };
+// That repository's own protection, which finalization compares the ten rows with.
+const PROTECTION = protectionFor(REQUIRED_CHECKS);
 
 const tenRuns = () =>
   REQUIRED_CHECKS.map((context, at) => ({
@@ -67,7 +70,9 @@ test("ten required checks fit the checkpoint as printed, and the proofs accept i
 
   assert.equal(result.code, 0);
   assert.ok(section.length <= HANDOFF_LIMITS.checkpoint, `the section is ${section.length} characters`);
-  const proofs = ["post-push", "finalization"].map((proof) => gate(proof, { handoff, checkpoint: null }));
+  const proofs = ["post-push", "finalization"].map((proof) =>
+    gate(proof, { handoff, checkpoint: null, protection: PROTECTION }),
+  );
   assert.deepEqual(await Promise.all(proofs), [VERIFIED, VERIFIED]);
   // The two brackets, then one line per row.
   assert.deepEqual(printed.split("\n").slice(1, -1).map(contextOf), REQUIRED_CHECKS);
@@ -76,7 +81,7 @@ test("ten required checks fit the checkpoint as printed, and the proofs accept i
 test("the finalization proof still refuses those ten rows printed one field per line", async (t) => {
   const rows = JSON.parse(execute(t, JSON.stringify(tenRuns())).stdout);
   const handoff = handoffWith(JSON.stringify(rows, null, 2));
-  const verdict = await gate("finalization", { handoff, checkpoint: null });
+  const verdict = await gate("finalization", { handoff, checkpoint: null, protection: PROTECTION });
 
   assert.equal(verdict.status, 1);
   assert.match(verdict.json.remainder.join("\n"), SIZE_LINE);

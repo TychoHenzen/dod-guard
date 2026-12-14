@@ -16,7 +16,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { selectHandoff } from "../../../lib/handoff-comments.mjs";
-import { readCommentsFile, UsageError } from "./handoff-proof-cli.mjs";
+import { readCommentsFile, UsageError } from "./handoff-proof-files.mjs";
 
 const USAGE = "usage: node handoff-select.mjs --comments-file=<comments.json> --author=<login> --output-dir=<dir>\n";
 const OPTIONS = Object.freeze({ "comments-file": "comments.json", author: "login", "output-dir": "dir" });

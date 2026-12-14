@@ -3,7 +3,7 @@
 import { parseArgs } from "../../../lib/args.mjs";
 import { isPlainObject } from "../../../lib/handoff-values.mjs";
 import { checkCarryForward } from "./carry-forward-check.mjs";
-import { readText, UsageError } from "./handoff-proof-cli.mjs";
+import { readText, UsageError } from "./handoff-proof-files.mjs";
 
 const USAGE =
   "usage: node handoff-build.mjs --body-file=<issue-body.md> --evidence-file=<evidence.json> --head-sha=<sha>" +

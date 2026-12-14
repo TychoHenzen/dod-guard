@@ -2,8 +2,8 @@
 // { body, handoff, headSha, children, plans, godot, pbiFormat } and returns { outcome, remainder }.
 // Only refinement reads plans, the step plans' proxy checks run over the checkout.
 // finalization requires the handoff's ## Preflight checkpoint and fails on any
-// required context that is not present or skipped at the head or a missing base record line, and
-// post-push never reads the record. For both, lib/post-push-input.mjs joins the
+// required context that is not present or skipped at the head, a missing base record line or a mismatch
+// with the base branch's protection, and post-push never reads the record. For both, lib/post-push-input.mjs joins the
 // handoff's matrix rows to the body's planned rows by id.
 import { baseRecordRemainder } from "../../../lib/checkpoint-base-record.mjs";
 import { godotWindowRemainder } from "../../../lib/godot-window-rows.mjs";
@@ -14,6 +14,7 @@ import { pbiFormatRemainder } from "../../../lib/pbi-format-remainder.mjs";
 import { postPushInput } from "../../../lib/post-push-input.mjs";
 import { checkpointRemainder, checkpointSection, readPreflightCheckpoint } from "../../../lib/preflight-checkpoint.mjs";
 import { pullRequestCiRowRemainder } from "../../../lib/pull-request-ci-rows.mjs";
+import { requiredContextRemainder } from "../../../lib/required-context-rows.mjs";
 import { proxyRemainder } from "../../../lib/step-plan-proxy.mjs";
 import { evaluateStructuredFinalization } from "../../complete-pr/scripts/finalization-gate.mjs";
 import { evaluateConvergence } from "./structured-workflow-proof.mjs";
@@ -48,14 +49,15 @@ function refinementProof({ body, children, plans = [], godot = false, pbiFormat 
 
 // finalization alone checks the record. The record is written after the draft PR
 // exists, or carried over by a rebuild, so post-push could read rows of an old head.
-// Rows without the base record do not say which base they were taken against.
-function checkpointProblems({ handoff, headSha }) {
+// Rows without the base record do not say which base they were taken against. The caller reads the protection.
+function checkpointProblems({ handoff, headSha, protection }) {
   const read = readPreflightCheckpoint(handoff);
   if (read.absent) return ["handoff has no ## Preflight checkpoint section"];
   if (read.error) return [read.error];
   const { section } = checkpointSection(handoff);
   const size = lineProblem("the ## Preflight checkpoint section", section, HANDOFF_LIMITS.checkpoint);
-  return [size, ...baseRecordRemainder(section), ...checkpointRemainder(read.rows, headSha)].filter(Boolean);
+  const rows = [...checkpointRemainder(read.rows, headSha), ...requiredContextRemainder(read.rows, protection)];
+  return [size, ...baseRecordRemainder(section), ...rows].filter(Boolean);
 }
 
 function postPushProof(request) {
@@ -77,7 +79,7 @@ function finalizationProof(request) {
   }
   const result = evaluateStructuredFinalization(assembled.input);
   const remainder = [...assembled.parsed.remainder, ...assembled.joinRemainder, ...result.remainder];
-  remainder.push(...checkpointProblems({ handoff: request.handoff, headSha: request.headSha }));
+  remainder.push(...checkpointProblems(request));
   if (result.outcome !== "verified" && remainder.length === 0) {
     remainder.push(`finalization gate reported ${result.outcome}`);
   }
