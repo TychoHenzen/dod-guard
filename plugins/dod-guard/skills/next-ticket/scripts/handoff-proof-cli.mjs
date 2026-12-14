@@ -1,10 +1,7 @@
-// Argument and file reading for handoff-proof.mjs. Every problem the caller can
-// fix is a UsageError, which the entry point reports as exit 2.
-import { existsSync, readFileSync } from "node:fs";
+// Argument reading for handoff-proof.mjs. Every problem the caller can fix is a UsageError, which the
+// entry point reports as exit 2. handoff-proof-files.mjs reads the files the options name.
 import { parseArgs } from "../../../lib/args.mjs";
-import { decodeText, NOT_UTF8, TextEncodingError } from "../../../lib/read-text.mjs";
-
-class UsageError extends Error {}
+import { UsageError } from "./handoff-proof-files.mjs";
 
 const SUBCOMMAND_HINT = "the first argument must be the refinement, post-push, or finalization subcommand";
 const POST_PUSH_ONLY = new Set(["handoff-file", "head-sha"]);
@@ -13,10 +10,15 @@ const POST_PUSH = {
   allowed: new Set(["body-file", "children", "handoff-file", "head-sha"]),
   required: [BODY, ["handoff-file", "path"], ["head-sha", "sha"]],
 };
+// finalization holds the checkpoint rows to the base branch's protection, so it cannot run without that read.
+const FINALIZATION = {
+  allowed: new Set([...POST_PUSH.allowed, "protection-file"]),
+  required: [...POST_PUSH.required, ["protection-file", "path"]],
+};
 const SUBCOMMANDS = Object.freeze({
   refinement: { allowed: new Set(["body-file", "children", "pbi-format", "plans", "root"]), required: [BODY] },
   "post-push": POST_PUSH,
-  finalization: POST_PUSH,
+  finalization: FINALIZATION,
 });
 
 function unknownOptionError(unknown, subcommand) {
@@ -65,56 +67,4 @@ function optionsFrom(argv) {
   return { subcommand, options };
 }
 
-// Windows PowerShell 5.1 `>` writes UTF-16 with a byte-order mark; the shared
-// decoder reads that and a UTF-8 mark. A file it cannot decode, such as UTF-16
-// without a mark or Latin-1, is refused by name rather than read as text full
-// of NUL characters that report present records as missing.
-function readText(file, option) {
-  let bytes;
-  try {
-    bytes = readFileSync(file);
-  } catch {
-    throw new UsageError(`cannot read --${option} ${file}`);
-  }
-  try {
-    return decodeText(bytes);
-  } catch (error) {
-    if (error instanceof TextEncodingError) {
-      throw new UsageError(`--${option} ${file} ${NOT_UTF8}`);
-    }
-    throw error;
-  }
-}
-
-function readChildren(file) {
-  if (file === undefined) return [];
-  let children;
-  try {
-    children = JSON.parse(readText(file, "children"));
-  } catch (error) {
-    if (error instanceof UsageError) throw error;
-    throw new UsageError("--children file is not valid JSON");
-  }
-  if (!Array.isArray(children)) throw new UsageError("--children file must hold a JSON array");
-  return children;
-}
-
-function readCommentsFile(file) {
-  let comments;
-  try {
-    comments = JSON.parse(readText(file, "comments-file"));
-  } catch (error) {
-    throw error instanceof UsageError ? error : new UsageError("--comments-file is not valid JSON", { cause: error });
-  }
-  if (!Array.isArray(comments)) {
-    throw new UsageError("--comments-file must hold a JSON array");
-  }
-  return comments.flat(1);
-}
-
-// A Godot checkout holds a project.godot at its root. Only --root names a checkout, so no --root is no Godot.
-function isGodotCheckout(root) {
-  return root !== undefined && existsSync(`${root}/project.godot`);
-}
-
-export { isGodotCheckout, optionsFrom, readChildren, readCommentsFile, readText, switchOption, UsageError };
+export { optionsFrom, switchOption };

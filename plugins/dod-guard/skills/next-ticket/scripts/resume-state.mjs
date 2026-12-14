@@ -26,7 +26,7 @@
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { readChildren, readCommentsFile, readText } from "./handoff-proof-cli.mjs";
+import { readChildren, readCommentsFile, readText } from "./handoff-proof-files.mjs";
 import { PROOFS } from "./handoff-proof-runs.mjs";
 import { classify } from "./resume-state-classify.mjs";
 import { branchSubjects } from "./resume-state-git.mjs";

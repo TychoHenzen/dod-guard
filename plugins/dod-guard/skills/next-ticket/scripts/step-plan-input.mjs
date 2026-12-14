@@ -1,7 +1,7 @@
 // Reads the --plans file of handoff-proof.mjs refinement and runs its proxy checks over the checkout at --root.
 import { parseStepPlans } from "../../../lib/step-plan-parse.mjs";
 import { searchPlans } from "../../../lib/step-plan-search.mjs";
-import { readText, UsageError } from "./handoff-proof-cli.mjs";
+import { readText, UsageError } from "./handoff-proof-files.mjs";
 
 const NO_HEADING = "--plans file holds no '## Step plan: <task-id>' heading";
 const ROOT_WITHOUT_PLANS = "--root only applies with --plans";

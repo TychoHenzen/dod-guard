@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { collapseContextRuns } from "../../../lib/context-runs.mjs";
 import { jsonRowLines } from "./handoff-comment-text.mjs";
-import { readText, UsageError } from "./handoff-proof-cli.mjs";
+import { readText, UsageError } from "./handoff-proof-files.mjs";
 
 const USAGE = "usage: node collapse-context-runs.mjs --runs-file=<runs.json>\n";
 

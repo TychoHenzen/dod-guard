@@ -19,7 +19,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { readBuildInput, USAGE } from "./handoff-build-options.mjs";
 import { build } from "./handoff-comment.mjs";
-import { UsageError } from "./handoff-proof-cli.mjs";
+import { UsageError } from "./handoff-proof-files.mjs";
 
 function runCli(argv, { stdout = process.stdout, stderr = process.stderr } = {}) {
   let result;

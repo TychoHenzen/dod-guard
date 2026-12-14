@@ -95,4 +95,4 @@ function checkpointRemainder(rows, headSha) {
   });
 }
 
-export { checkpointRemainder, checkpointSection, readPreflightCheckpoint, staleCheckpointRows };
+export { checkpointRemainder, checkpointSection, hasContextName, readPreflightCheckpoint, staleCheckpointRows };
