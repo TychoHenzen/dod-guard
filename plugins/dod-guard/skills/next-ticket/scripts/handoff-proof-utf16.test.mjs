@@ -6,6 +6,7 @@ import {
   buildHandoff,
   fixture,
   HEAD_904,
+  PROTECTION_904,
   ROWS_904,
   run,
   withFiles,
@@ -38,9 +39,16 @@ test("reads UTF-16 with a byte-order mark, as Windows PowerShell 5.1 writes", as
 
 test("finalization reads a handoff saved as UTF-16 with a byte-order mark like the plain one", async () => {
   const marked = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(HANDOFF_TEXT, "utf16le")]);
-  await withFiles([...SAVED, ["handoff-utf16-bom.md", marked]], ([body, handoff, handoffMarked]) => {
+  const files = [...SAVED, ["handoff-utf16-bom.md", marked], ["protection.json", JSON.stringify(PROTECTION_904)]];
+  await withFiles(files, ([body, handoff, handoffMarked, protection]) => {
     const finalization = (handoffFile) =>
-      run("finalization", `--body-file=${body}`, `--handoff-file=${handoffFile}`, `--head-sha=${HEAD_904}`);
+      run(
+        "finalization",
+        `--body-file=${body}`,
+        `--handoff-file=${handoffFile}`,
+        `--head-sha=${HEAD_904}`,
+        `--protection-file=${protection}`,
+      );
 
     assert.deepEqual(finalization(handoffMarked), finalization(handoff));
   });

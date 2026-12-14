@@ -7,6 +7,7 @@ import {
   fixture,
   gate,
   HEAD_904,
+  PROTECTION_904,
   parseError,
   ROWS_904,
   run,
@@ -58,11 +59,18 @@ test("finalization exits 2 and names a body or handoff that is unreadable or not
     ["body-utf16.md", utf16(BODY_TEXT)],
     ["handoff-utf16.md", utf16(HANDOFF_TEXT)],
     ["handoff-latin1.md", Buffer.from([0x41, 0xe9, 0x0a])],
+    ["protection.json", JSON.stringify(PROTECTION_904)],
   ];
 
-  await withFiles(files, ([body, handoff, bodyUtf16, handoffUtf16, handoffLatin1]) => {
+  await withFiles(files, ([body, handoff, bodyUtf16, handoffUtf16, handoffLatin1, protection]) => {
     const finalization = (bodyFile, handoffFile) =>
-      run("finalization", `--body-file=${bodyFile}`, `--handoff-file=${handoffFile}`, `--head-sha=${HEAD_904}`);
+      run(
+        "finalization",
+        `--body-file=${bodyFile}`,
+        `--handoff-file=${handoffFile}`,
+        `--head-sha=${HEAD_904}`,
+        `--protection-file=${protection}`,
+      );
 
     assert.deepEqual(finalization(missing, handoff), usage([`cannot read --body-file ${missing}`]));
     assert.deepEqual(finalization(body, missing), usage([`cannot read --handoff-file ${missing}`]));

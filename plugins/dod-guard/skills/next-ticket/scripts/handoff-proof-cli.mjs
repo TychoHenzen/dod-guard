@@ -13,10 +13,15 @@ const POST_PUSH = {
   allowed: new Set(["body-file", "children", "handoff-file", "head-sha"]),
   required: [BODY, ["handoff-file", "path"], ["head-sha", "sha"]],
 };
+// finalization holds the checkpoint rows to the base branch's protection, so it cannot run without that read.
+const FINALIZATION = {
+  allowed: new Set([...POST_PUSH.allowed, "protection-file"]),
+  required: [...POST_PUSH.required, ["protection-file", "path"]],
+};
 const SUBCOMMANDS = Object.freeze({
   refinement: { allowed: new Set(["body-file", "children", "pbi-format", "plans", "root"]), required: [BODY] },
   "post-push": POST_PUSH,
-  finalization: POST_PUSH,
+  finalization: FINALIZATION,
 });
 
 function unknownOptionError(unknown, subcommand) {
@@ -99,6 +104,24 @@ function readChildren(file) {
   return children;
 }
 
+// The saved response of the protection's required_status_checks endpoint. A body that names no checks is
+// still an object, and the proof stops on it as a base branch that requires none.
+function readProtection(file) {
+  let protection;
+  try {
+    protection = JSON.parse(readText(file, "protection-file"));
+  } catch (error) {
+    if (error instanceof UsageError) {
+      throw error;
+    }
+    throw new UsageError("--protection-file is not valid JSON", { cause: error });
+  }
+  if (protection === null || typeof protection !== "object" || Array.isArray(protection)) {
+    throw new UsageError("--protection-file must hold a JSON object");
+  }
+  return protection;
+}
+
 function readCommentsFile(file) {
   let comments;
   try {
@@ -117,4 +140,13 @@ function isGodotCheckout(root) {
   return root !== undefined && existsSync(`${root}/project.godot`);
 }
 
-export { isGodotCheckout, optionsFrom, readChildren, readCommentsFile, readText, switchOption, UsageError };
+export {
+  isGodotCheckout,
+  optionsFrom,
+  readChildren,
+  readCommentsFile,
+  readProtection,
+  readText,
+  switchOption,
+  UsageError,
+};

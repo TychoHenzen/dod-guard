@@ -6,7 +6,7 @@
 //        node handoff-proof.mjs post-push --body-file=<path> --handoff-file=<path>
 //          --head-sha=<sha> [--children=<path>]
 //        node handoff-proof.mjs finalization --body-file=<path> --handoff-file=<path>
-//          --head-sha=<sha> [--children=<path>]
+//          --head-sha=<sha> --protection-file=<path> [--children=<path>]
 //
 // refinement reads the records of a body saved to a local file, plus the
 // linked functional-slice children from an optional JSON array file, and runs
@@ -20,7 +20,9 @@
 // another head is reported. finalization is the same proof plus the complete-pr gate's own head check;
 // complete-pr runs it before it readies or merges. finalization also requires the handoff's
 // ## Preflight checkpoint and fails on any required context that is not present or skipped at the
-// head; post-push never reads the record.
+// head. --protection-file is the saved response of the base branch's required_status_checks
+// endpoint: finalization also fails, naming each, on a context it lists that has no row and on a
+// row for a context it does not list, and on a base branch that lists none. post-push never reads the record.
 // No subcommand
 // makes a network or GitHub call; fetching the issue and the handoff belongs to
 // the caller. Each prints one JSON object
@@ -35,6 +37,7 @@ import {
   isGodotCheckout,
   optionsFrom,
   readChildren,
+  readProtection,
   readText,
   switchOption,
   UsageError,
@@ -53,9 +56,19 @@ function evaluate(argv) {
   if (subcommand !== "refinement") {
     handoff = readText(options["handoff-file"], "handoff-file");
   }
+  const protection = subcommand === "finalization" ? readProtection(options["protection-file"]) : undefined;
   const plans = readPlans(options);
   const godot = isGodotCheckout(options.root);
-  return PROOFS[subcommand]({ body, handoff, headSha: options["head-sha"], children, plans, godot, pbiFormat });
+  return PROOFS[subcommand]({
+    body,
+    handoff,
+    headSha: options["head-sha"],
+    children,
+    plans,
+    godot,
+    pbiFormat,
+    protection,
+  });
 }
 
 function main(argv) {

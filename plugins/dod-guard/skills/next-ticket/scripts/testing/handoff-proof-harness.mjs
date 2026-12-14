@@ -31,6 +31,15 @@ export const checkpointRows = (head = HEAD_904, state = "present") =>
     headSha: head,
     state,
   }));
+// The saved response of the protection's required_status_checks endpoint, as gh prints it: the same names in
+// checks and in the older contexts list. The default protection requires exactly the rows checkpointRows writes.
+export const protectionFor = (contexts) => ({
+  strict: false,
+  contexts,
+  // biome-ignore lint/style/useNamingConvention: GitHub's own field name.
+  checks: contexts.map((context) => ({ context, app_id: 15_368 })),
+});
+export const PROTECTION_904 = protectionFor(CHECKPOINT_CONTEXTS);
 // The base record lines that step 2 of "Early preflight checkpoint" in submit-draft-pr writes above the rows.
 export const BASE_RECORD = [
   "- Base ref: master",
@@ -77,18 +86,22 @@ export const withStaleRow = (rows, id = "R1") =>
 // files, at the head under test. The defaults are the #904 body and handoff.
 // checkpoint undefined means the default (rows at head for finalization only, none
 // for refinement and post-push); null means no record; an array is written as given.
+// finalization also gets a protection file, PROTECTION_904 unless protection is given.
 export const gate = (
   subcommand,
-  { body = BODY_TEXT, handoff = buildHandoff(ROWS_904), head = HEAD_904, checkpoint } = {},
+  { body = BODY_TEXT, handoff = buildHandoff(ROWS_904), head = HEAD_904, checkpoint, protection = PROTECTION_904 } = {},
 ) => {
   const rows = checkpoint === undefined ? (subcommand === "finalization" ? checkpointRows(head) : null) : checkpoint;
   const text = rows === null ? handoff : withCheckpoint(handoff, rows);
-  return withFiles(
-    [
-      ["body.md", body],
-      ["handoff.md", text],
-    ],
-    ([bodyFile, handoffFile]) =>
-      run(subcommand, `--body-file=${bodyFile}`, `--handoff-file=${handoffFile}`, `--head-sha=${head}`),
-  );
+  const files = [
+    ["body.md", body],
+    ["handoff.md", text],
+  ];
+  if (subcommand === "finalization") {
+    files.push(["protection.json", JSON.stringify(protection)]);
+  }
+  return withFiles(files, ([bodyFile, handoffFile, protectionFile]) => {
+    const args = [`--body-file=${bodyFile}`, `--handoff-file=${handoffFile}`, `--head-sha=${head}`];
+    return run(subcommand, ...args, ...(protectionFile ? [`--protection-file=${protectionFile}`] : []));
+  });
 };
