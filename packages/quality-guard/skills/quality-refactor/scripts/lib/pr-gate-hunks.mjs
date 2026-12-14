@@ -1,6 +1,7 @@
 // Each changed file's hunks from `git diff --unified=0`: git's start numbers
 // and the removed (base) and added (head) line texts, without the +/- prefix.
 import { normalizePath } from "./pr-gate-paths.mjs";
+import { unquoteGitPath } from "./pr-gate-unquote.mjs";
 
 const HUNK = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
 const SIDE_PREFIX = /^[ab]\//;
@@ -8,6 +9,8 @@ const BASE_HEADER = "--- ";
 const HEAD_HEADER = "+++ ";
 
 // git adds a tab after a name that contains a space, so one trailing tab goes.
+// A quoted name holds its side prefix inside the quotes, so it is read back
+// before the prefix is cut.
 function pathOf(field) {
   let name = field;
   if (name.endsWith("\t")) {
@@ -16,7 +19,7 @@ function pathOf(field) {
   if (name === "/dev/null") {
     return null;
   }
-  return name.replace(SIDE_PREFIX, "");
+  return unquoteGitPath(name).replace(SIDE_PREFIX, "");
 }
 
 function startHunk(file, match) {
