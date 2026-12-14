@@ -17,7 +17,7 @@ const SHORT = "x();";
 const ACCENTED = "src/caf\u00e9 menu.mjs";
 const SPACED = "src/cafe menu.mjs";
 
-test("a new finding in a file with an accented name blocks the pull request", (t) => {
+test("a new finding in an accented file blocks the pull request", (t) => {
   const repo = pullRequest(t, {
     base: { [ACCENTED]: `${SHORT}\n` },
     head: { [ACCENTED]: `${SHORT}\n${LONG}\n` },

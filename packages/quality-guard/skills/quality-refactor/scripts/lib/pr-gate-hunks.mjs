@@ -61,21 +61,27 @@ function readLine(file, line) {
   }
 }
 
-// Keyed by the path at HEAD, or by the merge-base path for a deleted file. A
-// pure rename has no "---" or "+++" lines, so it has no entry.
-export function parseHunks(output) {
+// Lines before the first "diff --git" belong to no file and are skipped.
+function readFiles(output) {
   const files = [];
-  let file = null;
   for (const line of output.split("\n")) {
     if (line.startsWith("diff --git ")) {
-      file = { basePath: null, headPath: null, hunks: [] };
-      files.push(file);
-    } else if (file !== null) {
+      files.push({ basePath: null, headPath: null, hunks: [] });
+      continue;
+    }
+    const file = files.at(-1);
+    if (file !== undefined) {
       readLine(file, line);
     }
   }
+  return files;
+}
+
+// Keyed by the path at HEAD, or by the merge-base path for a deleted file. A
+// pure rename has no "---" or "+++" lines, so it has no entry.
+export function parseHunks(output) {
   const byPath = new Map();
-  for (const { basePath, headPath, hunks } of files) {
+  for (const { basePath, headPath, hunks } of readFiles(output)) {
     const path = headPath ?? basePath;
     if (path !== null) {
       byPath.set(normalizePath(path), hunks);
