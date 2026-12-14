@@ -35,12 +35,15 @@ function liveReason(named, proof) {
   return `${named}, and the post-push proof reports ${proof.outcome}: ${proof.remainder[0]}`;
 }
 
+function newestOwnHandoff(comments, login) {
+  return latest(comments.filter((comment) => isHandoff(comment) && isBy(comment, login)));
+}
+
 // `proveHandoff(text)` runs the post-push proof on a handoff's text at the tip and returns {outcome, remainder}. A
 // caller that holds no issue body passes none and reads a handoff that names the tip as live-handoff: the pbi
 // workflow's assess and handoff steps, in their own repository, call classify that way and run the proof themselves.
 function handoffState({ comments, login, tip, proveHandoff }) {
-  const own = comments.filter((comment) => isHandoff(comment) && isBy(comment, login));
-  const handoff = latest(own);
+  const handoff = newestOwnHandoff(comments, login);
   if (handoff === undefined || !namesTip(handoff, tip)) {
     return;
   }

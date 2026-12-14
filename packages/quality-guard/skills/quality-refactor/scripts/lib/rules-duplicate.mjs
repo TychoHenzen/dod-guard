@@ -48,9 +48,8 @@ function firstPerFile(group) {
   });
 }
 
-// The gate keys a finding by its message, so the sites must list in an order
-// that is the same on every system. Plain code-unit order ignores the locale
-// and the file system's case rules, which decide the order files are read in.
+// The gate keys a finding by its message, so the sites list in code-unit order,
+// which no locale or file system's case rules change.
 function bySite(left, right) {
   if (left.file !== right.file) return left.file < right.file ? -1 : 1;
   return left.line - right.line;

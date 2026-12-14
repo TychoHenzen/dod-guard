@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { CLI_TIMEOUT_MS, runScript } from "./harness/migration-check-harness.mjs";
+import { CLI_TIMEOUT_MS, runScript } from "./harness/run-cli.mjs";
 
 // A full local run of test:dod-guard-skills on Windows killed a CLI run after 10 s, and the case took about 13 s.
 const MEASURED_LOADED_RUN_MS = 13_000;

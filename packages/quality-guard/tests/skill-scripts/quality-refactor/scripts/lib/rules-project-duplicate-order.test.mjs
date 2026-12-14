@@ -4,12 +4,12 @@ import { buildConfig } from "#quality-guard-config";
 import { checkDuplication } from "#quality-guard-rules-project";
 
 const block = [
-  "const a = 1;",
-  "const b = 2;",
-  "const c = 3;",
-  "const d = 4;",
-  "const e = 5;",
-  "const f = 6;",
+  "let north = 10;",
+  "let south = 20;",
+  "let east = 30;",
+  "let west = 40;",
+  "let up = 50;",
+  "let down = 60;",
 ];
 
 // "src/B.ts" sorts before "src/a.ts" by code unit and after it when case is

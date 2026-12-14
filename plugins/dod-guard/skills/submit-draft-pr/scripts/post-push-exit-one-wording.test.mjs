@@ -30,7 +30,7 @@ test("Keeps: the post-push step tells a stale handoff from a failing or unproven
   );
 });
 
-test("fix-pr-review names both causes of an exit-1 line instead of calling each one a stale row", () => {
+test("fix-pr-review names both causes of an exit-1 line, not one stale row", () => {
   assert.deepEqual(missing(fixPrReview, [STALE_CAUSE, FAILING_CAUSE]), []);
   assert.deepEqual(
     OVERSTATEMENTS.filter((text) => fixPrReview.includes(text)),
@@ -38,7 +38,7 @@ test("fix-pr-review names both causes of an exit-1 line instead of calling each 
   );
 });
 
-test("submit-draft-pr's Update mode names both causes of an exit-1 line instead of calling each one a stale row", () => {
+test("submit-draft-pr's Update mode names both causes of an exit-1 line, not one stale row", () => {
   assert.deepEqual(missing(updateMode, [STALE_CAUSE, FAILING_CAUSE]), []);
   assert.deepEqual(
     OVERSTATEMENTS.filter((text) => updateMode.includes(text)),
