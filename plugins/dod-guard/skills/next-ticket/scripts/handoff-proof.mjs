@@ -12,7 +12,8 @@
 // linked functional-slice children from an optional JSON array file, and runs
 // the pre-push proof, including the lens-row rules on the planned acceptance
 // matrix. --plans runs the proxy checks of the saved step plan comments over the
-// checkout at --root. When --root holds a project.godot, refinement also reports a planned row that
+// checkout at --root, and reports a task of the task list that has no plan in the file and a
+// plan heading with words after the task id. Without --plans no plan is missing. When --root holds a project.godot, refinement also reports a planned row that
 // asks for a window, screenshot, or manual run. It always reports a planned row that only a pull
 // request's CI can pass. --pbi-format also checks the body against standards/pbi-format.md. post-push
 // reads the same body and the acceptance matrix of the implementation handoff saved to a local file,
@@ -50,14 +51,14 @@ function evaluate(argv) {
     handoff = readText(options["handoff-file"], "handoff-file");
   }
   const protection = subcommand === "finalization" ? readProtection(options["protection-file"]) : undefined;
-  const plans = readPlans(options);
+  const planSet = readPlans(options);
   const godot = isGodotCheckout(options.root);
   return PROOFS[subcommand]({
     body,
     handoff,
     headSha: options["head-sha"],
     children,
-    plans,
+    planSet,
     godot,
     pbiFormat,
     protection,

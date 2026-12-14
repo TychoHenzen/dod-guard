@@ -78,6 +78,7 @@ test("the proofs module imports only library checks, so it makes no file or GitH
     "../../../lib/preflight-checkpoint.mjs",
     "../../../lib/pull-request-ci-rows.mjs",
     "../../../lib/required-context-rows.mjs",
+    "../../../lib/step-plan-coverage.mjs",
     "../../../lib/step-plan-proxy.mjs",
     "../../complete-pr/scripts/finalization-gate.mjs",
     "./structured-workflow-proof.mjs",

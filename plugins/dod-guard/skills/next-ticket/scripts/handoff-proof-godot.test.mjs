@@ -3,10 +3,10 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fixture, run, withFiles } from "./testing/handoff-proof-harness.mjs";
+import { fixture, PLANS_AFTER_T1, planOf, run, withFiles } from "./testing/handoff-proof-harness.mjs";
 
 const RECOVERY = '"evidence":"ev-path-recovery","expected":"recovery behaves as planned"';
-const PLAN = "## Step plan: T1\n\nCommit: fix: plan T1\n\n```text\nFile: lib/a.mjs\n```\n";
+const PLAN = `${planOf("T1")}${PLANS_AFTER_T1}`;
 const WINDOWED = "windowed screenshot of the recovered shelf";
 const HEADLESS =
   "scripted input; set GetTree().Root.Size to the window size; no window opens and no screenshot is taken";
