@@ -1,5 +1,5 @@
 import { failure, orUnavailable } from "./failure.mjs";
-import { expectedIdentity, identityIsExpected, isDodGuardEntry, summary } from "./identity.mjs";
+import { expectedIdentity, identityIsExpected, isPluginEntry, summary } from "./identity.mjs";
 import { absoluteInstallPath } from "./paths.mjs";
 
 // The install root sits in a different field per client.
@@ -14,28 +14,32 @@ function isActive(client, entry) {
 }
 
 function selectActiveRegistration(ctx, entries) {
-  const candidates = entries.filter((entry) => isDodGuardEntry(ctx.client, entry));
+  const candidates = entries.filter((entry) => isPluginEntry(ctx.client, entry, ctx.plugin));
   const active = candidates.filter((entry) => isActive(ctx.client, entry));
   if (active.length !== 1) {
-    return failure(ctx, `Expected exactly one installed and enabled dod-guard registration; found ${active.length}.`, {
-      registry: "parsed",
-      registrations: candidates.map((entry) => summary(ctx.client, entry)),
-    });
+    return failure(
+      ctx,
+      `Expected exactly one installed and enabled ${ctx.plugin} registration; found ${active.length}.`,
+      {
+        registry: "parsed",
+        registrations: candidates.map((entry) => summary(ctx.client, entry)),
+      },
+    );
   }
   return { entry: active[0] };
 }
 
 function validateRegistrationIdentity(ctx, entry) {
   const identity = summary(ctx.client, entry);
-  if (!identityIsExpected(ctx.client, entry)) {
+  if (!identityIsExpected(ctx.client, entry, ctx.plugin)) {
     return failure(
       ctx,
-      "The enabled dod-guard registration does not match the expected plugin and marketplace identity.",
+      `The enabled ${ctx.plugin} registration does not match the expected plugin and marketplace identity.`,
       {
         registry: "parsed",
         pluginIdentity: identity,
         version: orUnavailable(entry.version),
-        expectedIdentity: expectedIdentity(ctx.client),
+        expectedIdentity: expectedIdentity(ctx.client, ctx.plugin),
       },
     );
   }

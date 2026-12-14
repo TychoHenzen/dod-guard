@@ -115,7 +115,7 @@ Run it from the repo root. It checks that package, Claude, Codex, and adapter ve
     Codex: codex plugin add dod-guard@dod-guard-monorepo
     ```
     `quality-guard` and `knowledge-base` start over stdio from each client's plugin manifest, so `/reload-plugins` or a client restart picks up the new bundle and no process restart is needed.
-11. On Windows PowerShell, after the refreshes, run the read-only verification. It checks heads, protection, the four checks on the published SHA, and both client registrations against `ExpectedVersion`, and fails closed on missing, stale, or mismatched evidence.
+11. On Windows PowerShell, after the refreshes, run the read-only verification once for each plugin the release bumped, because each plugin has its own version. It checks heads, protection, the four checks on the published SHA, and both client registrations of the plugin named by `-Plugin` against `-ExpectedVersion`, and fails closed on missing, stale, or mismatched evidence. `-Plugin` has no default, so a forgotten name stops the run: pass `dod-guard`, `quality-guard`, or whichever plugin the release bumped.
     ```powershell
     . "<skill-dir>/scripts/release-verification.ps1"
     $verification = Invoke-ReleaseVerification `
@@ -123,6 +123,7 @@ Run it from the repo root. It checks that package, Claude, Codex, and adapter ve
       -Repo '<repo>' `
       -PublishedSha '<published-sha>' `
       -ExpectedParentSha '<expected-parent-sha>' `
+      -Plugin '<released-plugin>' `
       -ExpectedVersion '<released-version>'
     $verification | ConvertTo-Json -Depth 20
     if (-not $verification.Success) { throw "Release verification failed at $($verification.Stage)" }

@@ -508,7 +508,10 @@ into either client cache manually.
 `quality-guard` and `knowledge-base` start over stdio from each client's plugin manifest, so `/reload-plugins` or a client restart picks up the new bundle and no process restart is needed.
 
 On Windows PowerShell, after both client refreshes, run the checked-in
-read-only evidence boundary with the exact release values:
+read-only evidence boundary with the exact release values. Run it once for
+each plugin the release bumped, because each plugin has its own version, and
+name that plugin with `-Plugin`. It has no default, so a forgotten name stops
+the run:
 
 ```powershell
 . "<skill-dir>/scripts/release-verification.ps1"
@@ -517,6 +520,7 @@ $verification = Invoke-ReleaseVerification `
   -Repo '<repo>' `
   -PublishedSha '<published-sha>' `
   -ExpectedParentSha '<expected-parent-sha>' `
+  -Plugin '<released-plugin>' `
   -ExpectedVersion '<released-version>'
 $verification | ConvertTo-Json -Depth 20
 if (-not $verification.Success) { throw "Release verification failed at $($verification.Stage)" }
@@ -524,13 +528,13 @@ if (-not $verification.Success) { throw "Release verification failed at $($verif
 
 This read-only helper verifies the current and remote Git heads, complete
 branch protection and `enforce_admins` readbacks, all required checks on the
-published SHA, and the refreshed Codex and Claude registrations. In procedure
-step 11 it verifies the registered installation of the new release (registered
-root, manifest, and publish skill), not the loaded one, so no session reload is
-needed; the installation identity preflight before release still verifies the
-loaded installation. It captures each command exit status before parsing
-output and reports a failed stage instead of presenting partial evidence as a
-successful release.
+published SHA, and the refreshed Codex and Claude registrations of the named
+plugin. In procedure step 11 it verifies the registered installation of the new
+release (registered root and manifest, plus the publish skill for dod-guard),
+not the loaded one, so no session reload is needed; the installation identity
+preflight before release still verifies the loaded installation. It captures
+each command exit status before parsing output and reports a failed stage
+instead of presenting partial evidence as a successful release.
 
 This repository does not publish npm packages or tags.
 

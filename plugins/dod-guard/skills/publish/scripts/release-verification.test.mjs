@@ -17,6 +17,7 @@ test("release verification parses and proves the complete read-only evidence bou
   const outcome = runReleaseVerification();
   assert.equal(outcome.Success, true);
   assert.equal(outcome.Stage, "complete");
+  assert.equal(outcome.Plugin, "dod-guard");
   assert.equal(outcome.Git.RemoteHead, outcome.PublishedSha);
   assert.deepEqual(outcome.RequiredChecks.Names, [
     "build-test",
@@ -44,7 +45,12 @@ test("release verification fails closed before parsing incomplete or mismatched 
     ["malformed", /protection returned malformed JSON/, "protection", 0],
     ["checks", /required check package-integrity is missing/, "required-checks", 0],
     ["duplicate-check", /required check build-test has ambiguous duplicate runs/, "required-checks", 0],
-    ["version", /codex registration version/, "codex-preflight", 0],
+    [
+      "version",
+      /does not match expected version for dod-guard: expected 5\.4\.56, registered 5\.4\.55$/,
+      "codex-preflight",
+      0,
+    ],
     ["identity", /Codex registration identity/, "codex-preflight", 0],
     ["preflight-malformed", /codex installation preflight returned malformed JSON/, "codex-preflight", 0],
     ["inventory", /claude-preflight failed with exit code 1/, "claude-inventory", 9],

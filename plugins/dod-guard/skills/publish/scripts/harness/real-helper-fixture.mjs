@@ -5,7 +5,8 @@ import { copyPreflightHelper } from "./preflight-fixture.mjs";
 
 // A throwaway registered plugin root (the released version) plus a separate loaded root holding
 // the real preflight helper and the previous release, so neither the inventory-status rule nor
-// the registered-root rule under test is re-implemented in the PowerShell stub.
+// the registered-root rule under test is re-implemented in the PowerShell stub. otherPluginRoot is
+// the registered root of quality-guard 0.8.9, which has no publish skill.
 export async function createRealHelperFixture(t) {
   const parent = await mkdtemp(join(tmpdir(), "dod-guard-release-helper-"));
   t.after(() => rm(parent, { recursive: true, force: true }));
@@ -27,5 +28,13 @@ export async function createRealHelperFixture(t) {
     writeFile(join(root, ".codex-plugin", "plugin.json"), manifest),
     writeFile(join(root, ".claude-plugin", "plugin.json"), manifest),
   ]);
-  return { root, helper };
+  const otherPluginRoot = join(parent, "quality-guard");
+  const otherManifest = JSON.stringify({ name: "quality-guard", version: "0.8.9" });
+  await mkdir(join(otherPluginRoot, ".codex-plugin"), { recursive: true });
+  await mkdir(join(otherPluginRoot, ".claude-plugin"), { recursive: true });
+  await Promise.all([
+    writeFile(join(otherPluginRoot, ".codex-plugin", "plugin.json"), otherManifest),
+    writeFile(join(otherPluginRoot, ".claude-plugin", "plugin.json"), otherManifest),
+  ]);
+  return { root, helper, otherPluginRoot };
 }

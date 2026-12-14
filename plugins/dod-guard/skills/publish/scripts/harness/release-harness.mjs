@@ -13,12 +13,16 @@ const HARNESS = ["release-harness.ps1", "release-harness-invoke.ps1", "release-h
   .join("");
 
 // With a fixture, the node command runs the real preflight-installation.mjs; see
-// harness/real-helper-fixture.mjs for how the throwaway plugin root is built.
-export function runReleaseVerification(failureStage = "", fixture) {
+// harness/real-helper-fixture.mjs for how the throwaway plugin roots are built. releasedPlugin is
+// the plugin the verification is asked to confirm; any plugin but dod-guard needs the fixture's
+// otherPluginRoot.
+export function runReleaseVerification(failureStage = "", fixture, releasedPlugin = "dod-guard") {
   const result = runPowerShell(HARNESS, {
     DOD_GUARD_RELEASE_VERIFICATION: releaseVerificationPath,
     DOD_GUARD_FAILURE_STAGE: failureStage,
     DOD_GUARD_FIXTURE_ROOT: fixture?.root ?? "",
+    DOD_GUARD_FIXTURE_PLUGIN: releasedPlugin,
+    DOD_GUARD_FIXTURE_PLUGIN_ROOT: fixture?.otherPluginRoot ?? "",
     DOD_GUARD_FIXTURE_HELPER: fixture?.helper ?? "",
   });
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
