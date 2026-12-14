@@ -64,7 +64,7 @@ test("finalization exits 2 and names a protection file that is not JSON or not a
   assert.deepEqual(await runWith("finalization", "null"), usage(["--protection-file must hold a JSON object"]));
 });
 
-test("finalization refuses a protection file that is not UTF-8 text, and reads one with a UTF-16 byte-order mark", async () => {
+test("finalization refuses a non-UTF-8 protection file and reads one with a UTF-16 byte-order mark", async () => {
   const text = JSON.stringify(PROTECTION_904);
   const refused = await runWith("finalization", Buffer.from(text, "utf16le"));
   const marked = await runWith("finalization", Buffer.from(`\u{feff}${text}`, "utf16le"));

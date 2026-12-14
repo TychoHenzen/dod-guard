@@ -64,6 +64,9 @@ test("reads only local files: no network, process, or GitHub module is imported"
     "../../../lib/handoff-values.mjs",
     "../../../lib/read-text.mjs",
   ]);
+});
+
+test("the proofs module imports only library checks, so it makes no file or GitHub call", async () => {
   assert.deepEqual(await importsOf("handoff-proof-runs.mjs"), [
     "../../../lib/checkpoint-base-record.mjs",
     "../../../lib/godot-window-rows.mjs",
