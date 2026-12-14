@@ -3,17 +3,11 @@
 // A clause the work did not exercise is therefore recorded in the optional
 // notExercised list, which the proof can see, and a row that records one is
 // not pass.
-import { isTextList, presentFields } from "./handoff-values.mjs";
-
-const NOT_EXERCISED_FIELDS = Object.freeze(["notExercised"]);
+import { isTextList } from "./handoff-values.mjs";
 
 // pass says every clause was observed and inapplicable says none applies, so
 // neither can hold an unexercised clause.
 const CLAIMING_STATUSES = Object.freeze(["pass", "inapplicable"]);
-
-function notExercisedFields(row) {
-  return presentFields(row ?? {}, NOT_EXERCISED_FIELDS);
-}
 
 function notExercisedErrors(row, label) {
   if (row.notExercised === undefined) {
@@ -30,4 +24,4 @@ function notExercisedErrors(row, label) {
   return [];
 }
 
-export { notExercisedErrors, notExercisedFields };
+export { notExercisedErrors };

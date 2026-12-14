@@ -1,5 +1,4 @@
-import { residualFields } from "./accepted-residual.mjs";
-import { notExercisedFields } from "./not-exercised-clause.mjs";
+import { OBSERVED_OPTIONAL_FIELDS, presentFields } from "./handoff-values.mjs";
 
 const FIELD_ALIASES = Object.freeze({
   id: ["id", "criterionId"],
@@ -57,15 +56,6 @@ function matrixRows(matrix) {
   return null;
 }
 
-// The optional carryForward record is not an acceptance field, so it is kept
-// only when the row supplies one and rows without it normalize as before.
-function carryForwardField(row) {
-  if (Object.hasOwn(row ?? {}, "carryForward")) {
-    return { carryForward: row.carryForward };
-  }
-  return {};
-}
-
 // A row states why it is inapplicable under either name. Null when it states none.
 function statedReason(row) {
   return textValue(row?.reason) ?? textValue(row?.inapplicableReason);
@@ -86,8 +76,10 @@ function matrixReason(planned, entry) {
 function normalizeRow(row, index) {
   const normalized = Object.fromEntries(ACCEPTANCE_MATRIX_FIELDS.map((field) => [field, fieldValue(row, field)]));
   normalized.index = index;
+  // The optional fields are not acceptance fields, so each is kept only when the row supplies it and
+  // a row without them normalizes as before. reason is the exception: every row states it or null.
+  Object.assign(normalized, presentFields(row ?? {}, [...OBSERVED_OPTIONAL_FIELDS, "acceptsResiduals"]));
   normalized.reason = statedReason(row);
-  Object.assign(normalized, carryForwardField(row), residualFields(row), notExercisedFields(row));
   if (normalized.status !== null) {
     normalized.status = normalizeStatus(normalized.status);
   }
