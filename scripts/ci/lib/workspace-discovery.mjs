@@ -18,11 +18,6 @@ function loadWorkspaceDirectories(packagesDir) {
   });
 }
 
-/** Lists every npm package with the shape shared by plugin validation checks. */
-export function loadPackageWorkspaces(packagesDir) {
-  return loadWorkspaceDirectories(packagesDir).filter((workspace) => existsSync(join(workspace.dir, "package.json")));
-}
-
 /** Lists only package workspaces which declare themselves as loadable plugins. */
 export function discoverPluginWorkspaces(packagesDir) {
   return loadWorkspaceDirectories(packagesDir).filter((workspace) =>
