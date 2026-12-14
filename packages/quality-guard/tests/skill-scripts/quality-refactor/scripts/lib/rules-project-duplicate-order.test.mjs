@@ -26,17 +26,22 @@ const lower = {
   ],
 };
 
-function sites(files) {
+// The site list of each distinct message, so one entry means the findings
+// of the block share one message.
+function siteLists(files) {
   const found = checkDuplication(files, buildConfig());
-  const messages = new Set(found.map((violation) => violation.message));
-  assert.equal(messages.size, 1);
-  return [...messages][0].split("duplicated at ")[1];
+  const lists = found.map(
+    (violation) => violation.message.split("duplicated at ")[1],
+  );
+  return [...new Set(lists)];
 }
 
 test("sites list by path in code-unit order, then by line number", () => {
-  assert.equal(sites([lower, upper]), "src/B.ts:1, src/a.ts:2, src/a.ts:10");
+  assert.deepEqual(siteLists([lower, upper]), [
+    "src/B.ts:1, src/a.ts:2, src/a.ts:10",
+  ]);
 });
 
 test("the message does not depend on the order the files were read", () => {
-  assert.equal(sites([upper, lower]), sites([lower, upper]));
+  assert.deepEqual(siteLists([upper, lower]), siteLists([lower, upper]));
 });

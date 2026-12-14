@@ -10,6 +10,9 @@ import { CLI_TIMEOUT_MS, runScript } from "./harness/migration-check-harness.mjs
 // A full local run of test:dod-guard-skills on Windows killed a CLI run after 10 s, and the case took about 13 s.
 const MEASURED_LOADED_RUN_MS = 13_000;
 const SHORT_LIMIT_MS = 300;
+const TIMED_OUT = new RegExp(`timed out after ${SHORT_LIMIT_MS} ms`, "u");
+const NAMES_SCRIPT = /hang\.mjs/u;
+const NAMES_JSON = /JSON/u;
 
 describe("migration-check harness", () => {
   let dir;
@@ -29,9 +32,9 @@ describe("migration-check harness", () => {
     assert.throws(
       () => runScript(hang, ["notes.md", "--json"], SHORT_LIMIT_MS),
       (error) => {
-        assert.match(error.message, new RegExp(`timed out after ${SHORT_LIMIT_MS} ms`));
-        assert.match(error.message, /hang\.mjs/);
-        assert.doesNotMatch(error.message, /JSON/);
+        assert.match(error.message, TIMED_OUT);
+        assert.match(error.message, NAMES_SCRIPT);
+        assert.doesNotMatch(error.message, NAMES_JSON);
         return true;
       },
     );

@@ -7,6 +7,8 @@ import { firstLine, HANDOFF_HEADING, headedBody, isBy, isHandoff, isTrustedAutho
 
 const PLUGIN_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SUPPORT_FILE = /(\.test\.mjs|\.test-support\.mjs)$|[\\/](harness|testing|fixtures)[\\/]/u;
+// The plugin ships far more scripts than this, so a smaller count means the scan read the wrong folder.
+const MIN_SCRIPTS = 100;
 
 function productionSources() {
   return readdirSync(PLUGIN_ROOT, { recursive: true })
@@ -15,11 +17,13 @@ function productionSources() {
 }
 
 test("only OWNER, MEMBER and COLLABORATOR are trusted, and a missing association is not", () => {
+  // biome-ignore lint/style/useNamingConvention: GitHub's comment shape uses snake_case keys.
+  const by = (role) => ({ author_association: role });
   for (const role of ["OWNER", "MEMBER", "COLLABORATOR"]) {
-    assert.equal(isTrustedAuthor({ author_association: role }), true, role);
+    assert.equal(isTrustedAuthor(by(role)), true, role);
   }
   for (const role of ["NONE", "CONTRIBUTOR", "FIRST_TIMER", "owner", undefined]) {
-    assert.equal(isTrustedAuthor({ author_association: role }), false, String(role));
+    assert.equal(isTrustedAuthor(by(role)), false, String(role));
   }
   assert.equal(isTrustedAuthor(undefined), false);
 });
@@ -46,7 +50,7 @@ test("a handoff is a comment whose first line is exactly the handoff heading", (
 
 test("the trusted roles and the handoff heading are written once outside test files", () => {
   const sources = productionSources();
-  assert.ok(sources.length > 100, "the scan must find the plugin's scripts");
+  assert.ok(sources.length > MIN_SCRIPTS, "the scan must find the plugin's scripts");
   for (const literal of ['"COLLABORATOR"', '"## Implementation handoff"']) {
     const holders = sources.filter(({ text }) => text.includes(literal)).map(({ name }) => name);
     assert.deepEqual(holders, ["lib/comment-rules.mjs"], literal);
