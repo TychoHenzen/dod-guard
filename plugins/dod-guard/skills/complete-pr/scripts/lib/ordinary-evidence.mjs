@@ -2,11 +2,11 @@
 // it merges or records its delivery. standards/project-workflow.md defines both paths. Every function
 // here is pure: the callers read GitHub and pass the issue, its comments and the pull request in.
 import { acceptanceCriteria, markdownSection, markedLines } from "../../../../lib/acceptance-criteria.mjs";
+import { HANDOFF_HEADING } from "../../../../lib/comment-rules.mjs";
 import { JSON_RECORDS, subsections, TEXT_RECORDS } from "../../../../lib/record-readers.mjs";
 
 // The same seven records handoff-proof.mjs reads from the issue body.
 const STRUCTURED_RECORDS = [...TEXT_RECORDS, ...JSON_RECORDS];
-const HANDOFF_HEADING = "## Implementation handoff";
 const STEP_PLAN_HEADING = "## Step plan:";
 const ORDINARY_DECLARATION = "- Handoff: none, ordinary path";
 

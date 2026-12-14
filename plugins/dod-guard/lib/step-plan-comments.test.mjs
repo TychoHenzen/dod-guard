@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { acceptedPlans, headedBody, latest, taskOf } from "./step-plan-comments.mjs";
+import { headedBody } from "./comment-rules.mjs";
+import { acceptedPlans, latest, taskOf } from "./step-plan-comments.mjs";
 import { parseStepPlans } from "./step-plan-parse.mjs";
 
 const plan = (id, task, when, extra = {}) => ({
