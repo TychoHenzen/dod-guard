@@ -95,3 +95,20 @@ test("a task entry with no usable id is left to the convergence proof", () => {
   assert.deepEqual(report([{ id: "task-1" }, { title: "no id" }, null], ORDINARY_1), []);
   assert.deepEqual(report([{ title: "no id" }], ORDINARY_1), []);
 });
+
+test("a task id written with spaces around it is judged under its trimmed id", () => {
+  const padded = [{ id: "task-1" }, { id: " task-2 " }];
+
+  assert.deepEqual(report(padded, ORDINARY_1 + plan("## Step plan: task-2", "b.mjs", "two")), []);
+  assert.deepEqual(report(padded, ORDINARY_1), [NO_TASK_2]);
+});
+
+test("a task listed twice with no plan is reported once, under its trimmed id", () => {
+  const twice = [{ id: "task-1" }, { id: "task-2" }, { id: " task-2" }];
+
+  assert.deepEqual(report(twice, ORDINARY_1), [NO_TASK_2]);
+});
+
+test("a task entry whose id is only spaces is left to the convergence proof", () => {
+  assert.deepEqual(report([{ id: "task-1" }, { id: "   " }], ORDINARY_1), []);
+});

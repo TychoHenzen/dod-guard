@@ -14,12 +14,23 @@ function missingProblem(task) {
   return `task ${task} has no step plan: the plans file holds no '## Step plan: ${task}' heading`;
 }
 
-// The ids of the task-list record. An entry with no usable id is left to the convergence proof, which reports it.
+// The trimmed id of a task-list entry, or "" for an entry with no usable id.
+function trimmedId(entry) {
+  const id = entry?.id;
+  if (typeof id !== "string") {
+    return "";
+  }
+  return id.trim();
+}
+
+// The ids of the task-list record, each trimmed and judged once. The convergence proof trims an id the same way
+// (convergence-core.mjs normalizedIdentifier) and reports an entry with no usable id and a repeated id itself, so
+// this check leaves both to it. lib/ does not import from skills/, so the trim is written out here.
 function listedIds(tasks) {
   if (!Array.isArray(tasks) || tasks.length === 0) {
     return [SINGLE_TASK];
   }
-  return tasks.map((entry) => entry?.id).filter((id) => typeof id === "string" && id !== "");
+  return [...new Set(tasks.map(trimmedId).filter((id) => id !== ""))];
 }
 
 // tasks is the parsed task-list record, and planSet is { plans, unreadable } from readStepPlans.

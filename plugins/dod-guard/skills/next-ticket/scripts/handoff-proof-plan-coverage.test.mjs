@@ -67,3 +67,13 @@ test("Keeps: an empty task list takes task-1, so only a task-1 plan satisfies th
   assert.deepEqual(await planLines(planOf("task-1")), []);
   assert.deepEqual(await planLines(planOf("T1")), [missing("task-1")]);
 });
+
+test("Keeps: a task id written with spaces around it is satisfied by the plan under its trimmed id", async () => {
+  const base = await readFile(BODY, "utf8");
+  const padded = base.replace('{"id":"T2",', '{"id":" T2 ",');
+  assert.notEqual(padded, base);
+  const plans = [planOf("T1"), planOf("T2"), planOf("T3")].join("\n");
+  const result = await withFiles([["body.md", padded]], ([body]) => refine(plans, body));
+
+  assert.deepEqual(result, { status: 0, json: { outcome: "verified", remainder: [] } });
+});
