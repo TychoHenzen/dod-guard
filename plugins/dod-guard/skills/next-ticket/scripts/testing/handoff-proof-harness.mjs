@@ -68,6 +68,12 @@ export async function withFiles(files, use) {
   }
 }
 
+// The plan of one task: an ordinary plan that passes every check of the refinement proof.
+export const planOf = (task, file = "lib/a.mjs") =>
+  `## Step plan: ${task}\n\nCommit: fix: plan ${task}\n\nFile: ${file}\n`;
+// A plan for each task of the corrected issue-855 body but T1, so varying the T1 plan leaves no task unplanned.
+export const PLANS_AFTER_T1 = `\n${planOf("T2")}\n${planOf("T3")}`;
+
 export const usage = (remainder) => ({ status: 2, json: { outcome: "usage error", remainder } });
 export const parseError = (remainder) => ({ status: 2, json: { outcome: "parse error", remainder } });
 export const withStaleRow = (rows, id = "R1") =>

@@ -15,6 +15,7 @@ import { postPushInput } from "../../../lib/post-push-input.mjs";
 import { checkpointRemainder, checkpointSection, readPreflightCheckpoint } from "../../../lib/preflight-checkpoint.mjs";
 import { pullRequestCiRowRemainder } from "../../../lib/pull-request-ci-rows.mjs";
 import { requiredContextRemainder } from "../../../lib/required-context-rows.mjs";
+import { planCoverageRemainder } from "../../../lib/step-plan-coverage.mjs";
 import { proxyRemainder } from "../../../lib/step-plan-proxy.mjs";
 import { evaluateStructuredFinalization } from "../../complete-pr/scripts/finalization-gate.mjs";
 import { evaluateConvergence } from "./structured-workflow-proof.mjs";
@@ -23,13 +24,22 @@ function outcomeOf(remainder) {
   return { outcome: remainder.length === 0 ? "verified" : "actionable remainder", remainder };
 }
 
+// With no plans file no plan is judged and none is missing. With one, each task of the list needs a plan in it, and
+// each plan must pass its own checks.
+function planRemainder(tasks, planSet) {
+  if (planSet === undefined) {
+    return [];
+  }
+  return [...planCoverageRemainder(tasks, planSet), ...proxyRemainder(planSet.plans)];
+}
+
 // Parse errors stop before evaluation, and acceptance-id disagreements join the
 // convergence remainder. Requirement-id disagreements, a head stored in a
 // lens-ownership entry, an `independent` flag on a task with no linked child and a
 // body over the handoff's limits join the remainder in this proof only, and so do
 // a row that only a pull request's CI can pass, a Godot row that asks for a window and, under
 // --pbi-format, the standards/pbi-format.md check, so post-push and finalization never see them.
-function refinementProof({ body, children, plans = [], godot = false, pbiFormat = false }) {
+function refinementProof({ body, children, planSet, godot = false, pbiFormat = false }) {
   const parsed = parseIssueBodyRecords(body);
   if (parsed.errors.length > 0) return { outcome: "parse error", remainder: parsed.errors };
   const convergence = evaluateConvergence({ ...parsed.input, children });
@@ -40,7 +50,7 @@ function refinementProof({ body, children, plans = [], godot = false, pbiFormat 
     ...independentTaskRemainder(parsed.input.tasks),
     ...bodyLimitProblems(parsed.input, parsed.pendingCi),
     ...convergence.remainder,
-    ...proxyRemainder(plans),
+    ...planRemainder(parsed.input.tasks, planSet),
     ...(godot ? godotWindowRemainder(parsed.input.plannedAcceptanceMatrix) : []),
     ...pullRequestCiRowRemainder(parsed.input.plannedAcceptanceMatrix),
     ...(pbiFormat ? pbiFormatRemainder(body, parsed.input.records.requirements) : []),

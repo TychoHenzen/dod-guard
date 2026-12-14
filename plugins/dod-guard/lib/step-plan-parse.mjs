@@ -6,6 +6,8 @@
 import { movesOf } from "./step-plan-moves.mjs";
 
 const PLAN_HEADING = /^## Step plan: (\S+)\s*$/u;
+// What every plan heading starts with, so a line that starts this way and fails PLAN_HEADING is reported.
+const HEADING_START = /^## Step plan:/u;
 const FILE_LINE = /^\s*File:\s*(\S+)/u;
 const PROXY_LINE = /^\s*Proxy check:\s*(.+?)\s+in\s+(\S+)\s*$/u;
 const PROXY_PREFIX = /^\s*Proxy check:/u;
@@ -102,35 +104,60 @@ function headingTask(line) {
   return PLAN_HEADING.exec(line)?.[1] ?? "";
 }
 
+// A line that opens like a plan heading but that headingTask does not read, such as one with words after the id.
+function isUnreadableHeading(line) {
+  return HEADING_START.test(line) && headingTask(line) === "";
+}
+
+// Starts the plan that a heading line opens and returns true, or returns false for any other line. An unreadable
+// heading closes the plan above it without opening one, so its lines are no plan's and the plan above keeps its own.
+function openPlan(parse, line) {
+  const task = headingTask(line);
+  if (task !== "") {
+    parse.current = { task, files: [], proxies: [], moves: [], commit: "", errors: [], size: line.length };
+    parse.plans.push(parse.current);
+    return true;
+  }
+  if (!isUnreadableHeading(line)) {
+    return false;
+  }
+  parse.current = null;
+  parse.unreadable.push(line.trim());
+  return true;
+}
+
 // `size` counts the plan's characters from its heading on, one per line break,
 // so the refinement proof can hold a posted plan to its cap.
 function readInto(parse, line) {
-  const task = headingTask(line);
-  if (task !== "") {
-    parse.plans.push({ task, files: [], proxies: [], moves: [], commit: "", errors: [], size: line.length });
+  if (openPlan(parse, line)) {
     parse.fence = null;
     return;
   }
-  if (parse.plans.length > 0) {
-    parse.plans.at(-1).size += line.length + 1;
+  const plan = parse.current;
+  if (plan === null) {
+    return;
   }
+  plan.size += line.length + 1;
   const fence = FENCE.exec(line);
   if (fence) {
     parse.fence = parse.fence === null ? { shell: SHELL_TAGS.has(fence[1].toLowerCase()) } : null;
     return;
   }
-  if (parse.plans.length > 0) {
-    readLine(parse.plans.at(-1), line, parse.fence);
-  }
+  readLine(plan, line, parse.fence);
 }
 
-// One entry per `## Step plan: <task-id>` heading, in text order.
-function parseStepPlans(text) {
-  const parse = { plans: [], fence: null };
+// { plans, unreadable }: one plan per `## Step plan: <task-id>` heading, in text order, and each line that
+// starts like such a heading but is not one, as written.
+function readStepPlans(text) {
+  const parse = { plans: [], unreadable: [], current: null, fence: null };
   for (const line of String(text).split(LINE_BREAK)) {
     readInto(parse, line);
   }
-  return parse.plans;
+  return { plans: parse.plans, unreadable: parse.unreadable };
 }
 
-export { headingTask, parseStepPlans };
+function parseStepPlans(text) {
+  return readStepPlans(text).plans;
+}
+
+export { headingTask, parseStepPlans, readStepPlans };
