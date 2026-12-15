@@ -6,6 +6,8 @@ import { SHELLS } from "./step-plan-shell-dialects.mjs";
 import { isShellProgram, scriptsOf, substitutionsOf } from "./step-plan-shell-nested.mjs";
 
 const HEREDOC_OPERATOR = /^\d*<<-?$/u;
+// A << between (( and )) shifts bits, as in $((1<<2)), and starts no here-document.
+const ARITHMETIC_SHIFT = /\(\(.*<<.*\)\)/u;
 
 const newCommand = (operator) => ({ operator, words: [], open: false });
 
@@ -54,11 +56,9 @@ function readCommands(line, state, shell) {
   return { commands, all: [...commands, ...inner] };
 }
 
-// ASSUMPTION: a << after a command is a here-document, though in arithmetic it is a shift, so a plan that shifts
-// bits on a line of its own loses the lines up to the next line that equals the word after it.
-function startHeredoc(commands, state) {
+function startHeredoc(commands, state, line) {
   const start = commands.find(({ operator, words }) => HEREDOC_OPERATOR.test(operator) && words.length > 0);
-  if (start) {
+  if (start && !ARITHMETIC_SHIFT.test(line)) {
     state.heredoc = {
       delimiter: start.words[0].replaceAll("\\", ""),
       isCode: commands.some(isShellProgram),
@@ -90,7 +90,7 @@ function commandsOf(line, state, shellName = "any") {
   }
   const { commands, all } = readCommands(line, state, shell);
   if (shell.heredoc) {
-    startHeredoc(commands, state);
+    startHeredoc(commands, state, line);
   }
   return all;
 }

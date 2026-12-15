@@ -52,6 +52,12 @@ test("a here-document ends at its delimiter, so a real command after it is still
   assert.deepEqual(remainder("bash", lines), [refused("push", "git push origin HEAD")]);
 });
 
+test("a << that shifts bits in arithmetic starts no here-document, so the lines after it are still read", () => {
+  const lines = ["echo $((1<<2))", "(( flags <<= 1 ))", "git push"];
+
+  assert.deepEqual(remainder("bash", lines), [refused("push", "git push")]);
+});
+
 test("reads text that only names a command as text in the same places", () => {
   const cases = [
     ["echo '$(git push)'"],
