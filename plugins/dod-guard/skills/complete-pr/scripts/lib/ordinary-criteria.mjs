@@ -59,7 +59,8 @@ function wordsFor(nested) {
 function nestedReason(text, nested) {
   const words = wordsFor(nested);
   const quoted = nested.map((line) => `"${line}"`).join(", ");
-  return `acceptance criterion "${text}" has ${words.subject} ${quoted} under it in the pull request body, which ${words.verb} its text differ from the issue's; move ${words.object} out of the checklist`;
+  const cause = `has ${words.subject} ${quoted} under it in the pull request body, which ${words.verb} its text differ`;
+  return `acceptance criterion "${text}" ${cause} from the issue's; move ${words.object} out of the checklist`;
 }
 
 function criterionGaps(match, text) {

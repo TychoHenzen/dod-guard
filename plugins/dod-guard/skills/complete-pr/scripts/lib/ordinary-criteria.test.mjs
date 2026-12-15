@@ -23,7 +23,8 @@ test("a checked criterion with a nested Evidence bullet is refused with one reas
     pull: [[true, `${WRECK}\n  - ${EVIDENCE}`]],
   });
   assert.deepEqual(reasons, [
-    `acceptance criterion "${WRECK}" has a nested line "${EVIDENCE}" under it in the pull request body, which makes its text differ from the issue's; move that line out of the checklist`,
+    `acceptance criterion "${WRECK}" has a nested line "${EVIDENCE}" under it in the pull request body, ` +
+      "which makes its text differ from the issue's; move that line out of the checklist",
   ]);
   assert.ok(!reasons[0].includes("missing"), reasons[0]);
 });
@@ -34,7 +35,9 @@ test("a nested line without a bullet is named too, and every nested line is name
     pull: [[true, `${WRECK}\n  ${EVIDENCE}\n  * except on Windows\n    1. second note`]],
   });
   assert.deepEqual(reasons, [
-    `acceptance criterion "${WRECK}" has nested lines "${EVIDENCE}", "except on Windows", "second note" under it in the pull request body, which make its text differ from the issue's; move those lines out of the checklist`,
+    `acceptance criterion "${WRECK}" has nested lines "${EVIDENCE}", "except on Windows", "second note" ` +
+      "under it in the pull request body, which make its text differ from the issue's; " +
+      "move those lines out of the checklist",
   ]);
 });
 
