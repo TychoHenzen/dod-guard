@@ -90,7 +90,7 @@ test("E5: a File line whose closing quote is missing is refused and the line is 
   );
 });
 
-test("Keeps: a quoted path with a ./ and backslashes, and a plain path with a note in parentheses, still verify", async () => {
+test("E1: a quoted path with a leading ./ and a backslash verifies, as does a plain path with a note in parentheses", async () => {
   const lines = ['File: "./my tools\\a.mjs" (created)', "File: lib/b.mjs (new)"];
 
   assert.deepEqual(await refine(planT1(...lines, "Proxy check: alpha in .")), VERIFIED);
