@@ -3,13 +3,15 @@
 // this one is pure. It also records a shell command that commits, stages or pushes, because the worker
 // that runs a plan never commits: the thread that dispatched it commits under the Commit line. It records
 // the paths a git mv moves too, because the build counts both sides of a rename as changed.
+import { readFileLine } from "./step-plan-file-line.mjs";
 import { movesOf } from "./step-plan-moves.mjs";
 
 const PLAN_HEADING = /^## Step plan: (\S+)\s*$/u;
 // What every plan heading starts with, so a line that starts this way and fails PLAN_HEADING is reported.
 const HEADING_START = /^## Step plan:/u;
-const FILE_LINE = /^\s*File:\s*(\S+)/u;
-const PROXY_LINE = /^\s*Proxy check:\s*(.+?)\s+in\s+(\S+)\s*$/u;
+// The scope is one word, or text in double quotes or backticks when its path holds a space, as in a File line.
+const PROXY_LINE =
+  /^\s*Proxy check:\s*(?<pattern>.+?)\s+in\s+(?:"(?<double>[^"]+)"|`(?<tick>[^`]+)`|(?<plain>\S+))\s*$/u;
 const PROXY_PREFIX = /^\s*Proxy check:/u;
 // A File or Proxy check line behind a list bullet or number is not read as one, so it is reported.
 const BULLETED_RECORD = /^\s*(?:[-*+]|\d+[.)])\s+(?:File|Proxy check):/u;
@@ -35,13 +37,24 @@ function isValidRegex(pattern) {
   }
 }
 
-function addProxy(plan, match) {
-  const [, pattern, scope] = match;
+function addProxy(plan, { pattern, double, tick, plain }) {
   if (!isValidRegex(pattern)) {
     plan.errors.push(`step plan ${plan.task} proxy check pattern is not a valid regular expression: ${pattern}`);
     return;
   }
-  plan.proxies.push({ pattern, scope: normalize(scope) });
+  plan.proxies.push({ pattern, scope: normalize(double ?? tick ?? plain) });
+}
+
+// A File line names its path, and one that cannot be read as written is reported with the line. The first word of
+// an unquoted path stays named even then, because a plan posted before this grammar named that file and the
+// start-time check of next-ticket must still find it. Only the refinement proof reads plan.errors.
+function addFile(plan, line, { file, problem }) {
+  if (file !== "") {
+    plan.files.push(normalize(file));
+  }
+  if (problem !== "") {
+    plan.errors.push(`step plan ${plan.task} has a File line ${problem}: ${line.trim()}`);
+  }
 }
 
 // An empty Commit line leaves commit "", which the proof reports as a missing one.
@@ -74,14 +87,14 @@ function malformedLine(line) {
 
 // fence is null outside a fenced block, else the line's block: { shell } and what movesOf carries down it.
 function readLine(plan, line, fence) {
-  const file = FILE_LINE.exec(line);
+  const file = readFileLine(line);
   if (file) {
-    plan.files.push(normalize(file[1]));
+    addFile(plan, line, file);
     return;
   }
   const proxy = PROXY_LINE.exec(line);
   if (proxy) {
-    addProxy(plan, proxy);
+    addProxy(plan, proxy.groups);
     return;
   }
   const malformed = malformedLine(line);
