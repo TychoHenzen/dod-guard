@@ -164,8 +164,7 @@ a prompt read before writing. The guide covers everything Claude writes for a
 person or an agent to read, not only the last message, and it says when to ask
 the owner and when to keep working. The guide states only what to do, with no
 examples of what to avoid, because talk-normal found that a quoted bad example
-gets copied. Its one example is the owner's own rewrite of a sentence they
-complained about.
+gets copied. So every example in the guide shows only the good form.
 
 The guide has a second part, on answering the owner's claims, plans and
 pushback. It covers every reply and decision in the turn, such as whether to

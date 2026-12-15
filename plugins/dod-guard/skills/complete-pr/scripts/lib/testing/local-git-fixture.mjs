@@ -66,11 +66,21 @@ function submoduleUpdateEntry(response = result()) {
   return [[...SUBMODULE_UPDATE], [response]];
 }
 
+// The reads that tell a move whether origin's master and a local master exist.
+// A missing ref is git's exit status 1.
+function defaultRefEntries({ local = result(), origin = result() } = {}) {
+  return [
+    [["show-ref", "--verify", "--quiet", "refs/remotes/origin/master"], [origin]],
+    [["show-ref", "--verify", "--quiet", "refs/heads/master"], [local]],
+  ];
+}
+
 // The commands that move a clean current checkout to the fast-forwarded master,
 // ending with the submodule update and its given response.
 function fastForwardEntries(submoduleResponse = result()) {
   return [
     [["fetch", "--no-tags", "origin", "master"], [result()]],
+    ...defaultRefEntries(),
     [["merge-base", "--is-ancestor", "master", "origin/master"], [result()]],
     [["switch", "master"], [result()]],
     [["merge", "--ff-only", "origin/master"], [result()]],
@@ -86,6 +96,7 @@ export {
   createGitFixture,
   currentBranchEntries,
   defaultBranchEntries,
+  defaultRefEntries,
   fastForwardEntries,
   hasWorktreeCommand,
   result,
