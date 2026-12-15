@@ -85,21 +85,29 @@ function malformedLine(line) {
   return "";
 }
 
-// fence is null outside a fenced block, else the line's block: { shell } and what movesOf carries down it.
-function readLine(plan, line, fence) {
+// Reads a File or Proxy check line into the plan, or reports one that cannot be read. Returns false for any other line.
+function readRecord(plan, line) {
   const file = readFileLine(line);
   if (file) {
     addFile(plan, line, file);
-    return;
+    return true;
   }
   const proxy = PROXY_LINE.exec(line);
   if (proxy) {
     addProxy(plan, proxy.groups);
-    return;
+    return true;
   }
   const malformed = malformedLine(line);
   if (malformed) {
     plan.errors.push(`step plan ${plan.task} has ${malformed}: ${line.trim()}`);
+    return true;
+  }
+  return false;
+}
+
+// fence is null outside a fenced block, else the line's block: { shell } and what movesOf carries down it.
+function readLine(plan, line, fence) {
+  if (readRecord(plan, line)) {
     return;
   }
   const commit = fence === null ? COMMIT_LINE.exec(line) : null;

@@ -1,12 +1,5 @@
 import { capOf } from "./github-text.mjs";
-
-// A path as a File line must spell it: in double quotes when it holds a space, so the report shows what to write.
-function spelled(file) {
-  if (file.includes(" ")) {
-    return `"${file}"`;
-  }
-  return file;
-}
+import { spelledPath as spelled } from "./step-plan-file-line.mjs";
 
 // Reports every proxy hit that the plan's File lines do not name. A hit outside the File lines is code the
 // planned edit can affect and the plan forgot. The plans come from step-plan-parse.mjs with the caller's
@@ -71,13 +64,10 @@ function newPathOf(plan, { from, to }) {
 // The build refuses every changed path no File line names, and a rename changes both sides.
 function moveProblems(plan) {
   return plan.moves.flatMap((move) => {
-    const { from, to } = move;
-    return [from, newPathOf(plan, move)]
+    const moved = `step plan ${plan.task} moves ${spelled(move.from)} to ${spelled(move.to)} with git mv`;
+    return [move.from, newPathOf(plan, move)]
       .filter((file) => !isNamed(plan, file))
-      .map(
-        (file) =>
-          `step plan ${plan.task} moves ${spelled(from)} to ${spelled(to)} with git mv, but no File line names ${spelled(file)}`,
-      );
+      .map((file) => `${moved}, but no File line names ${spelled(file)}`);
   });
 }
 

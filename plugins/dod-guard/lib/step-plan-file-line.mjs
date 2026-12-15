@@ -55,4 +55,12 @@ function readFileLine(line) {
   return plainPath(rest);
 }
 
-export { readFileLine };
+// A path as a File line spells it: in double quotes when it holds a space, so a report shows what to write.
+function spelledPath(file) {
+  if (file.includes(" ")) {
+    return `"${file}"`;
+  }
+  return file;
+}
+
+export { readFileLine, spelledPath };
