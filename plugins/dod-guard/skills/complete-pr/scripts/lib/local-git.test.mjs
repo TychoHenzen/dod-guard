@@ -5,6 +5,7 @@ import {
   createGitFixture,
   currentBranchEntries,
   defaultBranchEntries,
+  defaultRefEntries,
   fastForwardEntries,
   hasWorktreeCommand,
   result,
@@ -47,6 +48,7 @@ test("preserves the local branch when the default branch cannot fast-forward", (
   const fixture = createGitFixture([
     ...currentBranchEntries(),
     [["fetch", "--no-tags", "origin", "master"], [result()]],
+    ...defaultRefEntries(),
     [["merge-base", "--is-ancestor", "master", "origin/master"], [result("", 1)]],
   ]);
   const git = new LocalGit(fixture.runner);
@@ -69,6 +71,7 @@ test("restores the feature checkout if fast-forward fails after the switch", () 
   const fixture = createGitFixture([
     ...currentBranchEntries(),
     [["fetch", "--no-tags", "origin", "master"], [result()]],
+    ...defaultRefEntries(),
     [["merge-base", "--is-ancestor", "master", "origin/master"], [result()]],
     [["switch", "master"], [result()]],
     [["merge", "--ff-only", "origin/master"], [new Error("not a fast-forward")]],

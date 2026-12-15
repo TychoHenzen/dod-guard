@@ -4,6 +4,7 @@ import { LocalGit } from "./local-git.mjs";
 import {
   createGitFixture,
   defaultBranchEntries,
+  defaultRefEntries,
   result,
   submoduleUpdateEntry,
   TARGET_BRANCH,
@@ -22,6 +23,7 @@ test("refuses a diverged default checkout and runs no merge", () => {
   const fixture = createGitFixture([
     ...defaultBranchEntries(),
     [FETCH, [result()]],
+    ...defaultRefEntries(),
     [BASE, [result("", 1)]],
     [SHOW_TARGET, [result(), result("", 1)]],
     [["branch", "-d", "--", TARGET_BRANCH], [result()]],
@@ -46,6 +48,7 @@ test("names git's reason when a submodule cannot follow", () => {
   const fixture = createGitFixture([
     ...defaultBranchEntries(),
     [FETCH, [result()]],
+    ...defaultRefEntries(),
     [BASE, [result()]],
     [MERGE, [result()]],
     submoduleUpdateEntry(new Error("stuck submodule")),

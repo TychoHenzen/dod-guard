@@ -1,5 +1,5 @@
 import { fastForwardCurrentDefault, moveCurrentCheckoutToDefault } from "./default-switch.mjs";
-import { runGit, tryGit } from "./git-runner.mjs";
+import { refExists, runGit, tryGit } from "./git-runner.mjs";
 
 export class LocalGit {
   #commandRunner;
@@ -45,7 +45,7 @@ export class LocalGit {
   }
 
   hasLocalBranch(branchName) {
-    return this.#run(["show-ref", "--verify", "--quiet", `refs/heads/${branchName}`], [0, 1]).status === 0;
+    return refExists(this.#commandRunner, `refs/heads/${branchName}`);
   }
 
   #cleanupCurrentBranch(branchName, defaultBranch, dryRun) {
