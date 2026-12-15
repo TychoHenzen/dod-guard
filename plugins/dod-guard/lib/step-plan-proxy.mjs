@@ -1,17 +1,18 @@
 import { capOf } from "./github-text.mjs";
+import { spelledPath as spelled } from "./step-plan-file-line.mjs";
 
 // Reports every proxy hit that the plan's File lines do not name. A hit outside the File lines is code the
 // planned edit can affect and the plan forgot. The plans come from step-plan-parse.mjs with the caller's
 // search result on each proxy; this module is pure.
 function proxyProblems(plan, proxy) {
   const { searched, hits, problems = [] } = proxy.result;
-  const where = `step plan ${plan.task} proxy check "${proxy.pattern}" in ${proxy.scope}`;
+  const where = `step plan ${plan.task} proxy check "${proxy.pattern}" in ${spelled(proxy.scope)}`;
   const unsearched = problems.map((problem) => `${where}: ${problem}`);
   if (searched === 0 && problems.length === 0) {
     return [`${where} searched no file`];
   }
   const outside = hits.filter((hit) => !plan.files.includes(hit));
-  return [...unsearched, ...outside.map((hit) => `${where} hits ${hit}, which no File line names`)];
+  return [...unsearched, ...outside.map((hit) => `${where} hits ${spelled(hit)}, which no File line names`)];
 }
 
 // What a plan's start-time check reports. The format rules (size, Commit line) stay
@@ -63,10 +64,10 @@ function newPathOf(plan, { from, to }) {
 // The build refuses every changed path no File line names, and a rename changes both sides.
 function moveProblems(plan) {
   return plan.moves.flatMap((move) => {
-    const { from, to } = move;
-    return [from, newPathOf(plan, move)]
+    const moved = `step plan ${plan.task} moves ${spelled(move.from)} to ${spelled(move.to)} with git mv`;
+    return [move.from, newPathOf(plan, move)]
       .filter((file) => !isNamed(plan, file))
-      .map((file) => `step plan ${plan.task} moves ${from} to ${to} with git mv, but no File line names ${file}`);
+      .map((file) => `${moved}, but no File line names ${spelled(file)}`);
   });
 }
 

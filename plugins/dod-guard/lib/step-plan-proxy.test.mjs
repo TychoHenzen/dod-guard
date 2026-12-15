@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { withResult } from "./harness/step-plan-lines.mjs";
 import { parseStepPlans } from "./step-plan-parse.mjs";
 import { driftRemainder, proxyRemainder } from "./step-plan-proxy.mjs";
-
-const withResult = (plan, result) => ({ ...plan, proxies: plan.proxies.map((proxy) => ({ ...proxy, result })) });
 
 test("parses the task id, File lines, and proxy checks of each step plan heading", () => {
   const text = [

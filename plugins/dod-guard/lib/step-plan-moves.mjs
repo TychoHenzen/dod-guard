@@ -8,9 +8,12 @@ import { commandsOf } from "./step-plan-shell.mjs";
 const BEFORE_COMMAND = new Set(["$", "{", "if", "then", "else", "do", "&&", "||", ";", "&", "|", "("]);
 const CHANGES_FOLDER = /^(?:cd|chdir|pushd|sl|set-location|push-location)$/iu;
 const DRY_RUN = /^(?:--dry-run|-[a-z]*n[a-z]*)$/u;
-// Only these make a literal path: no space, which a File line cannot hold, and no sign a shell reads as a
-// variable, glob or substitution. A leading ~ is a home folder, and a lone backslash continues the line.
-const LITERAL_PATH = /^(?!~|\\$)[\p{L}\p{M}\p{N}._+@=,:#~()\\/-]+$/u;
+// Only these make a literal path: no sign a shell reads as a variable, glob or substitution. A leading ~ is a
+// home folder, and a lone backslash continues the line. A space counts when a quoted word holds it, as in
+// "docs/old name.md", because a File line can name such a path in quotes. commandsOf has dropped the quotes by
+// now, and outside quotes a space is only a backslash escape, whose path the proof does not read, so a space
+// that follows a backslash is no literal. A path never starts with a space.
+const LITERAL_PATH = /^(?!~|\\$| )(?:[\p{L}\p{M}\p{N}._+@=,:#~()\\/-]| (?<!\\ ))+$/u;
 const TRAILING_SLASHES = /[/\\]+$/u;
 const PATH_SEPARATOR = /[/\\]/u;
 
