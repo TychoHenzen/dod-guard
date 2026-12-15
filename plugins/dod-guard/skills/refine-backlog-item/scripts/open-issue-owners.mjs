@@ -65,22 +65,32 @@ function readOptions(argv) {
   return { repository: args.repository, issue: Number(args.issue), termsFile: args["terms-file"] };
 }
 
+// The whole read-and-search of the command, with the file and issue reads injected so a test can run it without
+// git or GitHub. Returns the text the command prints and its exit code, and throws what a failed read throws.
+function searchOwners(
+  { repository, issue, termsFile },
+  { readFiles = readRepositoryFiles, readIssues = readOpenIssues } = {},
+) {
+  const terms = readTerms(termsFile);
+  if (terms.length === 0) {
+    throw new Error("--terms-file names no term");
+  }
+  const files = readFiles();
+  const issues = readIssues(repository);
+  const owners = scopeOwners({ issues, terms, issue, files });
+  const report = { repository, issue, searched: issues.length, terms, owners };
+  return { output: `${JSON.stringify(report, null, 2)}\n`, exitCode: Number(owners.length > 0) };
+}
+
 function main() {
   const options = readOptions(process.argv.slice(2));
   if (options === null) {
     return;
   }
-  const { repository, issue, termsFile } = options;
   try {
-    const terms = readTerms(termsFile);
-    if (terms.length === 0) {
-      throw new Error("--terms-file names no term");
-    }
-    const files = readRepositoryFiles();
-    const issues = readOpenIssues(repository);
-    const owners = scopeOwners({ issues, terms, issue, files });
-    process.stdout.write(`${JSON.stringify({ repository, issue, searched: issues.length, terms, owners }, null, 2)}\n`);
-    process.exitCode = Number(owners.length > 0);
+    const { output, exitCode } = searchOwners(options);
+    process.stdout.write(output);
+    process.exitCode = exitCode;
   } catch (error) {
     process.stderr.write(`${errorMessage(error)}\n`);
     process.exitCode = 2;
@@ -93,4 +103,4 @@ if (import.meta.url === invoked) {
 }
 
 export { searchNeedle } from "./owner-terms.mjs";
-export { readOpenIssues, readTerms, scopeOwners };
+export { readOpenIssues, readTerms, scopeOwners, searchOwners };

@@ -34,6 +34,16 @@ test("a planned file counts as the file that has its name, whether the listing g
   assert.equal(finds("See handoff-evidence-problems.mjs.", HANDOFF_FILE, [HANDOFF]), true);
 });
 
+test("a name that two files have is not searched alone, even when both end with the planned path", () => {
+  const text = "See command-composition.md.";
+  const planned = "docs/command-composition.md";
+  const exactAndLonger = [planned, `plugins/dod-guard/${planned}`];
+  const twoLonger = [`a/${planned}`, `b/${planned}`];
+  assert.equal(finds(text, planned, exactAndLonger), false);
+  assert.equal(finds(text, planned, twoLonger), false);
+  assert.equal(finds(text, planned, [`a/${planned}`]), true);
+});
+
 test("a folder, an extensionless name and a one-part term are not searched by name alone", () => {
   const files = [HANDOFF_FILE];
   const text = "Also the lib folder, a Makefile and release.mjs.";

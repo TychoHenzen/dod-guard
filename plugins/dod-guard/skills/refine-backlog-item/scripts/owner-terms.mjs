@@ -40,6 +40,12 @@ function sameFile(a, b) {
   return a === b || a.endsWith(`/${b}`) || b.endsWith(`/${a}`);
 }
 
+// holders are the listed files with the planned file's name. Two holders are two files with that name even when
+// both end with the planned path, so sameFile only decides whether the one holder is the planned file.
+function isOnlyHolder(holders, path) {
+  return holders.length === 0 || (holders.length === 1 && sameFile(holders[0], path));
+}
+
 // The pattern for a term's file name written without a folder. The name stands for the term only when no
 // other file has it, which keeps index.ts out and lets a planned file that does not exist yet match.
 // ASSUMPTION: a name without an extension is never searched alone, because a word such as Makefile or lib
@@ -53,8 +59,7 @@ function bareNamePattern(term, index) {
   if (index === null || !namesFileInFolder) {
     return NEVER;
   }
-  const sharedBy = (index.get(name) ?? []).filter((file) => !sameFile(file, path));
-  if (sharedBy.length > 0) {
+  if (!isOnlyHolder(index.get(name) ?? [], path)) {
     return NEVER;
   }
   return new RegExp(`(?<![\\w./-])${name.replaceAll(REGEXP_SYNTAX, "\\$&")}(?![\\w-]|\\.\\w)`, "u");
