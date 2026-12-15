@@ -24,6 +24,18 @@ test("reads the old and new path of a git mv in command position", () => {
   assert.deepEqual(readAll(cases), cases);
 });
 
+test("E3: reads a path that holds a space when it stands in double or single quotes", () => {
+  const cases = [
+    ['git mv "docs/old name.md" docs/new-name.md', [move("docs/old name.md", "docs/new-name.md")]],
+    ["git mv 'docs/old name.md' 'docs/new name.md'", [move("docs/old name.md", "docs/new name.md")]],
+    ['git mv -f -- "my tools\\a.mjs" lib/', [move("my tools\\a.mjs", "lib/a.mjs")]],
+    ['git mv a.mjs b.mjs "my tools/"', [move("a.mjs", "my tools/a.mjs"), move("b.mjs", "my tools/b.mjs")]],
+    ['git mv "a b.mjs" "c d.mjs" && git mv e.mjs f.mjs', [move("a b.mjs", "c d.mjs"), move("e.mjs", "f.mjs")]],
+  ];
+
+  assert.deepEqual(readAll(cases), cases);
+});
+
 test("moves into a folder given several sources, a trailing slash or a dot", () => {
   const cases = [
     ["git mv a.mjs b.mjs dest/", [move("a.mjs", "dest/a.mjs"), move("b.mjs", "dest/b.mjs")]],

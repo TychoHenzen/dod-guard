@@ -67,6 +67,15 @@ it("stops a plan whose file a later commit moved and starts one whose file is to
     assert.deepEqual(runDrift(root, [plan(2, "task-1", P2, "File: new/Fresh.test.mjs")]), VERIFIED);
   }));
 
+it("Keeps: a plan posted with an unquoted path and a note outside parentheses names the same file", () =>
+  withDatedRepo((root) => {
+    moved(root);
+    const noted = (file) => plan(1, "task-1", P2, `File: ${file} section 3\nFile: new/B.mjs and more`);
+
+    assert.deepEqual(runDrift(root, [noted("old/A.test.mjs")]), remaining(LOST));
+    assert.deepEqual(runDrift(root, [noted("new/Fresh.test.mjs")]), VERIFIED);
+  }));
+
 it("reads the ref, not the working tree", () =>
   withDatedRepo((root) => {
     moved(root);

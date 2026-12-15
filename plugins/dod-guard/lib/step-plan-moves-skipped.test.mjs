@@ -8,13 +8,13 @@ const FENCE = "```";
 const readAll = (lines) => lines.map((line) => [line, movesOf(line)]);
 const noneRead = (lines) => lines.map((line) => [line, []]);
 
-test("reads nothing from a cmd variable or continuation, or a path with a space", () => {
+test("reads nothing from a cmd variable or continuation, or a path whose space a backslash escapes", () => {
   const lines = [
     "git mv %SRC% dest/",
     "git mv !SRC! dest/",
     "git mv a.mjs ^",
-    'git mv "docs/old name.md" docs/new.md',
     "git mv docs/my\\ file.md docs/new.md",
+    'git mv "docs/my\\ file.md" docs/new.md',
   ];
 
   assert.deepEqual(readAll(lines), noneRead(lines));
