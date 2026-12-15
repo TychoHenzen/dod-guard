@@ -1,13 +1,20 @@
-// What one line of a step plan means: a File line, a Proxy check line, a Commit line, or a command of a fenced
-// shell block. The plan that the line belongs to is parse's to find; this module only reads the line into it.
+// What one line of a step plan means: a File, Proxy check or Commit line, or a command of a fenced shell block.
+// The plan the line belongs to is the parser's to find; this module only reads the line into it.
 import { gitWriteOf } from "./step-plan-git-write.mjs";
 import { movesOf } from "./step-plan-moves.mjs";
 
 const FILE_LINE = /^\s*File:\s*(\S+)/u;
 const PROXY_LINE = /^\s*Proxy check:\s*(.+?)\s+in\s+(\S+)\s*$/u;
-const PROXY_PREFIX = /^\s*Proxy check:/u;
-// A File or Proxy check line behind a list bullet or number is not read as one, so it is reported.
-const BULLETED_RECORD = /^\s*(?:[-*+]|\d+[.)])\s+(?:File|Proxy check):/u;
+// A line that starts like a Proxy check line but fails PROXY_LINE, and a File or Proxy check line behind a list
+// bullet or number, are not read as records, so they are reported.
+const MALFORMED = [
+  [/^\s*Proxy check:/u, "a malformed proxy check line"],
+  [
+    /^\s*(?:[-*+]|\d+[.)])\s+(?:File|Proxy check):/u,
+    "a bulleted File or Proxy check line; write it with no bullet or number",
+  ],
+];
+const REFUSAL = "the worker never commits, so drop the step and put the message on the plan's Commit line";
 const COMMIT_LINE = /^\s*Commit:\s*(.*?)\s*$/u;
 const LEADING_DOT_SLASH = /^\.\//u;
 
@@ -47,27 +54,17 @@ function setCommit(plan, message) {
 function readFencedCommand(plan, line, fence) {
   const write = gitWriteOf(line, fence);
   if (write) {
-    plan.errors.push(
-      `step plan ${plan.task} runs git ${write}; the worker never commits, so drop the step ` +
-        `and put the message on the plan's Commit line: ${line.trim()}`,
-    );
+    plan.errors.push(`step plan ${plan.task} runs git ${write}; ${REFUSAL}: ${line.trim()}`);
   }
   plan.moves.push(...movesOf(line, fence).map(({ from, to }) => ({ from: normalize(from), to: normalize(to) })));
 }
 
 // The reason a line that looks like a plan record cannot be read, or "" for any other line.
 function malformedLine(line) {
-  if (PROXY_PREFIX.test(line)) {
-    return "a malformed proxy check line";
-  }
-  if (BULLETED_RECORD.test(line)) {
-    return "a bulleted File or Proxy check line; write it with no bullet or number";
-  }
-  return "";
+  return MALFORMED.find(([pattern]) => pattern.test(line))?.[1] ?? "";
 }
 
-// Reads a File line, a Proxy check line or a malformed one into the plan and returns true, or returns false for
-// any other line.
+// Reads a File, Proxy check or malformed record line into the plan and returns true, else returns false.
 function readRecord(plan, line) {
   const file = FILE_LINE.exec(line);
   if (file) {
