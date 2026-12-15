@@ -1,7 +1,8 @@
 // The git add, commit or push that one line of a fenced shell block would run. The worker that runs a plan never
 // commits, so the refinement proof refuses a plan that would. A comment, a string, and text that a command only
 // writes to a file run nothing, so none of them counts: the line is split as the block's shell splits it.
-import { commandsOf, programWords } from "./step-plan-shell.mjs";
+import { commandsOf } from "./step-plan-shell.mjs";
+import { programWords } from "./step-plan-shell-nested.mjs";
 
 // A word break after the name keeps what the proof has always refused, such as git commit-tree.
 const GIT_WRITE = /^(add|commit|push)\b/u;

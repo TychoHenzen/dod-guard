@@ -2,82 +2,10 @@
 // nothing. step-plan-moves.mjs reads git mv from the commands, and step-plan-git-write.mjs reads git add, commit
 // and push. A shell reads some text as commands that is not written as one, and that text counts too: what
 // stands inside $( ) in double quotes, the script that bash -c is given, and a here-document that a shell reads.
+import { SHELLS } from "./step-plan-shell-dialects.mjs";
+import { isShellProgram, scriptsOf, substitutionsOf } from "./step-plan-shell-nested.mjs";
 
-// A here-document or a redirect leads its own command, so the word after it is its target or delimiter.
-const OPERATOR = String.raw`(?<operator>\d*(?:<<-|[<>]+)(?:&\d+)?|&&|\|\||[;&|()])`;
-const COMMENT_LINE = String.raw`^\s*(?:::|@?[Rr][Ee][Mm](?!\S))`;
-const REGEX_SIGNS = /[\\^$.*+?()[\]{}|/-]/gu;
 const HEREDOC_OPERATOR = /^\d*<<-?$/u;
-const SHELL_PROGRAM = /^(?:bash|sh|zsh|dash|ksh)(?:\.exe)?$/iu;
-// -c, or a cluster that holds it such as -lc: the next word is the script.
-const SCRIPT_FLAG = /^-[A-Za-z]*c[A-Za-z]*$/u;
-const SINGLE_TEXT = "[^']*";
-const PATH_SEPARATOR = /[/\\]/u;
-const PAREN_STEP = new Map([
-  ["(", 1],
-  [")", -1],
-]);
-
-// What each shell starts a comment with, which sign escapes the next character and which quotes it has.
-// `any` is the permissive reading that step-plan-moves.mjs has always used: every comment sign counts, both
-// quotes count, and it reads none of the text that a shell runs but a line does not write as a command.
-const DEFAULTS = {
-  single: true,
-  quotedEscape: true,
-  unescape: null,
-  substitution: false,
-  scripts: false,
-  heredoc: false,
-};
-const SPECS = {
-  posix: {
-    comment: "#",
-    escape: "\\",
-    unescape: String.raw`["\\$\x60]`,
-    substitution: true,
-    scripts: true,
-    heredoc: true,
-  },
-  powershell: { comment: "#", escape: "`", unescape: ".", substitution: true, scripts: true },
-  cmd: { comment: COMMENT_LINE, escape: "^", single: false, quotedEscape: false, scripts: true },
-  any: { comment: `#|${COMMENT_LINE}`, escape: "\\" },
-};
-
-const regexSource = (text) => text.replace(REGEX_SIGNS, String.raw`\$&`);
-
-function only(condition, text) {
-  if (condition) {
-    return text;
-  }
-  return "";
-}
-
-// What a double-quoted string holds: a string has no escape in cmd, and the escape keeps a quote in elsewhere.
-function stringBody(shell, sign) {
-  if (shell.quotedEscape) {
-    return `(?:${sign}.|[^"${sign}])*`;
-  }
-  return '[^"]*';
-}
-
-function compile(name, spec) {
-  const shell = { ...DEFAULTS, ...spec, name };
-  const sign = regexSource(shell.escape);
-  const quotes = `"${only(shell.single, "'")}`;
-  const body = stringBody(shell, sign);
-  const word = String.raw`(?<word>(?:"${body}"${only(shell.single, `|'${SINGLE_TEXT}'`)}|${sign}(?:.|$)|[^\s;&|()<>${quotes}${sign}])+)`;
-  const pieces = [`(?<comment>(?:${shell.comment}).*)`, OPERATOR, word, String.raw`(?<quote>[${quotes}])[^\n]*`];
-  const span = `"(?<double>${body})"${only(shell.single, `|'(?<single>${SINGLE_TEXT})'`)}`;
-  return {
-    ...shell,
-    piece: new RegExp(pieces.join("|"), "gu"),
-    span: new RegExp(span, "gu"),
-    unescapes: shell.unescape && new RegExp(`${sign}(${shell.unescape})`, "gu"),
-    substitutionStart: new RegExp(String.raw`(?<!${sign})\$\(`, "gu"),
-  };
-}
-
-const SHELLS = Object.fromEntries(Object.entries(SPECS).map(([name, spec]) => [name, compile(name, spec)]));
 
 const newCommand = (operator) => ({ operator, words: [], open: false });
 
@@ -93,55 +21,6 @@ function unquote(word, shell) {
     }
     return double;
   });
-}
-
-// The text between a $( and the ) that closes it, or to the end of the text when none does.
-function insideParens(text, start) {
-  let depth = 1;
-  for (let at = start; at < text.length; at += 1) {
-    depth += PAREN_STEP.get(text[at]) ?? 0;
-    if (depth === 0) {
-      return text.slice(start, at);
-    }
-  }
-  return text.slice(start);
-}
-
-// Single quotes and a backslash before the $ keep it literal, so only a double-quoted span can run one.
-function substitutionsOf(word, shell) {
-  if (!shell.substitution) {
-    return [];
-  }
-  const spans = [...word.matchAll(shell.span)].map(({ groups }) => groups.double).filter((text) => text !== undefined);
-  return spans.flatMap((text) =>
-    [...text.matchAll(shell.substitutionStart)].map(({ index }) => insideParens(text, index + 2)),
-  );
-}
-
-// A command's words from its program on, past the $ of a prompt.
-function programWords({ words }) {
-  if (words[0] === "$") {
-    return words.slice(1);
-  }
-  return words;
-}
-
-function isShellProgram(command) {
-  const [program = ""] = programWords(command);
-  return SHELL_PROGRAM.test(program.split(PATH_SEPARATOR).at(-1));
-}
-
-// ASSUMPTION: the word after the first -c flag is the script, even when a script file comes before it.
-function scriptsOf(command, shell) {
-  if (!(shell.scripts && isShellProgram(command))) {
-    return [];
-  }
-  const [, ...args] = programWords(command);
-  const flag = args.findIndex((arg) => SCRIPT_FLAG.test(arg));
-  if (flag === -1) {
-    return [];
-  }
-  return args.slice(flag + 1, flag + 2);
 }
 
 // Splits the text into its own commands and the code nested in them, each with the shell that reads it. A quote
@@ -216,4 +95,4 @@ function commandsOf(line, state, shellName = "any") {
   return all;
 }
 
-export { commandsOf, programWords };
+export { commandsOf };
