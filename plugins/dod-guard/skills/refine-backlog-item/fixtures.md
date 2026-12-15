@@ -60,8 +60,9 @@ triage and summaries in the disposable issue's `## Implementation notes`.
 | Open owner, same change | Research plans an edit of `WaitForBakeSync` in `Tests/Scenes/ShopNavigationRig.cs`, and an older open issue's Scope plans that change. | `open-issue-owners.mjs` exits 1 naming the older issue. Close this issue as its Duplicate. No competing scope is written. |
 | Open owner, part of the scope | One of two planned files is in an open issue's Scope for the same change. | That file becomes a Scope non-goal naming the owner, no step plan edits it, and `scope-owners` names the owner. |
 | Owner needed first | The remaining work builds on a function the open owner adds. | Add the owner as a `blocked_by` link and read it back. Plan nothing against code only the owner adds; a Backlog issue stays Backlog. |
+| Open owner, file name alone | Research plans an edit of `skills/next-ticket/scripts/handoff-evidence-problems.mjs`, which is the only file with that name, and an open issue plans to split it but writes only `handoff-evidence-problems.mjs:95-98`. | `open-issue-owners.mjs` exits 1 and lists that issue with the planned path as the matched term. An issue that names only `index.ts` is not listed for a planned `packages/fossil/src/index.ts`. |
 | Mention is not ownership | A listed issue names the planned file only as context or a non-goal. | Record the issue as not owner with the reason, and refine as usual. |
-| Owner search fails | The script exits 2 on a failed GitHub read. | Stop before any write and report the message. Never record `scope-owners: none`. |
+| Owner search fails | The script exits 2 on a failed GitHub read or a failed listing of the checkout's files. | Stop before any write and report the message. Never record `scope-owners: none`. |
 
 ## Classification cases
 
