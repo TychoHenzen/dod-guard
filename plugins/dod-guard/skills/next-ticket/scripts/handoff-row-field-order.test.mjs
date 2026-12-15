@@ -29,6 +29,20 @@ const ROWS = [
     entry: { status: "inapplicable", observed: "none applies" },
     keys: [...FIXED, "reason"],
   },
+  // The one row that holds all four optional fields, so each pair keeps its order, notExercised last
+  // included. The other rows leave notExercised out of every pair with carryForward and deferredTo.
+  {
+    planned: { id: "R4", contract: "AC-4" },
+    entry: {
+      notExercised: ["the third clause"],
+      deferredTo: [TAKEN_BY],
+      carryForward,
+      reason: "carried and half seen",
+      status: "unverified",
+      observed: "partly seen",
+    },
+    keys: [...FIXED, "reason", "carryForward", "deferredTo", "notExercised"],
+  },
 ];
 
 test("lists every optional row field in one order, after the observed text", () => {
