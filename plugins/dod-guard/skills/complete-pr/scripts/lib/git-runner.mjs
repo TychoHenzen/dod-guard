@@ -22,4 +22,9 @@ function tryGit(runner, args) {
   }
 }
 
-export { runGit, tryGit };
+// Git answers a missing ref with exit status 1, so only a real failure throws.
+function refExists(runner, ref) {
+  return runner(["show-ref", "--verify", "--quiet", ref], [0, 1]).status === 0;
+}
+
+export { refExists, runGit, tryGit };
