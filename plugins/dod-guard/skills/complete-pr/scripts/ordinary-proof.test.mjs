@@ -43,6 +43,26 @@ test("an unchecked criterion is refused with exit 1", () => {
   assert.deepEqual(result.json.reasons, [`acceptance criterion unchecked in the pull request body: ${CRITERIA[1]}`]);
 });
 
+test("a checked criterion with a nested Evidence bullet exits 1 with one reason that names the line", () => {
+  const evidence = "Evidence: render frames 02 and 04 to 07";
+  const fx = ordinaryFixture();
+  fx.state.pull.body = pullBody({
+    items: [
+      [true, `${CRITERIA[0]}\n  - ${evidence}`],
+      [true, CRITERIA[1]],
+    ],
+  });
+  const result = prove(fx);
+  assert.equal(result.status, 1);
+  assert.equal(result.json.outcome, "refused");
+  assert.equal(result.json.reasons.length, 1, JSON.stringify(result.json));
+  const [reason] = result.json.reasons;
+  assert.ok(reason.includes(`"${CRITERIA[0]}"`), reason);
+  assert.ok(reason.includes(`"${evidence}"`), reason);
+  assert.ok(reason.includes("makes its text differ from the issue's; move that line out of the checklist"), reason);
+  assert.ok(!reason.includes("missing"), reason);
+});
+
 test("a pull request at another head, closed, or closing no issue is refused before the issue is read", () => {
   const cases = [
     [(state) => Object.assign(state.pull.head, { sha: "c".repeat(40) }), `head is ${"c".repeat(40)}, not ${HEAD}`],
