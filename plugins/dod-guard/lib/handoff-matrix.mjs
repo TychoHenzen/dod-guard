@@ -6,8 +6,8 @@
 //
 // Two shapes are read. handoff-build.mjs writes an object { headSha, rows }:
 // the head is stated once, and each row holds only what the work observed (id,
-// contract, status, observed, and reason, carryForward, deferredTo or
-// notExercised when they apply).
+// contract, status, observed, and the OBSERVED_OPTIONAL_FIELDS of
+// handoff-values.mjs that apply).
 // The issue body's planned matrix owns the rest of each row, and
 // joinPlannedRows puts it back by row id. Handoffs posted before 2026-11-27
 // hold the older shape, a JSON array of full rows that each copied the planned
@@ -15,26 +15,15 @@
 // Every function is pure; fetching the handoff comment belongs to the callers.
 import { lines, markdownSection, markedLines } from "./acceptance-criteria.mjs";
 import { DIFF_CHECK } from "./carry-forward-record.mjs";
-import { isPlainObject, presentFields } from "./handoff-values.mjs";
+import { isPlainObject, OBSERVED_OPTIONAL_FIELDS, presentFields } from "./handoff-values.mjs";
 import { jsonBlock } from "./record-readers.mjs";
 
 const MATRIX_HEADING = "## Acceptance matrix";
-const ROW_FIELDS = new Set([
-  "id",
-  "contract",
-  "status",
-  "observed",
-  "reason",
-  "carryForward",
-  "deferredTo",
-  "notExercised",
-]);
+const ROW_FIELDS = new Set(["id", "contract", "status", "observed", ...OBSERVED_OPTIONAL_FIELDS]);
 const CARRY_FIELDS = new Set(["fromHead", "paths"]);
 // The fields a full row takes from its planned row, in the order a full row lists them.
 const PLANNED_FIELDS = ["path", "proof", "expected"];
-// The optional fields a full row keeps only when its observed or planned row
-// supplies them, in the order a full row lists them.
-const OBSERVED_OPTIONAL = ["carryForward", "reason", "deferredTo", "notExercised"];
+// A full row keeps these only when its planned row supplies them.
 const PLANNED_OPTIONAL = ["acceptsResiduals"];
 
 // A second heading would be a second matrix, and the proof would read only the
@@ -137,8 +126,8 @@ function readHandoffMatrix(text) {
   return { rows: rows.map((row) => stampedRow(row, headSha)), headSha, compact: true };
 }
 
-// The full row in the order the older shape wrote it, with the planned fields
-// taken from the issue body.
+// The full row the older shape held, with the planned fields taken from the
+// issue body.
 function joinedRow(row, planned) {
   const joined = { id: row.id, contract: row.contract };
   for (const field of PLANNED_FIELDS) {
@@ -146,7 +135,7 @@ function joinedRow(row, planned) {
   }
   Object.assign(joined, { observed: row.observed, status: row.status, evidence: planned.evidence });
   joined.headSha = row.headSha;
-  Object.assign(joined, presentFields(row, OBSERVED_OPTIONAL), presentFields(planned, PLANNED_OPTIONAL));
+  Object.assign(joined, presentFields(row, OBSERVED_OPTIONAL_FIELDS), presentFields(planned, PLANNED_OPTIONAL));
   return joined;
 }
 

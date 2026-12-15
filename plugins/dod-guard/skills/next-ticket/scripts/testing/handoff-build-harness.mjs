@@ -24,22 +24,19 @@ function evidenceFor(overrides = {}) {
   };
 }
 
-// previous is the text of the handoff being rebuilt, or null to omit the option.
-async function build(evidence, body = BODY_TEXT, previous = null) {
-  let out = "";
-  let err = "";
-  const io = {
-    stdout: {
-      write: (chunk) => {
-        out += chunk;
-      },
-    },
-    stderr: {
-      write: (chunk) => {
-        err += chunk;
-      },
+// A stream that appends what runCli writes to it onto one field of captured.
+function sink(captured, field) {
+  return {
+    write: (chunk) => {
+      captured[field] += chunk;
     },
   };
+}
+
+// previous is the text of the handoff being rebuilt, or null to omit the option.
+async function build(evidence, body = BODY_TEXT, previous = null) {
+  const captured = { out: "", err: "" };
+  const io = { stdout: sink(captured, "out"), stderr: sink(captured, "err") };
   const files = [
     ["body.md", body],
     ["evidence.json", JSON.stringify(evidence)],
@@ -54,7 +51,7 @@ async function build(evidence, body = BODY_TEXT, previous = null) {
     }
     return runCli(args, io);
   });
-  return { code, out, err };
+  return { code, ...captured };
 }
 
 export { build, evidenceFor, TASK_IDS };

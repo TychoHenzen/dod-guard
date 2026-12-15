@@ -7,28 +7,26 @@
 
 import { capProblem } from "../../../lib/github-text.mjs";
 import { HANDOFF_LIMITS, lineProblem } from "../../../lib/handoff-limits.mjs";
+import { OBSERVED_OPTIONAL_FIELDS, presentFields } from "../../../lib/handoff-values.mjs";
 import { matrixReason } from "../../../lib/matrix-row-normalize.mjs";
 import { readPreflightCheckpoint, staleCheckpointRows } from "../../../lib/preflight-checkpoint.mjs";
 import { carryRecord } from "./handoff-carry.mjs";
 import { commentText, staleCheckpointNote, taskLine } from "./handoff-comment-text.mjs";
 
-// Keys come in the order lib/handoff-matrix.mjs reads them.
+// An optional field is copied from the entry as it is, except the two derived here: the reason may
+// come from the planned row, and the carry is cut to what the comment holds.
 function matrixRow(row, entry) {
-  const out = { id: row.id, contract: row.contract, status: entry.status, observed: entry.observed };
+  const values = { ...entry };
   const reason = matrixReason(row, entry);
   if (reason !== null) {
-    out.reason = reason;
+    values.reason = reason;
   }
   if (Object.hasOwn(entry, "carryForward")) {
-    out.carryForward = carryRecord(entry);
+    values.carryForward = carryRecord(entry);
   }
-  if (Object.hasOwn(entry, "deferredTo")) {
-    out.deferredTo = entry.deferredTo;
-  }
-  if (Object.hasOwn(entry, "notExercised")) {
-    out.notExercised = entry.notExercised;
-  }
-  return out;
+  const { id, contract } = row;
+  const observed = { id, contract, status: entry.status, observed: entry.observed };
+  return { ...observed, ...presentFields(values, OBSERVED_OPTIONAL_FIELDS) };
 }
 
 function sizeProblems(lines, tasks, rows) {

@@ -3,18 +3,11 @@
 // and the owner overrules that by replying on the issue. The observed row then
 // names the issues it defers to in deferredTo. Such a row stays pass, so the
 // issue body is never edited and the rows still to prove are unchanged.
-import { presentFields } from "./handoff-values.mjs";
-
-const RESIDUAL_FIELDS = Object.freeze(["acceptsResiduals", "deferredTo"]);
 
 // ASSUMPTION: the proofs read saved files and make no GitHub call, so a deferral
 // is checked for shape only, never for an open issue.
 function isIssueList(value) {
   return Array.isArray(value) && value.length > 0 && value.every((item) => Number.isInteger(item) && item > 0);
-}
-
-function residualFields(row) {
-  return presentFields(row ?? {}, RESIDUAL_FIELDS);
 }
 
 function plannedResidualErrors(row, label) {
@@ -41,4 +34,4 @@ function observedResidualErrors(row, label) {
   return errors;
 }
 
-export { observedResidualErrors, plannedResidualErrors, residualFields };
+export { observedResidualErrors, plannedResidualErrors };

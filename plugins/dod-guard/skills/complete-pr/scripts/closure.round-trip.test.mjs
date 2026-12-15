@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { appliedGitHub } from "./fixtures/closure-applied-github.mjs";
-import { builtSnapshot, closureJson, selectNextOf } from "./fixtures/closure-cli.mjs";
+import { builtSnapshot, closureJson, selectNextOf } from "./fixtures/closure-round-trip-cli.mjs";
 import {
   BEEHAIVE,
   crossRepositoryFixture,

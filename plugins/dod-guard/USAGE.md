@@ -400,8 +400,11 @@ there, and stops before the merge if it cannot write that description and read
 it back. A merge conflict on the PBI head is triaged as
 `standards/conflict-triage.md` says: a verified merge commit is pushed and the
 command ends with `conflict-triaged`, so the new head goes back through
-`/submit-draft-pr` and `/review-pr`. Unresolvable conflicts, failed checks,
-permission errors, unexpected pushes, and changed branch refs stop the command.
+`/submit-draft-pr`. After that the next owner is `/fix-pr-review` when its stop
+started the triage, `/review-pr` only when the pull request has no review yet,
+else `/complete-pr`. A pull request gets one review, never a second.
+Unresolvable conflicts, failed checks, permission errors, unexpected pushes, and
+changed branch refs stop the command.
 After the merge it records `## Completion evidence` on each delivered issue and
 runs `scripts/closure.mjs` to close the originals that delivery replaces.
 Missing, pending, or mismatched evidence is reported as a hold, never closed.
