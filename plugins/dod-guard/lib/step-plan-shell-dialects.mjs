@@ -73,7 +73,6 @@ function compile(name, spec) {
     piece: new RegExp(pieces.join("|"), "gu"),
     span: new RegExp(span, "gu"),
     unescapes: shell.unescape && new RegExp(`${sign}(${shell.unescape})`, "gu"),
-    substitutionStart: new RegExp(String.raw`(?<!${sign})\$\(`, "gu"),
   };
 }
 

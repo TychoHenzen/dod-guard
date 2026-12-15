@@ -64,6 +64,7 @@ test("reads text that only names a command as text in the same places", () => {
     ['echo "\\$(git push)"'],
     ["sh -c 'echo git push'"],
     ["bash script.sh 'git push'"],
+    ['echo "a $(echo "b") c; git push is not run"'],
     ["cat <<'EOT' | cat", "git push", "EOT"],
   ];
 

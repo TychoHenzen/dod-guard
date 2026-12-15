@@ -17,6 +17,8 @@ test("Keeps: a git add, commit or push that the shell would run is refused with 
     ["git log | git add -", "add"],
     ["cd repo; git push", "push"],
     ["(cd repo && git commit -m done)", "commit"],
+    ["(git push)", "push"],
+    ["echo $(git push)", "push"],
     ["$ git add x.mjs", "add"],
     ["git -C ../repo push", "push"],
     ["git -C ../repo -C sub commit -m done", "commit"],
@@ -50,6 +52,23 @@ test("Keeps: a command inside $(...) in double quotes, bash -c text and a here-d
     [["bash <<'EOT'", "git push", "EOT"], "push", 1],
     [["cat <<EOT | bash", "npm test && git commit -m done", "EOT"], "commit", 1],
     [["bash -s <<EOT", "echo ok", "git add x.mjs", "EOT"], "add", 2],
+  ];
+
+  assert.deepEqual(found(cases), expected(cases));
+});
+
+test("Keeps: a command after a quote inside $(...), and bash behind sudo, env or docker, is still refused", () => {
+  const cases = [
+    [['echo "$(git -C "$dir" push)"'], "push", 0],
+    [['echo "$(echo "a" && git push)"'], "push", 0],
+    [['x="$(git -C "$d" add -A)"'], "add", 0],
+    [["echo \"$(echo ')' && git push)\""], "push", 0],
+    [["sudo bash <<EOT", "git push", "EOT"], "push", 1],
+    [["env bash <<EOT", "git commit -m done", "EOT"], "commit", 1],
+    [["docker exec -i c bash <<EOT", "git add x.mjs", "EOT"], "add", 1],
+    [["cat <<EOT | sudo sh", "git push", "EOT"], "push", 1],
+    [["sudo bash -c 'git push'"], "push", 0],
+    [['env sh -c "git commit -m done"'], "commit", 0],
   ];
 
   assert.deepEqual(found(cases), expected(cases));

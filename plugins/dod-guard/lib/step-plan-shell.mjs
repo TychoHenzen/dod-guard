@@ -3,7 +3,7 @@
 // and push. A shell reads some text as commands that is not written as one, and that text counts too: what
 // stands inside $( ) in double quotes, the script that bash -c is given, and a here-document that a shell reads.
 import { SHELLS } from "./step-plan-shell-dialects.mjs";
-import { isShellProgram, scriptsOf, substitutionsOf } from "./step-plan-shell-nested.mjs";
+import { runsShell, scriptsOf, substitutionsOf } from "./step-plan-shell-nested.mjs";
 
 const HEREDOC_OPERATOR = /^\d*<<-?$/u;
 // A << between (( and )) shifts bits, as in $((1<<2)), and starts no here-document.
@@ -61,7 +61,7 @@ function startHeredoc(commands, state, line) {
   if (start && !ARITHMETIC_SHIFT.test(line)) {
     state.heredoc = {
       delimiter: start.words[0].replaceAll("\\", ""),
-      isCode: commands.some(isShellProgram),
+      isCode: commands.some(runsShell),
     };
   }
 }
