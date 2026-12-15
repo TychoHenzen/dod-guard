@@ -62,3 +62,32 @@ test("adds nothing for a created file or a move it cannot read", () => {
   const commands = ['git mv "$f" dest/', "git mv -n a b", "git mv *.mjs dest/"];
   assert.deepEqual(remainder(["File: lib/new.mjs"], ...commands), []);
 });
+
+const CUT_AT_SPACE = /^step plan T1 has a File line with text after its path;.*: File: docs\/new name\.md$/u;
+const SPACED = 'git mv "docs/old name.md" docs/new-name.md';
+const spacedLacks = (file) =>
+  `step plan T1 moves "docs/old name.md" to docs/new-name.md with git mv, but no File line names ${file}`;
+
+test("E3: a quoted move of a path with a space names the old path in quotes until a File line has it", () => {
+  assert.deepEqual(remainder(["File: docs/new-name.md"], SPACED), [spacedLacks('"docs/old name.md"')]);
+  assert.deepEqual(remainder(['File: "docs/old name.md"', "File: docs/new-name.md"], SPACED), []);
+  assert.deepEqual(remainder(["File: `docs/old name.md`", "File: docs/new-name.md"], SPACED), []);
+});
+
+test("E3: the new path with a space needs a File line too, and an unquoted File line does not name it", () => {
+  const command = 'git mv docs/old.md "docs/new name.md"';
+  const lacksNew =
+    'step plan T1 moves docs/old.md to "docs/new name.md" with git mv, but no File line names "docs/new name.md"';
+
+  assert.deepEqual(remainder(["File: docs/old.md"], command), [lacksNew]);
+  // The unquoted line is cut at the space, so it names docs/new and not the file the move creates.
+  const unquoted = remainder(["File: docs/old.md", "File: docs/new name.md"], command);
+  assert.equal(unquoted.length, 2);
+  assert.match(unquoted[0], CUT_AT_SPACE);
+  assert.equal(unquoted[1], lacksNew);
+  assert.deepEqual(remainder(["File: docs/old.md", 'File: "docs/new name.md"'], command), []);
+});
+
+test("E3: a move whose space a backslash escapes stays unread", () => {
+  assert.deepEqual(remainder(["File: docs/new-name.md"], "git mv docs/old\\ name.md docs/new-name.md"), []);
+});
