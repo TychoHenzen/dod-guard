@@ -8,6 +8,8 @@ test("only the failure texts seen from gh on a passing network or GitHub fault c
   const transient = [
     'Get "https://api.github.com/repos/owner/repo": net/http: TLS handshake timeout',
     "unexpected EOF",
+    "read tcp 10.0.0.2:57842->140.82.121.5:443: wsarecv: An existing connection was forcibly closed by the remote host.",
+    "read tcp 10.0.0.2:57842->140.82.121.5:443: read: connection reset by peer",
     "gh: Server Error (HTTP 502)",
     "gh: Something went wrong (HTTP 503)",
     "HTTP 504: 504 Gateway Timeout (https://api.github.com/graphql)",
