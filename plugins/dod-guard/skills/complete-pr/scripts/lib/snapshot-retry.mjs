@@ -10,16 +10,18 @@ import { messageOf } from "./snapshot-failure.mjs";
 const TRANSIENT = [
   /TLS handshake timeout/u,
   /unexpected EOF/u,
+  /forcibly closed by the remote host/u,
+  /connection reset by peer/u,
   /\bHTTP 50[234]\b/u,
   /error connecting to api\.github\.com/u,
   /Something went wrong while executing your query/u,
 ];
 
-const FIRST_PAUSE_MS = 2000;
-const SECOND_PAUSE_MS = 8000;
-
-// Two more tries: the first after 2 seconds, the second after 8 more.
-export const RETRY_PAUSES_MS = [FIRST_PAUSE_MS, SECOND_PAUSE_MS];
+// Four more tries over about 100 seconds. Ten seconds of tries did not outlast the network drops of
+// 14 and 15 December 2026, which ended two Archon builds after 6.7 and 2.1 hours of work.
+const PAUSE_SECONDS = [2, 8, 30, 60];
+const MS_PER_SECOND = 1000;
+export const RETRY_PAUSES_MS = PAUSE_SECONDS.map((seconds) => seconds * MS_PER_SECOND);
 
 export function isTransientFailure(error) {
   const message = messageOf(error);
