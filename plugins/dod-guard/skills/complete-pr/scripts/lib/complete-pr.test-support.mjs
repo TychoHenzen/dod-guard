@@ -120,6 +120,7 @@ export class FixtureClient {
     this.lastPullHeadSha = "head-1";
     this.lastPullBaseSha = "base-1";
     this.calls = [];
+    this.waitDurations = [];
   }
 
   getRepository() {
@@ -272,8 +273,9 @@ export class FixtureClient {
     }
   }
 
-  wait() {
+  wait(milliseconds) {
     this.calls.push(["wait"]);
+    this.waitDurations.push(milliseconds);
   }
 }
 
