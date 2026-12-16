@@ -45,7 +45,7 @@ Run triage again after every interview, research, advisor, or debate round. Neve
 
 Run this on a full refinement, once research names the files and symbols the fix would create, edit, move or delete, and before the judge settles scope or anything is written. Never run it in the step-plan-missing exception or a plan-defect fix.
 
-Write the terms one per line to a UTF-8 file outside the checkout: each path relative to the checkout, and each function, type, command, flag or heading the fix adds, changes or removes. Run `node <skill-dir>/scripts/open-issue-owners.mjs --repository=<owner/name> --issue=<issue> --terms-file=<path>`. It lists open issues, never pull requests or this issue, whose title or body names a term. A path matches on its last two segments, in any case.
+Write the terms one per line to a UTF-8 file outside the checkout: each path relative to the checkout, and each function, type, command, flag or heading the fix adds, changes or removes. Run, from the checkout, `node <skill-dir>/scripts/open-issue-owners.mjs --repository=<owner/name> --issue=<issue> --terms-file=<path>`. It lists open issues, never pull requests or this issue, whose title or body names a term. A path matches on its last two segments, in any case. It also matches an issue that names only the file name, with no folder, when no other file in the checkout has that name and the name has an extension. A name that several files share, such as `index.ts`, matches only with its last folder.
 
 - Exit 0: record `scope-owners: none (<searched> open issues searched)` in `discovery-triage`.
 - Exit 2: stop before any write and report the message. A failed search never counts as no owner.
