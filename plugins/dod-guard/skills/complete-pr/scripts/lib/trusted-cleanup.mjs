@@ -7,10 +7,11 @@ const CONFIRM_WAIT_MS = 2000;
 const CONFIRM_WAITS = 5;
 
 function requireTrustedHead(branch, target) {
-  if (branch !== null && branch.sha !== target.trustedHead) {
+  const { branchName, trustedHead } = target;
+  if (branch !== null && branch.sha !== trustedHead) {
     stop(
       "branch_ref_changed",
-      `Remote branch ${target.branchName} points to ${branch.sha}, not merged head ${target.trustedHead}; it was not deleted.`,
+      `Remote branch ${branchName} points to ${branch.sha}, not merged head ${trustedHead}; it was not deleted.`,
     );
   }
 }

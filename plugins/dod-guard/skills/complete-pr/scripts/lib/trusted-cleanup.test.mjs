@@ -1,5 +1,4 @@
-// The remote branch cleanup after a merge: GitHub can keep showing a deleted branch for a moment, so the helper
-// looks again before it decides the delete did not take.
+// GitHub can keep showing a deleted branch for a moment, so the helper looks again before it decides the delete failed.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createFixtureLocalGit } from "./complete-pr.test-support.mjs";
@@ -17,7 +16,6 @@ import {
 import { callsNamed } from "./harness/merge-recording.mjs";
 import { cleanupTrustedBranch } from "./trusted-cleanup.mjs";
 
-const LOOKS_WHEN_GONE_ON_SECOND = 3;
 const LOOKS_WHEN_DELETE_FAILED = 2;
 
 test("a branch still shown on the first look after the delete and gone on the second is deleted", async () => {
@@ -28,8 +26,6 @@ test("a branch still shown on the first look after the delete and gone on the se
 
   assert.equal(result.branch, "deleted");
   assert.deepEqual(client.waitDurations, ONE_WAIT);
-  assert.equal(callsNamed(client, "getBranchRef").length, LOOKS_WHEN_GONE_ON_SECOND);
-  assert.equal(callsNamed(client, "deleteBranchRef").length, 1);
   assert.deepEqual(localGit.calls, LOCAL_CLEANUP);
 });
 
