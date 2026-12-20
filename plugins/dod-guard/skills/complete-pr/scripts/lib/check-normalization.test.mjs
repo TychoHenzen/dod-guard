@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { normalizeCheckRun, normalizeRequiredChecks } from "./check-normalization.mjs";
+import { normalizeRequiredChecks } from "./check-normalization.mjs";
+import { normalizeCheckRun } from "./check-states.mjs";
 import { headShaField } from "./github-client.test-support.mjs";
 
 // Check-run ids in the order GitHub created the runs.

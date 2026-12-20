@@ -1,5 +1,4 @@
 import { providerRuns } from "./check-provider-runs.mjs";
-import { isSkipped } from "./check-run-settlement.mjs";
 import { duplicateResult, normalizeCheckRun, normalizeCommitStatus, staleResult } from "./check-states.mjs";
 
 function requiredCheckDefinition(check) {
@@ -70,4 +69,4 @@ function normalizeRequiredChecks(protection, evidence) {
   return requiredCheckDefinitions(protection).map((definition) => requiredCheckResult(definition, evidence));
 }
 
-export { isSkipped, normalizeCheckRun, normalizeRequiredChecks };
+export { normalizeRequiredChecks };
