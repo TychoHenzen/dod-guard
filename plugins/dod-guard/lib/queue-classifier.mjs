@@ -70,8 +70,11 @@ function checkBucket(check) {
   return normalized;
 }
 
+// An empty list passes only when the reader says every required check came after the merge, which
+// readMergedRequiredChecks records as predatesRequiredChecks. Any other empty list is no evidence.
 function requiredChecksComplete(value) {
   const checks = Array.isArray(value) ? value : value?.checks;
+  if (Array.isArray(checks) && checks.length === 0 && value.predatesRequiredChecks === true) return { complete: true };
   if (!Array.isArray(checks) || checks.length === 0)
     return { complete: false, reason: "required checks missing or empty" };
   const invalid = checks.filter((check) => !PASSING_CHECK_BUCKETS.has(checkBucket(check)));

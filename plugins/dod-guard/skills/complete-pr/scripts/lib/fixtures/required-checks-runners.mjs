@@ -3,6 +3,7 @@ function createRestChecksRunner({
   checkRunResponses,
   protection = { checks: [{ app_id: 15_368, context: "build-test" }] },
   statusResponse = { statuses: [] },
+  history = [],
 }) {
   const calls = [];
   const responses = [...checkRunResponses];
@@ -13,6 +14,9 @@ function createRestChecksRunner({
     );
     if (endpoint?.includes("required_status_checks")) {
       return { stderr: "", status: 0, stdout: JSON.stringify(protection) };
+    }
+    if (endpoint?.includes("/commits?sha=")) {
+      return { stderr: "", status: 0, stdout: JSON.stringify(history) };
     }
     if (endpoint?.includes("/check-runs?")) {
       return responses.shift();
@@ -38,7 +42,7 @@ function checkRunsResponse(runs) {
 }
 
 function exactHeadPullRequest() {
-  return { baseBranch: "master", headSha: "head-1" };
+  return { baseBranch: "master", baseSha: "base-1", headSha: "head-1" };
 }
 
 export { checkRunsResponse, createRestChecksRunner, exactHeadPullRequest };

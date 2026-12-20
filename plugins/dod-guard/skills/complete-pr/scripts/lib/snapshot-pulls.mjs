@@ -27,14 +27,14 @@ function mergedAtOf(pull) {
 }
 
 // Only a merged pull request has required checks to read; an open one has none to satisfy yet.
-// The merged reader drops a currently required check that never ran on the head, so a check
-// added to branch protection later does not fail an older delivery.
+// The merged reader drops a currently required check that never ran on the head and had not run in the
+// repository before the merge, so a check added to branch protection later does not fail an older delivery.
 function requiredChecksOf(pull, { repository, head, base, read }) {
   if (!isMerged(pull)) {
     return null;
   }
   return atEndpoint(`repos/${repository}/commits/${head.sha}`, () =>
-    readMergedRequiredChecks(repository, { baseBranch: base.ref, headSha: head.sha }, read),
+    readMergedRequiredChecks(repository, { baseBranch: base.ref, baseSha: base.sha, headSha: head.sha }, read),
   );
 }
 
