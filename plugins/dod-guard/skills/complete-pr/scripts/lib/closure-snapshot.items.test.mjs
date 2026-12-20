@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { planClosures } from "./closure-plan.mjs";
-import { ARCHIVED_ISSUE_NUMBER, ARCHIVED_PULL_NUMBER, valuePages } from "./fixtures/closure-snapshot-pages.mjs";
+import {
+  ARCHIVED_ISSUE_NUMBER,
+  ARCHIVED_PULL_NUMBER,
+  ARCHIVED_REPLACEMENT_NUMBER,
+  valuePages,
+} from "./fixtures/closure-snapshot-pages.mjs";
 import { build, fixtureRoutes } from "./fixtures/closure-snapshot-routes.mjs";
 import { statusValueName } from "./project-reads.mjs";
 
@@ -40,6 +45,26 @@ test("an item with no archived_at key is kept", () => {
   assert.ok(snapshot.issues.some((issue) => issue.number === raw.content.number));
 });
 
+test("an archived replacement root is kept apart from items and issues and holds the issue it names", () => {
+  const snapshot = build(fixtureRoutes("archived-replacement"));
+  assert.ok(!snapshot.items.some((entry) => entry.id === "PVTI_t40"));
+  assert.ok(!snapshot.issues.some((issue) => issue.number === ARCHIVED_REPLACEMENT_NUMBER));
+  const kept = snapshot.archivedReplacements;
+  assert.deepEqual(
+    kept.items.map((entry) => entry.id),
+    ["PVTI_t40"],
+  );
+  assert.deepEqual(
+    kept.issues.map((issue) => issue.number),
+    [ARCHIVED_REPLACEMENT_NUMBER],
+  );
+  assert.deepEqual(kept.pullRequests, []);
+  const hold = planClosures(snapshot).holds.find((entry) => entry.issue === 10);
+  assert.ok(hold.reasons.includes("root #40 unverified: completion evidence missing"), hold.reasons.join("; "));
+});
+test("an archived item with no supersedes record adds no archivedReplacements key", () => {
+  assert.equal(Object.hasOwn(build(fixtureRoutes("archived")), "archivedReplacements"), false);
+});
 test("a PullRequest Project item with no repository key is left out of items and changes nothing else", () => {
   const snapshot = build(fixtureRoutes("pull-request-item"));
   assert.ok(!snapshot.items.some((entry) => entry.id === "PVTI_pr"));

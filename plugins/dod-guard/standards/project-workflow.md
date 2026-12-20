@@ -430,16 +430,20 @@ Issue items misses roots and siblings. An issue whose `children` list is missing
 held with "sub-issue list missing", never treated as childless. Any caller's run
 may therefore also close other verified originals and parents, and report older
 `unverified-closed` issues, because the helper is the single closing authority.
-An item whose `archived_at` is set contributes no item, issue, or pull request
-record; an item with `archived_at` null or absent is kept. Evidence on an
-archived item is therefore invisible, and an archived root drops out of the
-roots that each original it names waits on. A verified root archived before
-`apply` runs no longer closes those originals. An undelivered root that is
-archived, by hand or by the Project's auto-archive workflow, no longer holds a
-split original, which then closes as `completed` on the roots that remain. So
-keep every root of an open original unarchived until the original closes,
-including a root closed as `not_planned`. An archived sub-issue has no record
-either, so its open parent is held with "child #N readback missing", and a closed issue
+An item whose `archived_at` is set adds no item, issue, or pull request
+record to `items`, `issues`, or `pullRequests`; an item with `archived_at` null or absent is kept. The one exception is
+an archived replacement root, an archived Issue item whose body carries a
+`supersedes` record. The snapshot keeps that root, its sub-issues and their pull
+requests apart under `archivedReplacements` (`items`, `issues`, `pullRequests`;
+the key is absent when there is none), and only the replaced-original rule
+reads them. An archived replacement is therefore judged by its delivery like
+any other root, whether a person or the Project's auto-archive workflow
+archived it. It still holds the original it names until its delivery
+verifies, including a root closed as `not_planned` without one, and it counts
+toward closing that original once it does, so nothing needs to stay
+unarchived. The helper never closes, repairs, holds, or reports an archived
+issue itself. An archived sub-issue has no record in the snapshot's own lists,
+so its open parent is held with "child #N readback missing", and a closed issue
 whose parent is archived holds that parent with "issue #P readback missing". The
 helper closes neither parent until the archived item is unarchived; an open
 parent can also be closed by hand. Historical closes also leave the

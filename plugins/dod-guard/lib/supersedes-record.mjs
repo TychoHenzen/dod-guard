@@ -87,4 +87,10 @@ function rootsNaming(roots, original) {
   return [...roots].filter(([, numbers]) => numbers.includes(original)).map(([root]) => root);
 }
 
-export { rootsNaming, supersedesRecords };
+// Whether a body carries a supersedes record at all, readable or not. The snapshot builder uses it
+// to pick the archived Project items whose delivery an original still waits on.
+function hasSupersedesRecord(body) {
+  return subsections(markdownSection(body, "Implementation notes"), "supersedes").length > 0;
+}
+
+export { hasSupersedesRecord, rootsNaming, supersedesRecords };

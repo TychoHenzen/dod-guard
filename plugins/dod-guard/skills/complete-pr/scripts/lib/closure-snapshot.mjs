@@ -7,6 +7,7 @@
 import { renameSync, rmSync, writeFileSync } from "node:fs";
 import process from "node:process";
 import { sameRepository } from "./project-reads.mjs";
+import { archivedReplacements } from "./snapshot-archived.mjs";
 import { branchRecords, readOpenPulls } from "./snapshot-branches.mjs";
 import { readPages } from "./snapshot-failure.mjs";
 import { projectFields } from "./snapshot-fields.mjs";
@@ -39,15 +40,26 @@ export function buildClosureSnapshot({ repository, runner }) {
     .map(({ content }) => issueRecord(content, repo.fullName, read));
   const issues = followSubIssues({ issues: projectIssues, repository: repo.fullName, read });
   const openPulls = readOpenPulls(read, repo.fullName);
+  const pullRequests = pullRequestRecords(targets, { repository: repo.fullName, read, endpoint });
+  const archived = archivedReplacements({
+    rows,
+    fieldIds: fields.fieldIds,
+    endpoint,
+    repository: repo.fullName,
+    issues,
+    pullRequests,
+    read,
+  });
   return {
     repository: repo.fullName,
     defaultBranch: repo.defaultBranch,
     project: projectRecord(repo.fullName, project, fields),
     items: shaped.map(({ item }) => item),
     issues,
-    pullRequests: pullRequestRecords(targets, { repository: repo.fullName, read, endpoint }),
+    pullRequests,
     branches: branchRecords(read, repo.fullName, openPulls),
     unlinkedPullRequests: unlinkedPullRequests(openPulls, targets, repo.fullName),
+    ...archived,
   };
 }
 

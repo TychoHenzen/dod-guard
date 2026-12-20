@@ -173,6 +173,7 @@ const ARCHIVED_AT = "2026-10-01T09:30:00Z";
 const ARCHIVED_ISSUE_NUMBER = 13;
 const ARCHIVED_ITEM_ID = 1113;
 const ARCHIVED_PULL_NUMBER = 24;
+const ARCHIVED_REPLACEMENT_NUMBER = 40;
 const ARCHIVED_HEAD = "e4".repeat(20);
 const ARCHIVED_MERGE = "f4".repeat(20);
 
@@ -195,6 +196,25 @@ function archiveItems(pages) {
     ],
   });
   pages.at(-1).push({ ...archived, archived_at: ARCHIVED_AT });
+}
+
+const REPLACEMENT_BODY = "## Implementation notes\n\n### supersedes\n\n```json\n[10]\n```\n";
+
+// PVTI_t40 is an archived replacement root: closed as not planned, with no linked pull request,
+// and its supersedes record names target issue #10. Archived #13 stays an ordinary archived item.
+function archiveReplacement(pages) {
+  archiveItems(pages);
+  const root = projectItem({
+    nodeId: "PVTI_t40",
+    databaseId: 1140,
+    content: issueContent(ARCHIVED_REPLACEMENT_NUMBER, {
+      state: "closed",
+      stateReason: "not_planned",
+      body: REPLACEMENT_BODY,
+    }),
+    status: "Done",
+  });
+  pages.at(-1).push({ ...root, archived_at: ARCHIVED_AT });
 }
 
 // Project 2 item 273009693 as the live REST read returns it: content_type
@@ -248,12 +268,14 @@ const PAGE_VARIANTS = {
     withoutKey(pages, "PVTI_t11", "body");
   },
   archived: archiveItems,
+  "archived-replacement": archiveReplacement,
   "pull-request-item": addPullRequestItem,
 };
 
 export {
   ARCHIVED_ISSUE_NUMBER,
   ARCHIVED_PULL_NUMBER,
+  ARCHIVED_REPLACEMENT_NUMBER,
   CHECKS,
   COMMENT_BODY,
   EPIC_BODY,
