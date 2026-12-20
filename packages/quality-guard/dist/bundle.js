@@ -39946,32 +39946,39 @@ async function startMcpHttpServer(options) {
   };
 }
 var HTTP_OPTIONS = ["--host", "--port", "--path", "--health-path"];
+var OPTION_PATTERN = /^([^=]*)(=(.*))?$/su;
 var HTTP_ACCEPTED = "accepted options: --host=HOST, --port=N, --path=PATH, --health-path=PATH (a space instead of = also works, as in --port N)";
-function missingValue(name) {
+function requireKnown(name, arg) {
+  if (HTTP_OPTIONS.includes(name)) return;
+  throw new Error(`unknown HTTP argument ${arg}; ${HTTP_ACCEPTED}`);
+}
+function requireValue(name, value) {
+  if (value !== void 0 && value.trim().length > 0) return value;
   const shown = name === "--port" ? "N" : "VALUE";
-  return new Error(
+  throw new Error(
     `HTTP option ${name} has no value; write ${name}=${shown} (${HTTP_ACCEPTED})`
   );
 }
 function spacedValue(args, index) {
   const next = args[index + 1];
-  return next === void 0 || next.startsWith("--") ? void 0 : next;
+  return next?.startsWith("--") ? void 0 : next;
+}
+function readHttpOption(args, index) {
+  const arg = args[index] ?? "";
+  const match = OPTION_PATTERN.exec(arg);
+  const name = match?.[1] ?? arg;
+  requireKnown(name, arg);
+  const inline = match?.[3];
+  const value = requireValue(name, inline ?? spacedValue(args, index));
+  return { name, value, width: inline === void 0 ? 2 : 1 };
 }
 function readHttpOptions(args) {
   const found = /* @__PURE__ */ new Map();
-  for (let index = 0; index < args.length; index += 1) {
-    const arg = args[index] ?? "";
-    const equals = arg.indexOf("=");
-    const name = equals < 0 ? arg : arg.slice(0, equals);
-    if (!HTTP_OPTIONS.includes(name)) {
-      throw new Error(`unknown HTTP argument ${arg}; ${HTTP_ACCEPTED}`);
-    }
-    const value = equals >= 0 ? arg.slice(equals + 1) : spacedValue(args, index);
-    if (value === void 0 || value.trim().length === 0) {
-      throw missingValue(name);
-    }
-    if (equals < 0) index += 1;
-    if (!found.has(name)) found.set(name, value);
+  let index = 0;
+  while (index < args.length) {
+    const option = readHttpOption(args, index);
+    if (!found.has(option.name)) found.set(option.name, option.value);
+    index += option.width;
   }
   return found;
 }

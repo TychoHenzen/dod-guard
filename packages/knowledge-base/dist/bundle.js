@@ -46708,28 +46708,31 @@ async function startKnowledgeBaseHttpServer(options) {
     }
   };
 }
-var HTTP_OPTIONS = ["--host", "--port", "--path", "--health-path"];
-var HTTP_ACCEPTED = "accepted options: --host=HOST, --port=N, --path=PATH, --health-path=PATH (a space instead of = also works, as in --port N)";
-function missingValue(name) {
-  const shown = name === "--port" ? "N" : "VALUE";
-  return new Error(`HTTP option ${name} has no value; write ${name}=${shown} (${HTTP_ACCEPTED})`);
+var HTTP_OPTIONS = /* @__PURE__ */ new Set(["--host", "--port", "--path", "--health-path"]);
+var HTTP_ACCEPTED = [
+  "accepted options: --host=HOST, --port=N, --path=PATH, --health-path=PATH",
+  "(a space instead of = also works, as in --port N)"
+].join(" ");
+function splitOption(arg) {
+  const equals = arg.indexOf("=");
+  return equals < 0 ? [arg, void 0] : [arg.slice(0, equals), arg.slice(equals + 1)];
 }
-function spacedValue(args, index) {
+function checkedValue(name, value) {
+  if (value?.trim()) return value;
+  const form = name === "--port" ? `${name}=N` : `${name}=VALUE`;
+  throw new Error(`HTTP option ${name} has no value; write ${form} (${HTTP_ACCEPTED})`);
+}
+function followingValue(args, index) {
   const next = args[index + 1];
-  return next === void 0 || next.startsWith("--") ? void 0 : next;
+  return next?.startsWith("--") ? void 0 : next;
 }
 function readHttpOptions(args) {
   const found = /* @__PURE__ */ new Map();
   for (let index = 0; index < args.length; index += 1) {
-    const arg = args[index] ?? "";
-    const equals = arg.indexOf("=");
-    const name = equals < 0 ? arg : arg.slice(0, equals);
-    if (!HTTP_OPTIONS.includes(name)) {
-      throw new Error(`unknown HTTP argument ${arg}; ${HTTP_ACCEPTED}`);
-    }
-    const value = equals >= 0 ? arg.slice(equals + 1) : spacedValue(args, index);
-    if (value === void 0 || value.trim().length === 0) throw missingValue(name);
-    if (equals < 0) index += 1;
+    const [name, attached] = splitOption(args[index] ?? "");
+    if (!HTTP_OPTIONS.has(name)) throw new Error(`unknown HTTP argument ${args[index]}; ${HTTP_ACCEPTED}`);
+    const value = checkedValue(name, attached ?? followingValue(args, index));
+    if (attached === void 0) index += 1;
     if (!found.has(name)) found.set(name, value);
   }
   return found;

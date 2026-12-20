@@ -199,33 +199,37 @@ export async function startKnowledgeBaseHttpServer(options: KnowledgeHttpOptions
   };
 }
 
-const HTTP_OPTIONS = ["--host", "--port", "--path", "--health-path"];
-const HTTP_ACCEPTED =
-  "accepted options: --host=HOST, --port=N, --path=PATH, --health-path=PATH (a space instead of = also works, as in --port N)";
+const HTTP_OPTIONS = new Set(["--host", "--port", "--path", "--health-path"]);
+const HTTP_ACCEPTED = [
+  "accepted options: --host=HOST, --port=N, --path=PATH, --health-path=PATH",
+  "(a space instead of = also works, as in --port N)",
+].join(" ");
 
-function missingValue(name: string): Error {
-  const shown = name === "--port" ? "N" : "VALUE";
-  return new Error(`HTTP option ${name} has no value; write ${name}=${shown} (${HTTP_ACCEPTED})`);
+function splitOption(arg: string): [string, string | undefined] {
+  const equals = arg.indexOf("=");
+  return equals < 0 ? [arg, undefined] : [arg.slice(0, equals), arg.slice(equals + 1)];
 }
 
-function spacedValue(args: string[], index: number): string | undefined {
+function checkedValue(name: string, value: string | undefined): string {
+  if (value?.trim()) return value;
+  const form = name === "--port" ? `${name}=N` : `${name}=VALUE`;
+  throw new Error(`HTTP option ${name} has no value; write ${form} (${HTTP_ACCEPTED})`);
+}
+
+function followingValue(args: string[], index: number): string | undefined {
   const next = args[index + 1];
-  return next === undefined || next.startsWith("--") ? undefined : next;
+  return next?.startsWith("--") ? undefined : next;
 }
 
-// Every argument after --http must be a known option, so a typo stops the start instead of leaving the server on its default port without a word.
+// Every argument after --http must be a known option, so a typo stops the start instead of leaving the server on
+// its default port without a word.
 function readHttpOptions(args: string[]): Map<string, string> {
   const found = new Map<string, string>();
   for (let index = 0; index < args.length; index += 1) {
-    const arg = args[index] ?? "";
-    const equals = arg.indexOf("=");
-    const name = equals < 0 ? arg : arg.slice(0, equals);
-    if (!HTTP_OPTIONS.includes(name)) {
-      throw new Error(`unknown HTTP argument ${arg}; ${HTTP_ACCEPTED}`);
-    }
-    const value = equals >= 0 ? arg.slice(equals + 1) : spacedValue(args, index);
-    if (value === undefined || value.trim().length === 0) throw missingValue(name);
-    if (equals < 0) index += 1;
+    const [name, attached] = splitOption(args[index] ?? "");
+    if (!HTTP_OPTIONS.has(name)) throw new Error(`unknown HTTP argument ${args[index]}; ${HTTP_ACCEPTED}`);
+    const value = checkedValue(name, attached ?? followingValue(args, index));
+    if (attached === undefined) index += 1;
     // ASSUMPTION: a repeated option keeps its first value, as the old reader did.
     if (!found.has(name)) found.set(name, value);
   }
