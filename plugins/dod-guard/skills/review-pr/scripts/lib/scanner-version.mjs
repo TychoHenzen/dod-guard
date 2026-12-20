@@ -9,10 +9,6 @@ function parts(version) {
   return VERSION_PATTERN.exec(String(version))?.slice(1).map(Number);
 }
 
-function isVersion(version) {
-  return parts(version) !== undefined;
-}
-
 // True only when both sides are x.y.z and `version` sorts before `floor`.
 // ASSUMPTION: a version that is not x.y.z is unknown, not old, so callers get
 // the scanner's own error instead of a wrong "too old" claim.
@@ -26,4 +22,4 @@ function versionBelow(version, floor) {
   return differing !== -1 && have[differing] < need[differing];
 }
 
-export { isVersion, NEEDED_SCANNER_VERSION, versionBelow };
+export { NEEDED_SCANNER_VERSION, versionBelow };

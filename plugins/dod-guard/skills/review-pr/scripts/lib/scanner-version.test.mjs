@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isVersion, NEEDED_SCANNER_VERSION, versionBelow } from "./scanner-version.mjs";
-
-test("the version the review needs is a plain x.y.z version", () => {
-  assert.equal(isVersion(NEEDED_SCANNER_VERSION), true);
-});
+import { versionBelow } from "./scanner-version.mjs";
 
 test("a version below the floor in any part is below it", () => {
   assert.equal(versionBelow("0.8.8", "0.8.9"), true);
@@ -24,5 +20,4 @@ test("a version that is not x.y.z is never reported as below the floor", () => {
     assert.equal(versionBelow(version, "0.8.9"), false, String(version));
   }
   assert.equal(versionBelow("0.8.8", "next"), false);
-  assert.equal(isVersion("0.8"), false);
 });

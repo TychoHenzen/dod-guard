@@ -11,7 +11,7 @@ export const metricSchema = z
   .superRefine((value, context) => {
     if (value.covered > value.total)
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "covered cannot exceed total",
       });
   });
@@ -27,7 +27,7 @@ export const behaviorSchema = z
   .superRefine((value, context) => {
     if (value.kind === "boundary" && !value.boundary)
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "boundary behaviors require input and expected evidence",
       });
   });
@@ -59,7 +59,7 @@ export const testSchema = z
   .superRefine((value, context) => {
     if (value.status === "skipped" && !value.skipReason)
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "skipped tests require skipReason",
       });
   });

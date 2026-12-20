@@ -6,12 +6,19 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  isVersion,
   NEEDED_SCANNER_VERSION,
   versionBelow,
 } from "../../../plugins/dod-guard/skills/review-pr/scripts/lib/scanner-version.mjs";
 
 const QUALITY_GUARD_PACKAGE = "packages/quality-guard/package.json";
+
+const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
+
+// Lives here, not beside versionBelow, because only this check asks whether the
+// version the review needs is well formed.
+function isVersion(version) {
+  return VERSION_PATTERN.test(String(version));
+}
 
 function ownVersion(file) {
   try {

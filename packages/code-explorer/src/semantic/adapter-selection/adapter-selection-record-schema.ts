@@ -83,7 +83,7 @@ export const recordSchema = z
       ).length;
       if (count !== 1)
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           message: `exactly one ${language} backend is required`,
         });
     }

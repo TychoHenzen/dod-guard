@@ -27106,7 +27106,7 @@ var sentinelEvidence = external_exports.object({
 }).strict().superRefine((evidence, context) => {
   if (evidence.passed && !(evidence.result === "passed" && evidence.side_effect_absent))
     context.addIssue({
-      code: external_exports.ZodIssueCode.custom,
+      code: "custom",
       message: "passing sentinel evidence is inconsistent"
     });
 });
@@ -27143,7 +27143,7 @@ function platformEvidenceSchema(root) {
 }
 var evidenceSchema = external_exports.object({
   schema_version: external_exports.literal(1),
-  recorded_at: external_exports.string().datetime(),
+  recorded_at: external_exports.iso.datetime(),
   purpose: external_exports.string().min(1),
   platforms: external_exports.object({
     win32: platformEvidenceSchema(win32CommandRoot),
@@ -27341,7 +27341,7 @@ var recordSchema = external_exports.object({
     ).length;
     if (count !== 1)
       context.addIssue({
-        code: external_exports.ZodIssueCode.custom,
+        code: "custom",
         message: `exactly one ${language} backend is required`
       });
   }
