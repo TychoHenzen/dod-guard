@@ -8,7 +8,7 @@ import { regenerate } from "./regenerated-inputs.mjs";
 import { requirePostableBody, reviewBody } from "./review-body.mjs";
 import { scannerFinding } from "./scanner-findings.mjs";
 import { splitRulings } from "./scanner-rulings.mjs";
-import { widestLabelled } from "./visible-ids.mjs";
+import { fileMarker, widestLabelled } from "./visible-ids.mjs";
 
 // MINOR findings never block: one review on PR #901 posted 21 of them, and
 // fixing and answering each one cost more than the findings were worth.
@@ -56,6 +56,17 @@ function inlineComments(blocking) {
   });
 }
 
+const onLine = ({ anchored }) => anchored.subject !== "file";
+
+// A thread on a whole file goes out as its own comment after the review, with a marker that ties it to this head.
+function fileComments(blocking, headSha) {
+  return blocking.map(({ anchored, body }) => {
+    const marked = `${body.trimEnd()}\n\n${fileMarker(headSha)}`;
+    requireCap("reviewComment", widestLabelled(marked), `The whole-file comment on ${anchored.path}`);
+    return { commit_id: headSha, path: anchored.path, subject_type: "file", body: marked };
+  });
+}
+
 function buildReview(input) {
   const checked = checkedInputs(input);
   const findings = reviewFindings(checked, input.merge);
@@ -74,13 +85,18 @@ function buildReview(input) {
     minor: findings.filter((finding) => finding.severity === "MINOR"),
     unchanged: checked.unchanged,
   });
+  const placed = anchoredThreads(checked, threads);
   const payload = {
     commit_id: input.headSha,
     event: "COMMENT",
     body: requirePostableBody(body),
-    comments: inlineComments(anchoredThreads(checked, threads)),
+    comments: inlineComments(placed.filter(onLine)),
   };
-  return { recommendation, counts, deferred: deferred.length, payload };
+  const wholeFile = fileComments(
+    placed.filter((thread) => !onLine(thread)),
+    input.headSha,
+  );
+  return { recommendation, counts, deferred: deferred.length, payload, fileComments: wholeFile };
 }
 
 export { buildReview };

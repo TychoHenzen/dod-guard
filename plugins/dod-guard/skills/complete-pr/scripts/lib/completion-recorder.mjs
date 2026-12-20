@@ -5,8 +5,10 @@
 //   handoff is read when the recorder is built, so an unreadable handoff stops before the merge.
 //   This route alone also requires a passing run at the head for each pending exact-head CI check
 //   and corrects the pull request description before the merge, from that matrix.
-// - ordinary (--ordinary): one ordinary completion record on every linked closing issue, with no
-//   pending rows, after the ordinary-path refusals pass.
+// - ordinary (--ordinary): one ordinary completion record on the one issue the pull request closes,
+//   with no pending rows, after the ordinary-path refusals pass. The proof and the merge helper refuse
+//   a pull request that closes several issues before the merge, and this recorder stops on any other
+//   count, so a merged one never gets a record on each of its issues.
 // - no linked issue (--no-linked-issue): no record, so no recorder.
 import { readHandoffMatrix } from "../../../../lib/handoff-matrix.mjs";
 import { readTextFile } from "../../../../lib/read-text.mjs";
@@ -17,6 +19,7 @@ import { descriptionApi } from "./description-api.mjs";
 import { syncDescription } from "./description-sync.mjs";
 import { runGh } from "./gh-runner.mjs";
 import { requirePendingCiRuns } from "./pending-ci-gate.mjs";
+import { severalIssuesText } from "./several-issues.mjs";
 
 function readHandoffText(path) {
   try {
@@ -48,9 +51,19 @@ function structuredRecorder(request, runner) {
 }
 
 function ordinaryRecord(repository, merge, runner) {
-  const records = merge.linkedIssues.flatMap(
-    ({ number }) => recordOrdinaryDelivery({ repository, pull: merge.pullNumber, issue: number, runner }).records,
-  );
+  const numbers = merge.linkedIssues.map(({ number }) => number);
+  if (numbers.length !== 1) {
+    let refusal = "closes no issue to record.";
+    if (numbers.length > 1) {
+      refusal = severalIssuesText(numbers, repository);
+    }
+    stop(
+      "ordinary_issue_count",
+      `Pull request #${merge.pullNumber} ${refusal} The ordinary route records exactly one issue.`,
+    );
+  }
+  const [issue] = numbers;
+  const { records } = recordOrdinaryDelivery({ repository, pull: merge.pullNumber, issue, runner });
   return { records, ordinary: true };
 }
 
@@ -59,7 +72,7 @@ function createCompletionRecorder(request, runner = runGh) {
     return structuredRecorder(request, runner);
   }
   if (request.ordinary) {
-    return { record: (merge) => ordinaryRecord(request.repository, merge, runner) };
+    return { ordinary: true, record: (merge) => ordinaryRecord(request.repository, merge, runner) };
   }
   return null;
 }

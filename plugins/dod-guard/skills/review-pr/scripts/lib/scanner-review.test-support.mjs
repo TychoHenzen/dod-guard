@@ -26,9 +26,8 @@ function fileHunk(file, line, removed) {
 // One added line per file, one scanner check question per file slot listing
 // that file's S ids, and the four lenses spread over the first file slot and the
 // criterion so no judge idles.
-// Files listed in `removed` only delete lines, so they get no added line and
-// no `file:` plan slot; the slot generator gives a kept file a slot only for
-// added lines.
+// Files listed in `removed` only delete lines, so they get no added line but
+// still a `file:` plan slot, as every changed file does.
 // `ask`, when given, writes each file's scanner question text, so a test can size the plan block.
 function scannerReview({ files, line, violations, rule, removed = [], ask = null }) {
   const diff = files.flatMap((file) => fileHunk(file, line, removed)).join("\n");
@@ -46,8 +45,7 @@ function scannerReview({ files, line, violations, rule, removed = [], ask = null
     return { slot: `file:${file}`, questions };
   };
   const criterion = [question("C1", "review-pr-feature"), question("C2", "review-pr-design")];
-  const withLines = files.filter((file) => !removed.includes(file));
-  const plan = [...withLines.map(slot), { slot: "criterion:1", questions: criterion }];
+  const plan = [...files.map(slot), { slot: "criterion:1", questions: criterion }];
   const results = complete([], slotsByLens(plan));
   // A file whose findings the base already had has no S id, so it gets no ruling.
   const scanner = files.map((file, index) => rule(idsOf(file), index)).filter(({ ids }) => ids.length > 0);

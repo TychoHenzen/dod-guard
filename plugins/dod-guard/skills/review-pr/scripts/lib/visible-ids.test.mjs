@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { visibleIdEdits } from "./visible-ids.mjs";
+import { fileMarker, visibleIdEdits } from "./visible-ids.mjs";
 
 const COMMENTS = [
   { id: 41, pull_request_review_id: 7, body: "**MAJOR** Fix the check" },
@@ -33,4 +33,12 @@ test("a comment ending with another comment's id still gets its own", () => {
 
 test("a review with no comment yields no edit", () => {
   assert.deepEqual(visibleIdEdits(99, COMMENTS), []);
+});
+
+test("a whole-file comment with the review's head marker is labelled, and one for another head is not", () => {
+  const head = "a".repeat(40);
+  const mine = { id: 60, pull_request_review_id: null, body: `**MAJOR** x\n\n${fileMarker(head)}` };
+  const older = { id: 61, pull_request_review_id: null, body: `**MAJOR** y\n\n${fileMarker("b".repeat(40))}` };
+  assert.deepEqual(visibleIdEdits(7, [mine, older], head), [{ id: 60, body: `${mine.body}\n\nGH-60` }]);
+  assert.deepEqual(visibleIdEdits(7, [mine, older]), []);
 });

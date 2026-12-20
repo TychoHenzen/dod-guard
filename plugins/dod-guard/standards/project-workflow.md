@@ -29,6 +29,12 @@ whose stops then apply unchanged. The merge helper waits for every required
 check at the exact pushed head. After the merge, the merge helper run with
 `--ordinary` writes the completion record.
 
+An ordinary pull request closes exactly one issue, and the proof refuses one
+that closes none or several. When a change delivers several issues, open one
+pull request per issue. When one change has to deliver them all, keep the
+`Closes #<issue>` line of one issue, and close the others by hand after the
+merge with a comment that names the merge commit.
+
 ## Principles and source of truth
 
 - Existing repository instructions in `AGENTS.md` and `CLAUDE.md` are the
