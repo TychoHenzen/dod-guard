@@ -40,3 +40,36 @@ test("label without --out prints usage and exits 3", () => {
   assert.equal(result.status, 3);
   assert.match(result.stderr, /review-findings\.mjs label/);
 });
+
+const HEAD = "f522da2baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+test("label with --head also labels the whole-file comment posted for that head, and report lists it", () => {
+  withDir((dir) => {
+    const comments = join(dir, "comments.json");
+    const out = join(dir, "edits.json");
+    const wholeFile = `**MAJOR** a\n\n<!-- dod-guard:review-pr file-thread head=${HEAD} -->`;
+    const other =
+      "**MAJOR** b\n\n<!-- dod-guard:review-pr file-thread head=0000000000000000000000000000000000000000 -->";
+    const page = [
+      { id: 51, pull_request_review_id: 99, path: "docs/new.md", body: wholeFile },
+      { id: 52, pull_request_review_id: 98, path: "docs/new.md", body: other },
+    ];
+    writeFileSync(comments, JSON.stringify([page]));
+    const labelled = run(["label", "--review-id=7", `--comments=${comments}`, `--out=${out}`, `--head=${HEAD}`]);
+    assert.equal(labelled.status, 0, labelled.stderr);
+    assert.deepEqual(
+      JSON.parse(readFileSync(out, "utf8")).map(({ id }) => id),
+      [51],
+    );
+    const report = run(["report", "--review-id=7", `--comments=${comments}`, `--head=${HEAD}`]);
+    assert.deepEqual(
+      JSON.parse(report.stdout).map(({ id, file, line }) => [id, file, line]),
+      [["GH-51", "docs/new.md", null]],
+    );
+  });
+});
+
+test("label with a --head that is not a full SHA prints usage and exits 3", () => {
+  const result = run(["label", "--review-id=7", "--comments=c.json", "--out=e.json", "--head=abc"]);
+  assert.equal(result.status, 3);
+});

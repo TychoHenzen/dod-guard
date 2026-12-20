@@ -2,6 +2,7 @@ import { deletedPaths } from "./deleted-paths.mjs";
 import { HUNK_HEADER, recordHunkLine, startHunk } from "./diff-hunks.mjs";
 import { unquoteDiffPath } from "./diff-paths.mjs";
 import { isGeneratedPath } from "./generated-paths.mjs";
+import { quietFiles } from "./quiet-files.mjs";
 
 const SIDE_LINE_PREFIX_LENGTH = 4;
 const NEWLINE = /\r?\n/u;
@@ -52,7 +53,8 @@ function recordDiffLine(state, line, changed) {
 // Maps each post-image path, or the old path of a deleted file, to the
 // final-state line numbers the diff adds (`added`) and to the original-state
 // line numbers it removes (`removed`), and lists in diff order the paths the
-// diff deletes (`deleted`).
+// diff deletes (`deleted`) and the files it changes without adding a line,
+// with their slot text (`quiet`).
 function parseDiffLines(diff) {
   const lines = diff.split(NEWLINE);
   const changed = { added: new Map(), removed: new Map() };
@@ -66,7 +68,8 @@ function parseDiffLines(diff) {
       changed.removed.delete(path);
     }
   }
-  return { ...changed, deleted: deletedPaths(lines) };
+  const deleted = deletedPaths(lines);
+  return { ...changed, deleted, quiet: quietFiles(lines, changed, deleted) };
 }
 
 function parseChangedLines(diff) {

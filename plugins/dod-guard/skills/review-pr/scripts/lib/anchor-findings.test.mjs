@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { anchor, firstAnchor, requireAnchored } from "./anchor-findings.mjs";
+import { anchor, anchoredThreads, firstAnchor, requireAnchored } from "./anchor-findings.mjs";
 import { slotsByLens } from "./plan-slots.mjs";
 import { postedFindings } from "./posted-review.mjs";
 import { buildReview } from "./review-findings.mjs";
@@ -56,8 +56,11 @@ test("the report names the side, because a left-side line number is a line of th
 const REMOVAL_ONLY = [`diff --git a/${FIX} b/${FIX}`, `--- a/${FIX}`, `+++ b/${FIX}`, "@@ -3,2 +3,0 @@", "-x", "-y"];
 
 test("a judged BLOCKER anchors on a removed line when the diff adds none", () => {
-  const plan = [{ slot: "criterion:1", questions: REVIEWERS.map((lens, index) => question(`C${index + 1}`, lens)) }];
-  const findings = [judgment(FIX, { severity: "BLOCKER", line: 5, slot: "criterion:1" })];
+  const plan = [
+    { slot: `file:${FIX}`, questions: [question("F1", REVIEWERS[0]), question("F2", REVIEWERS[1])] },
+    { slot: "criterion:1", questions: [question("C1", REVIEWERS[2]), question("C2", REVIEWERS[3])] },
+  ];
+  const findings = [judgment(FIX, { severity: "BLOCKER", line: 5, slot: `file:${FIX}` })];
   const results = complete([{ reviewer: "review-pr-feature", findings }], slotsByLens(plan));
   const merge = { groups: [{ members: ["J1"], representative: "J1" }], scanner: [] };
   const inputs = { headSha: HEAD, scan: { violations: [] }, diff: REMOVAL_ONLY.join("\n"), plan, pbi: PBI };
@@ -67,4 +70,33 @@ test("a judged BLOCKER anchors on a removed line when the diff adds none", () =>
     payload.comments.map(({ path, line, side }) => [path, line, side]),
     [[FIX, 4, "LEFT"]],
   );
+});
+
+const noLines = { changedLines: new Map(), removedLines: new Map(), fileTargets: ["docs/new.md", "assets/a.png"] };
+
+// E5: a diff that shows no line takes the finding as a comment on the whole file.
+test("a finding cited in a file the diff does not touch sits on the first changed file when no line exists", () => {
+  const [placed] = anchoredThreads(noLines, [{ ...finding, file: "README.md", line: 12 }]);
+  assert.deepEqual(placed.anchored, { path: "docs/new.md", subject: "file" });
+  assert.match(
+    placed.body,
+    /Cited location: `README\.md:12`, which is outside the files this PR changes, so the comment/,
+  );
+});
+
+test("a finding in a changed file that shows no line sits on that whole file", () => {
+  const [placed] = anchoredThreads(noLines, [{ ...finding, file: "assets/a.png" }]);
+  assert.deepEqual(placed.anchored, { path: "assets/a.png", subject: "file" });
+  assert.match(placed.body, /The diff shows no line of this file, so the comment sits on the whole file\.$/);
+});
+
+test("a diff with a changed line keeps a finding on a line, even one cited in a file with no line", () => {
+  const withLine = { ...noLines, changedLines: new Map([["src/b.js", new Set([7])]]) };
+  const [placed] = anchoredThreads(withLine, [{ ...finding, file: "docs/new.md" }]);
+  assert.deepEqual(placed.anchored, { path: "src/b.js", line: 7, side: "RIGHT" });
+});
+
+test("a diff with no changed file at all still leaves a blocking finding unanchored and refused", () => {
+  const empty = { changedLines: new Map(), removedLines: new Map(), fileTargets: [] };
+  assert.throws(() => anchoredThreads(empty, [finding]), /No diff line can hold an inline comment/);
 });

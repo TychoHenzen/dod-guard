@@ -50,4 +50,10 @@ function unquoteDiffPath(raw) {
   return decoded.replace(SIDE_PREFIX, "");
 }
 
-export { unquoteDiffPath };
+// A `rename to` or `copy to` line names the path with no a/ or b/ prefix, and
+// quotes it the same way as a `---` line.
+function barePath(raw) {
+  return decodeQuotedPath(raw.replace(TRAILING_TERMINATOR, ""));
+}
+
+export { barePath, unquoteDiffPath };

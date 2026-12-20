@@ -52,7 +52,6 @@ function buildDeletionOnly({ path, diffLines, reviewer = "review-pr-feature", fi
 
 const where = ({ path, line, side }) => ({ path, line, side });
 const CITED_OUTSIDE = /Cited location: `src\/app\.js:9`/u;
-const IMAGE_REFUSAL = /No diff line can hold an inline comment for 1 BLOCKER or MAJOR finding\(s\): assets\//u;
 
 test("a diff that only deletes generated files and sidecars is refused", () => {
   const diff = ["packages/a/dist/old.js", "Scripts/Foo.cs.uid", "art/icon.png.import"].flatMap(deletion).join("\n");
@@ -93,17 +92,19 @@ test("a MAJOR finding on a file the deletion-only diff does not touch sits on th
   assert.match(payload.comments[0].body, CITED_OUTSIDE);
 });
 
-// A deleted image shows no line, so a thread has nowhere to sit. The build
-// refuses any diff with no added or removed line the same way (see
-// review-findings-unanchored.test.mjs).
-test("a MAJOR finding on a diff that only deletes an image is refused, because no line can hold it", () => {
-  assert.throws(
-    () =>
-      buildDeletionOnly({
-        path: "assets/old-logo.png",
-        diffLines: imageDeletion("assets/old-logo.png"),
-        findings: [judgment("assets/old-logo.png", { line: 1 })],
-      }),
-    IMAGE_REFUSAL,
+// A deleted image shows no line, so its finding goes on the whole file as its own comment
+// (see review-findings-unanchored.test.mjs).
+test("a MAJOR finding on a diff that only deletes an image is posted on the whole file", () => {
+  const { recommendation, payload, fileComments } = buildDeletionOnly({
+    path: "assets/old-logo.png",
+    diffLines: imageDeletion("assets/old-logo.png"),
+    findings: [judgment("assets/old-logo.png", { line: 1 })],
+  });
+
+  assert.equal(recommendation, "REQUEST_CHANGES");
+  assert.deepEqual(payload.comments, []);
+  assert.deepEqual(
+    fileComments.map(({ path, subject_type: subject }) => [path, subject]),
+    [["assets/old-logo.png", "file"]],
   );
 });
