@@ -5,21 +5,20 @@ import { requireScannerQuestions } from "./scanner-plan.mjs";
 // The planner does not know the status field, which the investigation step
 // fills in later, so a missing one is filled before the plan shape is checked.
 // A plan or entry of the wrong shape passes through for requirePlan to report.
-function withStatus(plan) {
-  if (!Array.isArray(plan)) {
-    return plan;
+function questionWithStatus(question) {
+  const isObject = question && typeof question === "object";
+  return isObject && question.status === undefined ? { ...question, status: "verified" } : question;
+}
+
+function entryWithStatus(entry) {
+  if (!Array.isArray(entry?.questions)) {
+    return entry;
   }
-  return plan.map((entry) => {
-    if (!Array.isArray(entry?.questions)) {
-      return entry;
-    }
-    const questions = entry.questions.map((question) =>
-      question && typeof question === "object" && question.status === undefined
-        ? { ...question, status: "verified" }
-        : question,
-    );
-    return { ...entry, questions };
-  });
+  return { ...entry, questions: entry.questions.map(questionWithStatus) };
+}
+
+function withStatus(plan) {
+  return Array.isArray(plan) ? plan.map(entryWithStatus) : plan;
 }
 
 function countQuestions(plan) {
