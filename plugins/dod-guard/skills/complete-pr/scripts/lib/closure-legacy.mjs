@@ -24,7 +24,7 @@ function readChecks(runner, repository, pull) {
   if (!(pull?.merged_at && FULL_SHA.test(pull.head?.sha ?? ""))) {
     return null;
   }
-  const target = { baseBranch: pull.base?.ref, headSha: pull.head.sha };
+  const target = { baseBranch: pull.base?.ref, baseSha: pull.base?.sha, headSha: pull.head.sha };
   return readMergedRequiredChecks(repository, target, guardedRunner(runner));
 }
 

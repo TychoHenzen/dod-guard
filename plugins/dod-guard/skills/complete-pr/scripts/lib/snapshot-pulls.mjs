@@ -1,4 +1,5 @@
 import { isRepositoryName } from "../../../../lib/repository-identity.mjs";
+import { createCheckHistory } from "./check-history.mjs";
 import { sameRepository } from "./project-reads.mjs";
 import { readMergedRequiredChecks } from "./required-checks.mjs";
 import { atEndpoint, readFailure } from "./snapshot-failure.mjs";
@@ -27,14 +28,14 @@ function mergedAtOf(pull) {
 }
 
 // Only a merged pull request has required checks to read; an open one has none to satisfy yet.
-// The merged reader drops a currently required check that never ran on the head, so a check
-// added to branch protection later does not fail an older delivery.
-function requiredChecksOf(pull, { repository, head, base, read }) {
+// The merged reader drops a currently required check that never ran on the head and had not run in the
+// repository before the merge, so a check added to branch protection later does not fail an older delivery.
+function requiredChecksOf(pull, { repository, head, base, read, history }) {
   if (!isMerged(pull)) {
     return null;
   }
   return atEndpoint(`repos/${repository}/commits/${head.sha}`, () =>
-    readMergedRequiredChecks(repository, { baseBranch: base.ref, headSha: head.sha }, read),
+    readMergedRequiredChecks(repository, { baseBranch: base.ref, baseSha: base.sha, headSha: head.sha }, read, history),
   );
 }
 
@@ -47,7 +48,7 @@ function headOf(pull, number, endpoint) {
 }
 
 // One target pull request, from the full REST pull request object its Project item links.
-function pullRequestRecord(pull, { repository, number, endpoint, read }) {
+function pullRequestRecord(pull, { repository, number, endpoint, read, history }) {
   const head = headOf(pull, number, endpoint);
   const base = { ref: pull.base?.ref, sha: pull.base?.sha };
   if (![pull.state, head.ref, head.sha, base.ref, base.sha].every(nonBlank)) {
@@ -61,7 +62,7 @@ function pullRequestRecord(pull, { repository, number, endpoint, read }) {
     head,
     base,
     mergeCommit: mergeCommitOf(pull),
-    requiredChecks: requiredChecksOf(pull, { repository, head, base, read }),
+    requiredChecks: requiredChecksOf(pull, { repository, head, base, read, history }),
   };
 }
 
@@ -81,8 +82,9 @@ function collectItemPulls(records, { item, pulls }, context) {
 // from another repository is a relation the planner reports, not a record the snapshot lists.
 export function pullRequestRecords(targets, context) {
   const records = new Map();
+  const shared = { ...context, history: createCheckHistory() };
   for (const target of targets) {
-    collectItemPulls(records, target, context);
+    collectItemPulls(records, target, shared);
   }
   return [...records.values()];
 }

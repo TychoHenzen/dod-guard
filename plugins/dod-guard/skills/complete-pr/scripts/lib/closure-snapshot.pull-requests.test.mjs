@@ -87,3 +87,39 @@ test("AC-05: a merged pull request is not judged on a required check that never 
     [CHECKS, CHECKS],
   );
 });
+
+const PRIOR = "e0".repeat(20);
+
+function priorRun(name) {
+  return ok([{ total_count: 1, check_runs: [{ name, head_sha: PRIOR, status: "completed", conclusion: "success" }] }]);
+}
+
+test("PBI #1490 E2: a merged pull request that predates every required check carries the predates marker", () => {
+  const routes = fixtureRoutes();
+  routes[ENDPOINT.protection] = ok({ contexts: ["quality-guard"] });
+  const merged = build(routes).pullRequests.filter(({ mergedAt }) => mergedAt !== null);
+  assert.deepEqual(
+    merged.map(({ requiredChecks }) => requiredChecks),
+    [
+      { checks: [], predatesRequiredChecks: true },
+      { checks: [], predatesRequiredChecks: true },
+    ],
+  );
+});
+
+test("PBI #1490 Keeps: a check that ran before the merge stays MISSING on a merged head without it", () => {
+  const routes = fixtureRoutes();
+  routes[ENDPOINT.protection] = ok({ contexts: ["build-test", "lint", "quality-guard"] });
+  routes[ENDPOINT.history(BASE_SHA)] = ok([{ sha: PRIOR }]);
+  routes[ENDPOINT.checkRuns(PRIOR)] = priorRun("quality-guard");
+  routes[ENDPOINT.statuses(PRIOR)] = ok([{ sha: PRIOR, state: "success", statuses: [] }]);
+  const merged = build(routes).pullRequests.filter(({ mergedAt }) => mergedAt !== null);
+  const missing = { bucket: "unknown", name: "quality-guard", state: "MISSING" };
+  assert.deepEqual(
+    merged.map(({ requiredChecks }) => requiredChecks),
+    [
+      [...CHECKS, missing],
+      [...CHECKS, missing],
+    ],
+  );
+});

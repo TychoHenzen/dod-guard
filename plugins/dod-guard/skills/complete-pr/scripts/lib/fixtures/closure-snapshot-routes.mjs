@@ -11,6 +11,7 @@ import {
   SERVER_ERROR,
 } from "../closure-snapshot.test-support.mjs";
 import {
+  BASE_SHA,
   checkRunsReply,
   commitStatusReply,
   fieldPages,
@@ -60,6 +61,7 @@ function healthyRoutes(pages) {
     [ENDPOINT.branches]: ok([[branch(OWN_BRANCH), branch("codex/11-stalled")]]),
     [ENDPOINT.openPulls]: pullFrom(REPO),
     [ENDPOINT.protection]: ok({ contexts: ["build-test", "lint"] }),
+    [ENDPOINT.history(BASE_SHA)]: ok([]),
     [ENDPOINT.checkRuns(HEAD[21])]: checkRunsReply(HEAD[21]),
     [ENDPOINT.statuses(HEAD[21])]: commitStatusReply(HEAD[21]),
     [ENDPOINT.checkRuns(HEAD[23])]: checkRunsReply(HEAD[23]),

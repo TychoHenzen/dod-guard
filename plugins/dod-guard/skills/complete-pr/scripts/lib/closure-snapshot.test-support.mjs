@@ -22,6 +22,7 @@ const ENDPOINT = {
   openPulls: `repos/${REPO}/pulls?state=open&per_page=100`,
   protection: `repos/${REPO}/branches/master/protection/required_status_checks`,
   checkRuns: (sha) => `repos/${REPO}/commits/${sha}/check-runs?per_page=100`,
+  history: (baseSha) => `repos/${REPO}/commits?sha=${baseSha}&per_page=20`,
   statuses: (sha) => `repos/${REPO}/commits/${sha}/status?per_page=100`,
 };
 

@@ -10,6 +10,7 @@ const MERGE = "b".repeat(SHA_LENGTH);
 const REPOS_PATH = /^repos\//;
 const ISSUE_COMMENTS = /\/issues\/61\/comments/;
 const PULL_COMMITS = /\/pulls\/62\/commits/;
+const COMMIT_HISTORY = /^repos\/o\/r\/commits\?sha=/;
 const CHECK_RUNS = /^repos\/o\/r\/commits\/([0-9a-f]{40})\/check-runs/;
 const COMMIT_STATUS = /^repos\/o\/r\/commits\/([0-9a-f]{40})\/status/;
 const BODY_PREFIX = "body=";
@@ -48,7 +49,8 @@ function answerWrite(state, { method, endpoint, args }) {
 
 function checkRunsReply(state, sha) {
   const run = { name: "build-test", head_sha: sha, status: "completed", conclusion: state.checkConclusion };
-  return reply([{ total_count: 1, check_runs: [run] }]);
+  const runs = state.runsOn ? state.runsOn(sha, run) : [run];
+  return reply([{ total_count: runs.length, check_runs: runs }]);
 }
 
 const SHA_READS = [
@@ -80,11 +82,16 @@ function answerRead(state, endpoint) {
   if (exact) {
     return reply(exact());
   }
+  if (COMMIT_HISTORY.test(endpoint)) {
+    return reply(state.history ?? []);
+  }
   return shaRead(state, endpoint) ?? NOT_FOUND;
 }
 
 // The runner answers every gh call from state. Only the comments and commits reads answer with their lists
 // (state.commits holds the pull request's commits, none by default); the check-run and status reads also slurp pages.
+// state.history lists the base branch commits before the pull request (none by default), and state.runsOn(sha, run)
+// replaces the one passing build-test run that every commit holds by default.
 function runnerOf(state) {
   return (args) => {
     state.calls.push(args);

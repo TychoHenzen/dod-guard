@@ -1,7 +1,11 @@
 // biome-ignore-all lint/style/useNamingConvention: object keys mirror the GitHub REST field names.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createRestChecksRunner, exactHeadPullRequest } from "./fixtures/required-checks-runners.mjs";
+import {
+  checkRunsResponse,
+  createRestChecksRunner,
+  exactHeadPullRequest,
+} from "./fixtures/required-checks-runners.mjs";
 import { readMergedRequiredChecks, readRequiredChecks } from "./required-checks.mjs";
 
 const twoRequiredChecks = {
@@ -55,8 +59,40 @@ test("readMergedRequiredChecks keeps a DUPLICATE entry for two unordered runs th
   assert.deepEqual(mergedReader(runnerWithRuns(runs)), [{ bucket: "unknown", name: "build-test", state: "DUPLICATE" }]);
 });
 
-test("readMergedRequiredChecks returns an empty list when no required check ran on the head", () => {
-  assert.deepEqual(mergedReader(runnerWithRuns([])), []);
+// A runner whose protection requires the two checks, whose head holds `runs`, and whose base branch
+// history holds one commit that carries `earlierRuns`.
+function runnerWithHistory(runs, earlierRuns) {
+  const { runner } = createRestChecksRunner({
+    checkRunResponses: [checkRunsResponse(runs), checkRunsResponse(earlierRuns)],
+    history: [{ sha: "base-1" }],
+    protection: twoRequiredChecks,
+  });
+  return runner;
+}
+
+test("readMergedRequiredChecks marks a pull request that merged before any required check ever ran", () => {
+  assert.deepEqual(mergedReader(runnerWithRuns([])), { checks: [], predatesRequiredChecks: true });
+});
+
+test("readMergedRequiredChecks keeps a check MISSING when it had already run before the merge", () => {
+  const earlier = [headRun("quality-guard", { head_sha: "base-1" })];
+  assert.deepEqual(mergedReader(runnerWithHistory([headRun("build-test")], earlier)), [
+    { bucket: "pass", name: "build-test", state: "SUCCESS" },
+    { bucket: "unknown", name: "quality-guard", state: "MISSING" },
+  ]);
+});
+
+test("readMergedRequiredChecks gives no predates marker when the head lacks a check that ran earlier", () => {
+  const earlier = [headRun("build-test", { head_sha: "base-1" }), headRun("quality-guard", { head_sha: "base-1" })];
+  assert.deepEqual(mergedReader(runnerWithHistory([], earlier)), [
+    { bucket: "unknown", name: "build-test", state: "MISSING" },
+    { bucket: "unknown", name: "quality-guard", state: "MISSING" },
+  ]);
+});
+
+test("readMergedRequiredChecks keeps a branch with no required checks at an empty list", () => {
+  const { runner } = createRestChecksRunner({ checkRunResponses: [checkRunsResponse([])], protection: { checks: [] } });
+  assert.deepEqual(mergedReader(runner), []);
 });
 
 test("readMergedRequiredChecks reads a required check that later gains a run by that run", () => {

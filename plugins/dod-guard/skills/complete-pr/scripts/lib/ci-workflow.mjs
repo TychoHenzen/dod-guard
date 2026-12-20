@@ -1,8 +1,8 @@
 // The ci.yml Actions workflow of one repository: its runs for a head, its check runs, and a dispatch.
 import { actionsRunId } from "./actions-run-link.mjs";
 import { isCiWorkflowPath } from "./ci-workflow-runs.mjs";
+import { readExactHeadCheckRuns } from "./commit-check-reads.mjs";
 import { ghJson, ghJsonPages, githubResponseContractError, readNamed } from "./gh-runner.mjs";
-import { readExactHeadCheckRuns } from "./required-checks.mjs";
 
 function actionsRunIds(checkRuns) {
   return [...new Set(checkRuns.map(actionsRunId).filter(Boolean))];
