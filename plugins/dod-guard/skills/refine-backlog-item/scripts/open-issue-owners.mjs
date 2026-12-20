@@ -4,30 +4,17 @@
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
-import { readTextFile } from "../../../lib/read-text.mjs";
 import { errorMessage, ghJsonArrayPages, runGh } from "../../complete-pr/scripts/lib/gh-runner.mjs";
+import { normalizePath, readTerms, termMatchers } from "./owner-terms.mjs";
+import { readRepositoryFiles } from "./repository-files.mjs";
 
 const USAGE = `usage: open-issue-owners.mjs --repository=<owner/name> --issue=<number> --terms-file=<path>
+Run it from the checkout: it lists the files there to tell a distinctive file name from a common one.
 The terms file holds one planned path or symbol per line, as UTF-8 text.
 Exit 0: no other open issue names a term. 1: candidates printed. 2: usage error, unreadable terms file or failed read.`;
 
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/u;
 const ISSUE_NUMBER = /^[1-9]\d*$/u;
-const LINE_BREAK = /\r?\n/u;
-
-// Issues cite a file from their own root and often with backslashes, so a path matches on its last two
-// parts only. Two parts keep a common file name such as index.ts from matching every issue.
-function searchNeedle(term) {
-  const parts = term.trim().replaceAll("\\", "/").toLowerCase().split("/").filter(Boolean);
-  return parts.slice(-2).join("/");
-}
-
-function readTerms(path) {
-  return readTextFile(path)
-    .split(LINE_BREAK)
-    .map((line) => line.trim())
-    .filter(Boolean);
-}
 
 // One list read instead of a search query per term: search lags behind a newly opened issue, and the
 // REST issue list also returns pull requests, which cannot own a scope.
@@ -36,11 +23,11 @@ function readOpenIssues(repository, run = runGh) {
   return entries.filter((entry) => !("pull_request" in entry));
 }
 
-function scopeOwners({ issues, terms, issue }) {
-  const needles = terms.map((term) => [term, searchNeedle(term)]);
+function scopeOwners({ issues, terms, issue, files }) {
+  const matchers = termMatchers(terms, files);
   const owners = issues.flatMap((entry) => {
-    const text = `${entry.title}\n${entry.body ?? ""}`.replaceAll("\\", "/").toLowerCase();
-    const matched = needles.filter(([, needle]) => text.includes(needle)).map(([term]) => term);
+    const text = normalizePath(`${entry.title}\n${entry.body ?? ""}`);
+    const matched = matchers.filter(({ matches }) => matches(text)).map(({ term }) => term);
     if (entry.number === issue || matched.length === 0) {
       return [];
     }
@@ -66,25 +53,44 @@ function usageProblem(args) {
   return null;
 }
 
-function main() {
-  const args = parseArgs(process.argv.slice(2));
+// Reports a flag problem itself and returns null, so main stops before any read.
+function readOptions(argv) {
+  const args = parseArgs(argv);
   const problem = usageProblem(args);
   if (problem) {
     process.stderr.write(`${problem}\n${USAGE}\n`);
     process.exitCode = 2;
+    return null;
+  }
+  return { repository: args.repository, issue: Number(args.issue), termsFile: args["terms-file"] };
+}
+
+// The whole read-and-search of the command, with the file and issue reads injected so a test can run it without
+// git or GitHub. Returns the text the command prints and its exit code, and throws what a failed read throws.
+function searchOwners(
+  { repository, issue, termsFile },
+  { readFiles = readRepositoryFiles, readIssues = readOpenIssues } = {},
+) {
+  const terms = readTerms(termsFile);
+  if (terms.length === 0) {
+    throw new Error("--terms-file names no term");
+  }
+  const files = readFiles();
+  const issues = readIssues(repository);
+  const owners = scopeOwners({ issues, terms, issue, files });
+  const report = { repository, issue, searched: issues.length, terms, owners };
+  return { output: `${JSON.stringify(report, null, 2)}\n`, exitCode: Number(owners.length > 0) };
+}
+
+function main() {
+  const options = readOptions(process.argv.slice(2));
+  if (options === null) {
     return;
   }
-  const { repository } = args;
-  const issue = Number(args.issue);
   try {
-    const terms = readTerms(args["terms-file"]);
-    if (terms.length === 0) {
-      throw new Error("--terms-file names no term");
-    }
-    const issues = readOpenIssues(repository);
-    const owners = scopeOwners({ issues, terms, issue });
-    process.stdout.write(`${JSON.stringify({ repository, issue, searched: issues.length, terms, owners }, null, 2)}\n`);
-    process.exitCode = owners.length > 0 ? 1 : 0;
+    const { output, exitCode } = searchOwners(options);
+    process.stdout.write(output);
+    process.exitCode = exitCode;
   } catch (error) {
     process.stderr.write(`${errorMessage(error)}\n`);
     process.exitCode = 2;
@@ -96,4 +102,5 @@ if (import.meta.url === invoked) {
   main();
 }
 
-export { readOpenIssues, readTerms, scopeOwners, searchNeedle };
+export { searchNeedle } from "./owner-terms.mjs";
+export { readOpenIssues, readTerms, scopeOwners, searchOwners };

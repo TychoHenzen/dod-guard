@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { acceptanceCriteria, markdownSection } from "./acceptance-criteria.mjs";
+import { acceptanceCriteria, acceptanceItems, markdownSection } from "./acceptance-criteria.mjs";
 
 test("markdownSection returns one heading's text and matches the heading literally", () => {
   const body = [
@@ -182,4 +182,25 @@ test("a nested checkbox is its own item and takes the lines that follow it", () 
     { text: "AC-01 parent", checked: false },
     { text: "nested child\n    detail of the child", checked: true },
   ]);
+});
+
+test("acceptanceItems names the item a nested checkbox sits under", () => {
+  const body = [
+    "## Acceptance criteria",
+    "- [x] top",
+    "  - [x] child",
+    "    - [ ] grandchild",
+    "  - [ ] second child",
+    "- [ ] next top",
+  ].join("\n");
+  assert.deepEqual(
+    acceptanceItems(body).map(({ text, parent }) => [text, parent]),
+    [
+      ["top", null],
+      ["child", 0],
+      ["grandchild", 1],
+      ["second child", 0],
+      ["next top", null],
+    ],
+  );
 });

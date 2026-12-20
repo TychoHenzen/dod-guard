@@ -73,27 +73,47 @@ const CHECKBOX_ITEM = /^\s*- \[([ xX])\](.*)$/;
 const INDENTED = /^[ \t]+\S/;
 
 // Returns every checkbox item under `## Acceptance criteria`, in document
-// order, as { text, checked }. A checkbox inside a fenced example is skipped.
-// An indented line after a checkbox line (a wrapped line or a nested bullet)
-// belongs to that item and joins its text with a newline, up to the next
-// checkbox item or the next unindented non-blank line. A nested checkbox is
-// its own item. Fenced lines are never part of an item.
-function acceptanceCriteria(body) {
+// order, as { text, checked, parent }. A checkbox inside a fenced example is
+// skipped. An indented line after a checkbox line (a wrapped line or a nested
+// bullet) belongs to that item and joins its text with a newline, up to the
+// next checkbox item or the next unindented non-blank line. A nested checkbox
+// is its own item, and its `parent` is the index of the item it sits under
+// (the nearest earlier item with less indent), or null for a top-level item.
+// Fenced lines are never part of an item.
+// ASSUMPTION: indent is the count of leading whitespace characters, so a tab
+// counts as one space; a mix of tabs and spaces can misplace a nested box.
+function acceptanceItems(body) {
   const items = [];
-  let open = null;
+  const open = [];
   const unfenced = markedLines(markdownSection(body, "Acceptance criteria")).filter((line) => !line.fenced);
   for (const line of unfenced) {
     const match = CHECKBOX_ITEM.exec(line.text);
+    const indent = line.text.length - line.text.trimStart().length;
     if (match !== null) {
-      open = { first: match[2].trim(), rest: [], checked: match[1] !== " " };
-      items.push(open);
-    } else if (open !== null && INDENTED.test(line.text)) {
-      open.rest.push(line.text.trimEnd());
+      while (open.length > 0 && open.at(-1).indent >= indent) {
+        open.pop();
+      }
+      const item = {
+        first: match[2].trim(),
+        rest: [],
+        checked: match[1] !== " ",
+        indent,
+        parent: open.at(-1)?.at ?? null,
+      };
+      open.push({ indent, at: items.length, item });
+      items.push(item);
+    } else if (open.length > 0 && INDENTED.test(line.text)) {
+      open.at(-1).item.rest.push(line.text.trimEnd());
     } else if (line.text.trim() !== "") {
-      open = null;
+      open.length = 0;
     }
   }
-  return items.map(({ first, rest, checked }) => ({ text: [first, ...rest].join("\n"), checked }));
+  return items.map(({ first, rest, checked, parent }) => ({ text: [first, ...rest].join("\n"), checked, parent }));
 }
 
-export { acceptanceCriteria, lines, markdownSection, markedLines, sectionBounds };
+// The same items without their nesting: { text, checked }, in document order.
+function acceptanceCriteria(body) {
+  return acceptanceItems(body).map(({ text, checked }) => ({ text, checked }));
+}
+
+export { acceptanceCriteria, acceptanceItems, lines, markdownSection, markedLines, sectionBounds };
