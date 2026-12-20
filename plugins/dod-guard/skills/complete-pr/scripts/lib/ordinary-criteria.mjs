@@ -1,7 +1,7 @@
 // Compares the issue's `## Acceptance criteria` checklist with the one in the pull request body, for the
 // ordinary path. Every function here is pure: the caller reads GitHub and passes the issue and the pull
 // request in.
-import { acceptanceCriteria } from "../../../../lib/acceptance-criteria.mjs";
+import { acceptanceCriteria, acceptanceItems } from "../../../../lib/acceptance-criteria.mjs";
 
 const BULLET = /^(?:[-*+]|\d+[.)])\s+/;
 
@@ -27,21 +27,45 @@ function nestedLines(raw, wanted) {
   return [];
 }
 
+// Whether an item sits anywhere below another one in the checklist.
+function isUnder(items, item, ancestor) {
+  for (let at = item.parent; at !== null; at = items[at].parent) {
+    if (at === ancestor.at) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// A checkbox nested under a criterion that the issue does not list as a criterion of its own. It is a
+// nested line of that criterion, not an item of its own, so it can neither pass as checked nor count as an
+// extra unchecked item.
+function strayChildren(items, item, wanted) {
+  return items.filter((child) => isUnder(items, child, item) && !wanted.includes(child.key));
+}
+
 // The pull request item that stands for one criterion, with the lines nested under it. An item with the
 // same text counts first. Otherwise the item whose first lines read as the criterion counts, and its
-// extra lines are the nested ones.
-function matchCriterion(items, wanted) {
+// extra lines are the nested ones. A nested checkbox the issue does not list adds its text to those lines.
+function findItem(items, wanted) {
   const exact = items.findLast((item) => item.key === wanted);
   if (exact) {
     return { item: exact, nested: [] };
   }
-  for (const item of items) {
-    const nested = nestedLines(item.text, wanted);
-    if (nested.length > 0) {
-      return { item, nested };
-    }
+  return items.map((item) => ({ item, nested: nestedLines(item.text, wanted) })).find((hit) => hit.nested.length > 0);
+}
+
+function matchCriterion(items, wanted, allWanted) {
+  const found = findItem(items, wanted);
+  if (!found) {
+    return null;
   }
-  return null;
+  const stray = strayChildren(items, found.item, allWanted);
+  return {
+    item: found.item,
+    nested: [...found.nested, ...stray.map((child) => child.key)],
+    claimed: [found.item, ...stray],
+  };
 }
 
 const ONE_LINE = { subject: "a nested line", verb: "makes", object: "that line" };
@@ -80,7 +104,7 @@ function criterionGaps(match, text) {
 // An extra item the pull request adds may stay only when it is checked. An item that stands for a
 // criterion is judged with that criterion, so it never counts again as an extra.
 function extraGaps(items, wanted, matches) {
-  const claimed = new Set(matches.map((match) => match?.item));
+  const claimed = new Set(matches.flatMap((match) => match?.claimed ?? []));
   return items
     .filter((item) => !(item.checked || wanted.includes(item.key) || claimed.has(item)))
     .map((item) => `unchecked item in the pull request body: ${item.key}`);
@@ -94,8 +118,8 @@ function acceptanceGaps(live) {
   if (wanted.length === 0) {
     return [`issue #${live.issueNumber} has no ## Acceptance criteria checklist`];
   }
-  const items = acceptanceCriteria(live.pull?.body).map((item) => ({ ...item, key: normalized(item.text) }));
-  const matches = wanted.map((text) => matchCriterion(items, text));
+  const items = acceptanceItems(live.pull?.body).map((item, at) => ({ ...item, at, key: normalized(item.text) }));
+  const matches = wanted.map((text) => matchCriterion(items, text, wanted));
   const gaps = wanted.flatMap((text, at) => criterionGaps(matches[at], text));
   return [...gaps, ...extraGaps(items, wanted, matches)];
 }

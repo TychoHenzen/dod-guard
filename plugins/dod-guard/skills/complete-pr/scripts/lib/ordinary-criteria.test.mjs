@@ -111,3 +111,33 @@ test("an extra unchecked item with a nested line is still refused", () => {
   });
   assert.deepEqual(reasons, ["unchecked item in the pull request body: Docs updated. - see the readme"]);
 });
+
+test("a checked nested checkbox under a checked criterion is refused by name, not passed", () => {
+  const reasons = gaps({
+    issue: [[false, WRECK]],
+    pull: [[true, `${WRECK}\n  - [x] ${EVIDENCE}`]],
+  });
+  assert.deepEqual(reasons, [
+    `acceptance criterion "${WRECK}" has a nested line "${EVIDENCE}" under it in the pull request body, ` +
+      "which makes its text differ from the issue's; move that line out of the checklist",
+  ]);
+});
+
+test("an unchecked nested checkbox is named under its criterion and is no extra item", () => {
+  const reasons = gaps({
+    issue: [[false, WRECK]],
+    pull: [[true, `${WRECK}\n  - [ ] ${EVIDENCE}`]],
+  });
+  assert.equal(reasons.length, 1, reasons.join("\n"));
+  assert.ok(reasons[0].includes(`has a nested line "${EVIDENCE}" under it`), reasons[0]);
+});
+
+test("a nested checkbox the issue lists as a criterion of its own is not a stray nested line", () => {
+  const body = `${WRECK}\n  - [x] ${OTHER}`;
+  assert.deepEqual(gaps({ issue: [[false, `${WRECK}\n  - [ ] ${OTHER}`]], pull: [[true, body]] }), []);
+  const issue = [
+    [false, WRECK],
+    [false, OTHER],
+  ];
+  assert.deepEqual(gaps({ issue, pull: [[true, body]] }), []);
+});
