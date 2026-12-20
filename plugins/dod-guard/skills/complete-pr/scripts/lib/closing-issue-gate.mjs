@@ -1,6 +1,7 @@
 // The closing-issue checks before and after the merge. Both count only the closing issues of the pull request's
 // own repository: the linked-issue read names another repository's issue as skipped and never reads it.
 import { stop } from "./completion-error.mjs";
+import { severalIssuesText } from "./several-issues.mjs";
 
 const NO_LINKED_ISSUE_NOTE =
   " A pull request deliberately opened without a backlog issue can pass --no-linked-issue instead.";
@@ -14,7 +15,8 @@ function missingClosingIssueMessage(pullNumber) {
 }
 
 // A merge cannot be undone, so a pull request that closes no issue to record must stop before the first mutation,
-// unless the caller said this pull request has no issue to close.
+// unless the caller said this pull request has no issue to close. The ordinary route also stops here when the pull
+// request closes several issues, so the refusal never depends on the caller having run ordinary-proof.mjs first.
 async function requireClosingIssue(client, pullNumber, options = {}) {
   if (options.noLinkedIssue) {
     return;
@@ -22,6 +24,10 @@ async function requireClosingIssue(client, pullNumber, options = {}) {
   const { linkedIssues } = await client.getLinkedIssues(pullNumber);
   if (linkedIssues.length === 0) {
     stop("missing_linked_issue", missingClosingIssueMessage(pullNumber));
+  }
+  if (options.completion?.ordinary && linkedIssues.length > 1) {
+    const numbers = linkedIssues.map(({ number }) => number);
+    stop("several_linked_issues", `Pull request #${pullNumber} ${severalIssuesText(numbers, client.repository)}`);
   }
 }
 

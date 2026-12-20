@@ -10,11 +10,14 @@ import { createCompletionRecorder } from "./completion-recorder.mjs";
 import { CLOSING_ISSUE, closingComments } from "./harness/closure-completion-cases.mjs";
 import { mergeResult, REPOSITORY } from "./harness/closure-deliveries.mjs";
 import { fakeGitHub } from "./harness/closure-fake-github.mjs";
-import { HEAD, MERGE, REPO } from "./harness/closure-legacy-fake-gh.mjs";
+import { HEAD, ISSUE, MERGE, PULL, REPO } from "./harness/closure-legacy-fake-gh.mjs";
 import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
 import { ordinaryFixture } from "./ordinary.test-support.mjs";
 
 const CHILD_ISSUE = 777;
+const SECOND_ISSUE = 63;
+const SEVERAL_ISSUES = /closes #61 and #63 in o\/r, and a pull request may close only one issue/;
+const NO_ISSUE = /closes no issue to record/;
 const PENDING_ROWS_OPEN = /"pendingRows": \[\n {4}"AC-11"\n {2}\]/;
 const NO_MATRIX = /has no ## Acceptance matrix section/;
 const MATRIX_ROWS = '[{"id":"AC-01","status":"pass"},{"id":"AC-11","status":"unverified"}]';
@@ -52,7 +55,7 @@ test("the structured route records the closing issue and each child with the mat
   assert.match(recordComments(closingComments(github), "completion")[0].body, PENDING_ROWS_OPEN);
 });
 
-test("the ordinary route records each linked closing issue as an ordinary delivery", () => {
+test("the ordinary route records the one linked closing issue as an ordinary delivery", () => {
   const fixture = ordinaryFixture({ merged: true });
   const recorder = createCompletionRecorder(route({ ordinary: true, repository: REPO }), fixture.runner);
   const merge = {
@@ -63,6 +66,24 @@ test("the ordinary route records each linked closing issue as an ordinary delive
   };
 
   assert.deepEqual(recorder.record(merge), { records: [{ issue: 61, action: "posted" }], ordinary: true });
+});
+
+test("the ordinary route stops without a record when the merge closed several issues or none", () => {
+  const fixture = ordinaryFixture({ merged: true });
+  const recorder = createCompletionRecorder(route({ ordinary: true, repository: REPO }), fixture.runner);
+  const closing = (...numbers) => ({
+    linkedIssues: numbers.map((number) => ({ number, state: "CLOSED" })),
+    mergeCommitSha: MERGE,
+    pullNumber: PULL,
+    trustedHead: HEAD,
+  });
+
+  assert.throws(() => recorder.record(closing(ISSUE, SECOND_ISSUE)), {
+    code: "ordinary_issue_count",
+    message: SEVERAL_ISSUES,
+  });
+  assert.throws(() => recorder.record(closing()), { code: "ordinary_issue_count", message: NO_ISSUE });
+  assert.deepEqual(fixture.state.writes, []);
 });
 
 test("a handoff with no acceptance matrix stops before any GitHub call", () => {

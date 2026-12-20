@@ -42,24 +42,42 @@ function readOwnIssue(repository, number, commandRunner) {
 }
 
 // The issue references text names after a closing keyword, with the default repository filled in.
-export function closingReferences(text, defaultRepository) {
+function closingReferences(text, defaultRepository) {
   return [...closingMatches(text)].map((match) => referenceOf(match, defaultRepository));
+}
+
+// Every closing reference in the pull request body and its commit messages, keyed by repository and number.
+function readClosingReferences(repository, pullNumber, pull, commandRunner) {
+  const references = new Map();
+  collectClosingReferences(references, pull?.body, repository);
+  const commitsEndpoint = `repos/${repository}/pulls/${pullNumber}/commits?per_page=100`;
+  for (const commit of ghJsonArrayPages(commitsEndpoint, commandRunner)) {
+    collectClosingReferences(references, commit?.commit?.message, repository);
+  }
+  return [...references.values()];
+}
+
+function isOwn(repository) {
+  return (reference) => sameRepository(reference.repository, repository);
+}
+
+// The numbers of the issues of its own repository that the pull request closes, from its body and its commit
+// messages the way GitHub and the merge helper count them, each once. The ordinary proof counts with this, so
+// a commit that closes a second issue is refused before the merge and not found by the recorder after it.
+function ownClosingNumbers(repository, pullNumber, pull, commandRunner) {
+  return readClosingReferences(repository, pullNumber, pull, commandRunner)
+    .filter(isOwn(repository))
+    .map(({ number }) => number);
 }
 
 // Reads the closing issues of the pull request's own repository, which every merge check and completion record
 // uses, and names each closing issue of another repository as skipped without reading it. A record in another
 // repository never takes part in a decision (standards/project-workflow.md), and the run may have no access there,
 // so that issue's state must not decide how a merge starts or ends.
-export function readLinkedIssues(repository, pullNumber, commandRunner) {
-  const pullEndpoint = `repos/${repository}/pulls/${pullNumber}`;
-  const { data: pull } = ghJson(["api", pullEndpoint], [0], commandRunner);
-  const references = new Map();
-  collectClosingReferences(references, pull?.body, repository);
-  for (const commit of ghJsonArrayPages(`${pullEndpoint}/commits?per_page=100`, commandRunner)) {
-    collectClosingReferences(references, commit?.commit?.message, repository);
-  }
-  const closing = [...references.values()];
-  const own = (reference) => sameRepository(reference.repository, repository);
+function readLinkedIssues(repository, pullNumber, commandRunner) {
+  const { data: pull } = ghJson(["api", `repos/${repository}/pulls/${pullNumber}`], [0], commandRunner);
+  const closing = readClosingReferences(repository, pullNumber, pull, commandRunner);
+  const own = isOwn(repository);
   return {
     linkedIssues: closing.filter(own).map(({ number }) => readOwnIssue(repository, number, commandRunner)),
     skippedIssues: closing
@@ -67,3 +85,5 @@ export function readLinkedIssues(repository, pullNumber, commandRunner) {
       .map((reference) => ({ issue: `${reference.repository}#${reference.number}`, reason: OTHER_REPOSITORY })),
   };
 }
+
+export { closingReferences, ownClosingNumbers, readLinkedIssues };
