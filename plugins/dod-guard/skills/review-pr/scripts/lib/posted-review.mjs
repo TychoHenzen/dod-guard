@@ -1,4 +1,5 @@
 import { MARKER } from "./review-body.mjs";
+import { belongsToReview } from "./visible-ids.mjs";
 
 // Reading back a review this skill already posted: the marked review itself,
 // and the findings its inline threads carry.
@@ -21,14 +22,15 @@ function existingReview(reviews) {
   return { found: false };
 }
 
-function postedFindings(reviewId, reviewComments) {
+// A whole-file comment has no line, so its line is null.
+function postedFindings(reviewId, reviewComments, headSha) {
   return reviewComments
-    .filter((comment) => comment.pull_request_review_id === reviewId && !comment.in_reply_to_id)
+    .filter((comment) => belongsToReview(comment, reviewId, headSha))
     .map((comment) => ({
       id: `GH-${comment.id}`,
       severity: comment.body.match(SEVERITY_PREFIX)?.[1] ?? "MINOR",
       file: comment.path,
-      line: comment.line ?? comment.original_line,
+      line: comment.line ?? comment.original_line ?? null,
       side: comment.side,
       url: comment.html_url,
     }));

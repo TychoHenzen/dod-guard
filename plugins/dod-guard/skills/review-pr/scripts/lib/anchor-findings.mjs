@@ -1,6 +1,7 @@
 // GitHub attaches an inline review comment only to a line the diff shows: a line it adds (side RIGHT) or a
 // line it removes (side LEFT). A finding goes on its own file first, so a file the PR only trims still gets
-// a thread on that file and its GH-<id>.
+// a thread on that file and its GH-<id>. A diff that shows no line at all, such as a rename, takes the finding as
+// a comment on the whole file, which GitHub allows without a line.
 import { shownPath } from "./finding-text.mjs";
 
 function nearestLine(lines, wanted) {
@@ -42,10 +43,21 @@ function relocated(chosen, finding) {
 
 function citedNote(finding, chosen) {
   const cited = `\n\nCited location: \`${shownPath(finding.file)}:${finding.line}\``;
+  if (chosen.subject === "file") {
+    return chosen.path === finding.file
+      ? `${cited}. The diff shows no line of this file, so the comment sits on the whole file.`
+      : `${cited}, which is outside the files this PR changes, so the comment sits on the first changed file.`;
+  }
   if (chosen.side === "LEFT" && chosen.path === finding.file) {
     return `${cited}. This PR only removes lines from this file, so the comment sits on the nearest removed line.`;
   }
   return `${cited}, which is outside the lines this PR changes.`;
+}
+
+// A whole-file comment, on the finding's own file when the diff changes it, else on the first changed file.
+function fileAnchor(finding, targets) {
+  const path = targets.includes(finding.file) ? finding.file : targets[0];
+  return path === undefined ? null : { path, subject: "file" };
 }
 
 // A caller passes no fallback for a finding that must not leave its file.
@@ -80,10 +92,15 @@ function requireAnchored(findings) {
 //
 // A thread that still has no line refuses the build. Scanner groups are never
 // BLOCKER and rank after judged findings, so listing them last keeps the order.
-function anchoredThreads({ changedLines, removedLines }, threads) {
+//
+// `fileTargets` lists the changed files that show no line, which hold a thread only when the diff shows no line
+// at all; a diff with a changed line keeps every thread on a line.
+function anchoredThreads({ changedLines, removedLines, fileTargets = [] }, threads) {
   const lines = { added: changedLines, removed: removedLines };
   const fallback = firstAnchor(lines);
-  const judged = threads.filter((finding) => !finding.scanner).map((finding) => anchor(finding, lines, fallback));
+  const judged = threads
+    .filter((finding) => !finding.scanner)
+    .map((finding) => anchor(finding, lines, fallback ?? fileAnchor(finding, fileTargets)));
   const groups = threads.filter((finding) => finding.scanner).map((finding) => anchor(finding, lines, null));
   return requireAnchored([...judged, ...groups]);
 }

@@ -16,7 +16,15 @@ const REQUIRED = {
 };
 // answers and pending without --facts accept citations into the checkout only,
 // as they did before the flag. statuses without --repaired saves no repair.
-const OPTIONAL = { answers: ["facts"], pending: ["facts"], statuses: ["repaired"] };
+// build writes whole-file comments to --files-out, and label and report find them by the reviewed --head.
+const OPTIONAL = {
+  answers: ["facts"],
+  pending: ["facts"],
+  statuses: ["repaired"],
+  build: ["files-out"],
+  label: ["head"],
+  report: ["head"],
+};
 const FULL_SHA = /^[0-9a-f]{40}$/;
 // The marker reader only accepts a hex head, so a build with anything else would post an undetectable review.
 // The batch commands stamp or compare the head, so they take the same full-SHA check.
@@ -38,7 +46,7 @@ function validBase(_command, args) {
 }
 
 function validHead(command, args) {
-  return !HEAD_COMMANDS.has(command) || FULL_SHA.test(args.head);
+  return args.head === undefined ? !HEAD_COMMANDS.has(command) : FULL_SHA.test(args.head);
 }
 
 const CHECKS = [hasExactFlags, validBase, validHead];

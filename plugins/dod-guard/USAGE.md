@@ -344,7 +344,7 @@ scans the merge base too, and a finding the base already had, unless it got
 worse, is listed as info in a collapsed "Unchanged at base (info)" section,
 with no `GH-<id>`, no count and no effect on the recommendation. Its
 script then generates fixed review slots from the diff and the PBI: one per
-changed file with added lines, one per deleted file, one per acceptance
+changed file with added lines, one per deleted file, one per file that changes without an added line (a rename, a mode change, an image, a file that only loses lines), one per acceptance
 criterion, and one per linked sub-issue. A standard planner fills every slot
 with questions for the feature, design, reliability, and hygiene lenses or
 with an exclusion and its reason, cheap investigators answer each question

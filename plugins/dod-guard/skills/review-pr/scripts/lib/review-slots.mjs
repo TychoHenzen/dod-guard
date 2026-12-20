@@ -70,12 +70,12 @@ function fileSlot(path, text) {
 }
 
 // One slot per review target, in a fixed order: files with added lines in diff
-// order, then deleted files in diff order, then acceptance criteria in document
-// order, then sub-issues in listing order. The same inputs always give the same
-// slots.
-function reviewSlots({ changedLines, deletedPaths, pbi, subIssues }) {
+// order, then deleted files in diff order, then files that change without an
+// added line in diff order, then acceptance criteria in document order, then
+// sub-issues in listing order. The same inputs always give the same slots.
+function reviewSlots({ changedLines, deletedPaths, quietFiles = [], pbi, subIssues }) {
   // Approving a review that saw no changed file would be false.
-  if (changedLines.size === 0 && deletedPaths.length === 0) {
+  if (changedLines.size === 0 && deletedPaths.length === 0 && quietFiles.length === 0) {
     throw new Error("The diff names no changed files (generated files and sidecars are skipped)");
   }
   const criteria = acceptanceCriteria(pbi.body);
@@ -85,6 +85,7 @@ function reviewSlots({ changedLines, deletedPaths, pbi, subIssues }) {
   return [
     ...[...changedLines].filter(([, lines]) => lines.size > 0).map(([path]) => fileSlot(path, path)),
     ...deletedPaths.map((path) => fileSlot(path, `${path} (deleted)`)),
+    ...quietFiles.map(({ path, text }) => fileSlot(path, text)),
     ...criteria.map((item, index) => ({
       slot: `criterion:${index + 1}`,
       kind: "criterion",
