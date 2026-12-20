@@ -19,6 +19,22 @@ test('main returns 1 for failed and prints "FAILED: build-test"', async () => {
   assert.ok(failed.printed.includes("FAILED: build-test"));
 });
 
+test("main returns 1 and prints FAILED when a later skipped or neutral run of the same name follows a failure", async () => {
+  for (const conclusion of ["skipped", "neutral"]) {
+    const failed = await runMain(
+      [checks([checkRun(10, "completed", "failure"), checkRun(11, "completed", conclusion)])],
+      BASE,
+    );
+    assert.equal(failed.code, EXIT.failed);
+    assert.ok(failed.printed.includes("FAILED: build-test"));
+  }
+});
+
+test("main returns 0 when a success follows a failure of the same name", async () => {
+  const passed = await runMain([checks([checkRun(10, "completed", "failure"), checkRun(11, "completed", "success")])], BASE);
+  assert.equal(passed.code, EXIT.passed);
+});
+
 test("main returns 2 for pending and prints PENDING", async () => {
   const pending = await runMain([checks([checkRun(1, "in_progress")])], BASE);
   assert.equal(pending.code, 2);
