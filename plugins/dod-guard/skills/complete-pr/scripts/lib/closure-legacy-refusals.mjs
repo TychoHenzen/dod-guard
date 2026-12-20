@@ -2,7 +2,7 @@
 // write. Both record a ticket with no structured handoff; `kind` ("legacy" or "ordinary") names which
 // one, and the ordinary kind also needs the pull request's ordinary-path evidence. An empty list means
 // the delivery may be recorded.
-import { requiredChecksComplete } from "../../../../lib/queue-classifier.mjs";
+import { requiredChecksComplete } from "../../../../lib/required-checks-verdict.mjs";
 import { pullReasons } from "./closure-legacy-pull.mjs";
 import { parseCompletionRecord } from "./closure-records.mjs";
 import { ordinaryEvidenceReasons, structuredMarkers } from "./ordinary-evidence.mjs";

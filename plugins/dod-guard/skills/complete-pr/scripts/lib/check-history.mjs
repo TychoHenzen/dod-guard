@@ -21,22 +21,19 @@ function namesOn(repository, sha, commandRunner) {
   return [...runs.map((run) => run.name), ...statuses.map((status) => status.context)];
 }
 
-// The subset of `names` that had a check run or commit status on the base branch's history up to baseSha,
-// meaning the check already existed before the pull request merged. Stops once every name has shown up.
-// With no baseSha there is no evidence either way, so every name counts as already running.
+// Every check name that had a run or commit status on the base branch's history up to baseSha, meaning the
+// check already existed before the pull request merged. Stops once every wanted name has shown up. With no
+// baseSha there is no evidence either way, so every wanted name counts as already running.
 function checksRunBefore(repository, { baseSha, names }, commandRunner) {
   if (!baseSha) {
     return new Set(names);
   }
-  const wanted = new Set(names);
   const found = new Set();
   for (const sha of readHistory(repository, baseSha, commandRunner)) {
     for (const name of namesOn(repository, sha, commandRunner)) {
-      if (wanted.has(name)) {
-        found.add(name);
-      }
+      found.add(name);
     }
-    if (found.size === wanted.size) {
+    if (names.every((name) => found.has(name))) {
       break;
     }
   }

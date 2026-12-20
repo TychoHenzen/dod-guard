@@ -82,6 +82,9 @@ function answerRead(state, endpoint) {
   if (exact) {
     return reply(exact());
   }
+  if (COMMIT_HISTORY.test(endpoint)) {
+    return reply(state.history ?? []);
+  }
   return shaRead(state, endpoint) ?? NOT_FOUND;
 }
 
@@ -98,9 +101,6 @@ function runnerOf(state) {
     }
     if (args.includes("--slurp") && PULL_COMMITS.test(endpoint)) {
       return reply([state.commits ?? []]);
-    }
-    if (COMMIT_HISTORY.test(endpoint)) {
-      return reply(state.history ?? []);
     }
     return answerWrite(state, { method: methodOf(args), endpoint, args }) ?? answerRead(state, endpoint);
   };

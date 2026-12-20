@@ -22,6 +22,7 @@ import { collectingFrictionLog } from "./friction-log.mjs";
 import { branchesOf } from "./queue-branches.mjs";
 import { firstDecision, hold, parkedDecision, readyDecision, supersededDecision } from "./queue-readiness.mjs";
 import { sameRepository } from "./repository-identity.mjs";
+import { requiredChecksComplete } from "./required-checks-verdict.mjs";
 import { supersedesRecords } from "./supersedes-record.mjs";
 
 const OPEN_PULL_REQUEST = "open implementation pull request remains active";
@@ -29,7 +30,6 @@ const ACTIVE_CHECKPOINT = "active implementation checkpoint remains";
 // An In Progress parent whose only holds are its own open pull request or
 // checkpoint is a delivery to resume, not a blocker.
 const RESUMABLE_REASONS = new Set([OPEN_PULL_REQUEST, ACTIVE_CHECKPOINT]);
-const PASSING_CHECK_BUCKETS = new Set(["pass", "skipping"]);
 
 function normalizedStatus(status) {
   return typeof status === "string" ? status : null;
@@ -58,30 +58,6 @@ function mergedPullRequest(pullRequest) {
 
 function pullRequestState(pullRequest) {
   return String(pullRequest?.state ?? "").toUpperCase();
-}
-
-function checkBucket(check) {
-  const bucket = check?.bucket ?? check?.conclusion ?? check?.status ?? check?.state;
-  if (typeof bucket !== "string") return null;
-  const normalized = bucket.toLowerCase();
-  if (["success", "passed", "pass", "skipped", "neutral"].includes(normalized)) return "pass";
-  if (["pending", "queued", "in_progress"].includes(normalized)) return "pending";
-  if (["failure", "failed", "fail", "cancelled", "cancel"].includes(normalized)) return "fail";
-  return normalized;
-}
-
-// An empty list passes only when the reader says every required check came after the merge, which
-// readMergedRequiredChecks records as predatesRequiredChecks. Any other empty list is no evidence.
-function requiredChecksComplete(value) {
-  const checks = Array.isArray(value) ? value : value?.checks;
-  if (Array.isArray(checks) && checks.length === 0 && value.predatesRequiredChecks === true) return { complete: true };
-  if (!Array.isArray(checks) || checks.length === 0)
-    return { complete: false, reason: "required checks missing or empty" };
-  const invalid = checks.filter((check) => !PASSING_CHECK_BUCKETS.has(checkBucket(check)));
-  if (invalid.length > 0) return { complete: false, reason: "required checks are incomplete or failed" };
-  if (value && !Array.isArray(value) && value.complete === false)
-    return { complete: false, reason: "required checks are incomplete" };
-  return { complete: true };
 }
 
 // Only a head that a recorded SHA names is trusted. An empty or missing SHA is no evidence at all.
@@ -599,4 +575,4 @@ function classifyQueue(snapshot, { today }) {
   return { groups, selected, counts, missingEvidence };
 }
 
-export { buildQueueRecords, classifyDelivery, classifyQueue, requiredChecksComplete };
+export { buildQueueRecords, classifyDelivery, classifyQueue };

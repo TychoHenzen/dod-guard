@@ -22,22 +22,17 @@ function run(name, head = HEAD) {
 // A runner whose protection requires every name in REQUIRED, whose head holds runs for `ran` only, and
 // whose base branch history holds one commit with runs for `earlier`.
 function runnerWithRuns(ran, earlier = []) {
+  const reply = (value) => ({ stderr: "", status: 0, stdout: JSON.stringify(value) });
+  const routes = [
+    ["required_status_checks", () => reply({ checks: REQUIRED.map((context) => ({ app_id: 15_368, context })) })],
+    ["/commits?sha=", () => reply([{ sha: BASE }])],
+    [`/${BASE}/check-runs?`, () => reply({ check_runs: earlier.map((name) => run(name, BASE)) })],
+    ["/check-runs?", () => reply({ check_runs: ran.map((name) => run(name)) })],
+  ];
   return (args) => {
     const endpoint = args.find((value) => typeof value === "string" && value.startsWith("repos/"));
-    if (endpoint.includes("required_status_checks")) {
-      const checks = REQUIRED.map((context) => ({ app_id: 15_368, context }));
-      return { stderr: "", status: 0, stdout: JSON.stringify({ checks }) };
-    }
-    if (endpoint.includes("/commits?sha=")) {
-      return { stderr: "", status: 0, stdout: JSON.stringify([{ sha: BASE }]) };
-    }
-    if (endpoint.includes("/check-runs?")) {
-      const checkRuns = endpoint.includes(`/${BASE}/`)
-        ? earlier.map((name) => run(name, BASE))
-        : ran.map((name) => run(name));
-      return { stderr: "", status: 0, stdout: JSON.stringify({ check_runs: checkRuns }) };
-    }
-    return { stderr: "", status: 0, stdout: JSON.stringify({ statuses: [] }) };
+    const route = routes.find(([part]) => endpoint.includes(part));
+    return route ? route[1]() : reply({ statuses: [] });
   };
 }
 
