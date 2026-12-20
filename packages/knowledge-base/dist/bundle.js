@@ -46708,22 +46708,46 @@ async function startKnowledgeBaseHttpServer(options) {
     }
   };
 }
-function argument(args, name) {
-  return args.find((value) => value.startsWith(`${name}=`))?.slice(name.length + 1);
+var HTTP_OPTIONS = ["--host", "--port", "--path", "--health-path"];
+var HTTP_ACCEPTED = "accepted options: --host=HOST, --port=N, --path=PATH, --health-path=PATH (a space instead of = also works, as in --port N)";
+function missingValue(name) {
+  const shown = name === "--port" ? "N" : "VALUE";
+  return new Error(`HTTP option ${name} has no value; write ${name}=${shown} (${HTTP_ACCEPTED})`);
 }
-function configured(args, name, environment, env) {
-  return argument(args, name) ?? env[environment];
+function spacedValue(args, index) {
+  const next = args[index + 1];
+  return next === void 0 || next.startsWith("--") ? void 0 : next;
+}
+function readHttpOptions(args) {
+  const found = /* @__PURE__ */ new Map();
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index] ?? "";
+    const equals = arg.indexOf("=");
+    const name = equals < 0 ? arg : arg.slice(0, equals);
+    if (!HTTP_OPTIONS.includes(name)) {
+      throw new Error(`unknown HTTP argument ${arg}; ${HTTP_ACCEPTED}`);
+    }
+    const value = equals >= 0 ? arg.slice(equals + 1) : spacedValue(args, index);
+    if (value === void 0 || value.trim().length === 0) throw missingValue(name);
+    if (equals < 0) index += 1;
+    if (!found.has(name)) found.set(name, value);
+  }
+  return found;
+}
+function configured(options, name, environment, env) {
+  return options.get(name) ?? env[environment];
 }
 function configuredPort(value) {
   if (value === void 0 || value.trim().length === 0) return DEFAULT_PORT;
   return port(Number(value));
 }
 function parseKnowledgeHttpCliOptions(args, env = process2.env) {
+  const options = readHttpOptions(args);
   return {
-    host: configured(args, "--host", "MCP_HOST_BIND_HOST", env) ?? DEFAULT_HOST,
-    port: configuredPort(configured(args, "--port", "MCP_HOST_PORT", env)),
-    path: configured(args, "--path", "MCP_HOST_PATH", env) ?? DEFAULT_PATH,
-    healthPath: configured(args, "--health-path", "MCP_HOST_HEALTH_PATH", env) ?? DEFAULT_HEALTH_PATH
+    host: configured(options, "--host", "MCP_HOST_BIND_HOST", env) ?? DEFAULT_HOST,
+    port: configuredPort(configured(options, "--port", "MCP_HOST_PORT", env)),
+    path: configured(options, "--path", "MCP_HOST_PATH", env) ?? DEFAULT_PATH,
+    healthPath: configured(options, "--health-path", "MCP_HOST_HEALTH_PATH", env) ?? DEFAULT_HEALTH_PATH
   };
 }
 function installKnowledgeHttpSignals(running, processLike = process2) {
@@ -46859,12 +46883,12 @@ function createKnowledgeBaseServer(rootDir = defaultKnowledgeBaseDir()) {
 }
 var filename = fileURLToPath(import.meta.url);
 function isMainModule() {
-  const argument2 = process3.argv[1];
-  if (!argument2) return false;
+  const argument = process3.argv[1];
+  if (!argument) return false;
   try {
-    return realpathSync(argument2) === realpathSync(filename);
+    return realpathSync(argument) === realpathSync(filename);
   } catch {
-    return argument2 === filename;
+    return argument === filename;
   }
 }
 async function runKnowledgeBaseCli(args = process3.argv.slice(2)) {

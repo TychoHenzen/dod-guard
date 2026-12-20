@@ -244,19 +244,53 @@ export async function startMcpHttpServer(
   };
 }
 
-function option(args: string[], name: string): string | undefined {
-  return args
-    .find((value) => value.startsWith(`${name}=`))
-    ?.slice(name.length + 1);
+const HTTP_OPTIONS = ["--host", "--port", "--path", "--health-path"];
+const HTTP_ACCEPTED =
+  "accepted options: --host=HOST, --port=N, --path=PATH, " +
+  "--health-path=PATH (a space instead of = also works, as in --port N)";
+
+function missingValue(name: string): Error {
+  const shown = name === "--port" ? "N" : "VALUE";
+  return new Error(
+    `HTTP option ${name} has no value; write ${name}=${shown} (${HTTP_ACCEPTED})`,
+  );
+}
+
+function spacedValue(args: string[], index: number): string | undefined {
+  const next = args[index + 1];
+  return next === undefined || next.startsWith("--") ? undefined : next;
+}
+
+// Every argument after --http must be a known option, so a typo stops the
+// start instead of leaving the server on its default port without a word.
+function readHttpOptions(args: string[]): Map<string, string> {
+  const found = new Map<string, string>();
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index] ?? "";
+    const equals = arg.indexOf("=");
+    const name = equals < 0 ? arg : arg.slice(0, equals);
+    if (!HTTP_OPTIONS.includes(name)) {
+      throw new Error(`unknown HTTP argument ${arg}; ${HTTP_ACCEPTED}`);
+    }
+    const value =
+      equals >= 0 ? arg.slice(equals + 1) : spacedValue(args, index);
+    if (value === undefined || value.trim().length === 0) {
+      throw missingValue(name);
+    }
+    if (equals < 0) index += 1;
+    // ASSUMPTION: a repeated option keeps its first value, as the old reader did.
+    if (!found.has(name)) found.set(name, value);
+  }
+  return found;
 }
 
 function envOrOption(
-  args: string[],
+  options: Map<string, string>,
   name: string,
   envName: string,
   env: NodeJS.ProcessEnv,
 ): string | undefined {
-  return option(args, name) ?? env[envName];
+  return options.get(name) ?? env[envName];
 }
 
 function parsePort(value: string | undefined): number {
@@ -268,13 +302,14 @@ export function parseHttpCliOptions(
   args: string[],
   env: NodeJS.ProcessEnv = process.env,
 ): HttpCliOptions {
+  const options = readHttpOptions(args);
   return {
     host:
-      envOrOption(args, "--host", "MCP_HOST_BIND_HOST", env) ?? DEFAULT_HOST,
-    port: parsePort(envOrOption(args, "--port", "MCP_HOST_PORT", env)),
-    path: envOrOption(args, "--path", "MCP_HOST_PATH", env) ?? DEFAULT_PATH,
+      envOrOption(options, "--host", "MCP_HOST_BIND_HOST", env) ?? DEFAULT_HOST,
+    port: parsePort(envOrOption(options, "--port", "MCP_HOST_PORT", env)),
+    path: envOrOption(options, "--path", "MCP_HOST_PATH", env) ?? DEFAULT_PATH,
     healthPath:
-      envOrOption(args, "--health-path", "MCP_HOST_HEALTH_PATH", env) ??
+      envOrOption(options, "--health-path", "MCP_HOST_HEALTH_PATH", env) ??
       DEFAULT_HEALTH_PATH,
   };
 }
