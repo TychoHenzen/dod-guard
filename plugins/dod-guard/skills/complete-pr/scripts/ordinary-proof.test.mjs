@@ -82,6 +82,29 @@ test("a pull request at another head, closed, or closing no issue is refused bef
   }
 });
 
+test("a pull request that closes several issues is refused with one reason that names them and gives both ways out", () => {
+  const fx = ordinaryFixture();
+  fx.state.pull.body = `${fx.state.pull.body}\nCloses #63\nCloses #64\n`;
+  const result = prove(fx);
+  assert.equal(result.status, 1);
+  assert.equal(result.json.outcome, "refused");
+  assert.equal(result.json.reasons.length, 1, JSON.stringify(result.json));
+  const [reason] = result.json.reasons;
+  assert.ok(reason.includes("closes #61, #63 and #64 in o/r"), reason);
+  assert.ok(reason.includes("may close only one issue"), reason);
+  assert.ok(reason.includes("Split it so each issue gets its own pull request"), reason);
+  assert.ok(reason.includes("keep the closing line of one issue and close the others by hand after the merge"), reason);
+  assert.ok(!fx.state.calls.some((args) => args.includes("repos/o/r/issues/61")));
+});
+
+test("a pull request that closes no issue is refused with one reason", () => {
+  const fx = ordinaryFixture();
+  fx.state.pull.body = "No keyword here.";
+  const result = prove(fx);
+  assert.equal(result.status, 1);
+  assert.deepEqual(result.json.reasons, ["pull request #62 body closes 0 issues in o/r; the proof needs exactly one"]);
+});
+
 test("a structured record exits 3, and the finalization proof still stops on the missing records", async () => {
   const fx = ordinaryFixture();
   const body = `${fx.state.issue.body}\n## Implementation notes\n\n### requirements\n\n- R1 It works.\n`;

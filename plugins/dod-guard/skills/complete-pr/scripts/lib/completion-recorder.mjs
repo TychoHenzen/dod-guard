@@ -5,8 +5,9 @@
 //   handoff is read when the recorder is built, so an unreadable handoff stops before the merge.
 //   This route alone also requires a passing run at the head for each pending exact-head CI check
 //   and corrects the pull request description before the merge, from that matrix.
-// - ordinary (--ordinary): one ordinary completion record on every linked closing issue, with no
-//   pending rows, after the ordinary-path refusals pass.
+// - ordinary (--ordinary): one ordinary completion record on the one issue the pull request closes,
+//   with no pending rows, after the ordinary-path refusals pass. The proof refuses a pull request
+//   that closes several issues.
 // - no linked issue (--no-linked-issue): no record, so no recorder.
 import { readHandoffMatrix } from "../../../../lib/handoff-matrix.mjs";
 import { readTextFile } from "../../../../lib/read-text.mjs";

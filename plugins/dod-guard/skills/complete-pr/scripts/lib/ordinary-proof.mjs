@@ -16,6 +16,17 @@ function closingIssues(pull, repository) {
   return [...new Set(references.map((reference) => reference.number))];
 }
 
+// "#1, #2 and #3": the refusal names each issue, so the reader need not work out which ones the body closes.
+function listIssues(issues) {
+  const refs = issues.map((number) => `#${number}`);
+  return refs.length > 1 ? `${refs.slice(0, -1).join(", ")} and ${refs.at(-1)}` : refs.join("");
+}
+
+// The two ways out of a pull request that closes several issues. submit-draft-pr and the ordinary path in
+// standards/project-workflow.md say the same, so the reader meets one rule before the merge and at it.
+const SEVERAL_WAYS_OUT =
+  "Split it so each issue gets its own pull request. When one change has to deliver them all, keep the closing line of one issue and close the others by hand after the merge.";
+
 // Each row is the text after "pull request #N", or a function of the live read that gives it, and the
 // test that makes the row a refusal. The target rows are the ones record-ordinary applies after the merge.
 const PULL_CHECKS = [
@@ -26,8 +37,13 @@ const PULL_CHECKS = [
   ],
   ...TARGET_CHECKS,
   [
-    ({ issues, repository }) => `body closes ${issues.length} issues in ${repository}; the proof needs exactly one`,
-    ({ issues }) => issues.length !== 1,
+    ({ repository }) => `body closes 0 issues in ${repository}; the proof needs exactly one`,
+    ({ issues }) => issues.length === 0,
+  ],
+  [
+    ({ issues, repository }) =>
+      `closes ${listIssues(issues)} in ${repository}, and a pull request may close only one issue. ${SEVERAL_WAYS_OUT}`,
+    ({ issues }) => issues.length > 1,
   ],
 ];
 
