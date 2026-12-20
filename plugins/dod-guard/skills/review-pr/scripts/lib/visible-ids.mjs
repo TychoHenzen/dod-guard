@@ -3,6 +3,17 @@
 
 const labelOf = (comment) => `GH-${comment.id}`;
 
+// GitHub's review endpoint takes no whole-file comment, so one is posted on its own after the review. It carries
+// this marker with the reviewed head, which is how label and report tie it to the review.
+const fileMarker = (headSha) => `<!-- dod-guard:review-pr file-thread head=${headSha} -->`;
+
+// A top-level comment of this review: one of its own threads, or a whole-file comment marked with its head.
+function belongsToReview(comment, reviewId, headSha) {
+  const own =
+    comment.pull_request_review_id === reviewId || (Boolean(headSha) && comment.body?.includes(fileMarker(headSha)));
+  return own && !comment.in_reply_to_id;
+}
+
 // A comment as it reads after the id edit, with the widest id a comment can
 // have, so a size check made before the post also holds after the edit.
 function widestLabelled(body) {
@@ -14,11 +25,11 @@ function lastLine(body) {
 }
 
 // The edits still owed: top-level comments of this review whose body does not already end with their own id.
-function visibleIdEdits(reviewId, reviewComments) {
+function visibleIdEdits(reviewId, reviewComments, headSha) {
   return reviewComments
-    .filter((comment) => comment.pull_request_review_id === reviewId && !comment.in_reply_to_id)
+    .filter((comment) => belongsToReview(comment, reviewId, headSha))
     .filter((comment) => lastLine(comment.body) !== labelOf(comment))
     .map((comment) => ({ id: comment.id, body: `${comment.body.trimEnd()}\n\n${labelOf(comment)}` }));
 }
 
-export { visibleIdEdits, widestLabelled };
+export { belongsToReview, fileMarker, visibleIdEdits, widestLabelled };

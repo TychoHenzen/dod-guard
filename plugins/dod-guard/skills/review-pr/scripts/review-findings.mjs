@@ -31,12 +31,23 @@ function slotCounts(slots) {
   };
 }
 
+// A thread with no diff line is posted as its own whole-file comment, so a build that has one and no file to
+// hold it refuses before it writes anything, instead of dropping it.
+function requireFilesOut(args, fileComments) {
+  if (fileComments.length > 0 && !args["files-out"]) {
+    throw new Error(
+      `${fileComments.length} finding(s) need a whole-file comment, because the diff shows no line to hold a thread. ` +
+        "Nothing was posted; rerun build with --files-out=<file-comments.json>.",
+    );
+  }
+}
+
 const COMMANDS = {
   scan,
   existing: (args) => existingReview(flatJson(args.reviews)),
   slots: (args) => {
-    const { added: changedLines, deleted: deletedPaths } = parseDiffLines(readTextFile(args.diff));
-    const slots = reviewSlots({ changedLines, deletedPaths, ...pbiInputs(args) });
+    const { added: changedLines, deleted: deletedPaths, quiet: quietFiles } = parseDiffLines(readTextFile(args.diff));
+    const slots = reviewSlots({ changedLines, deletedPaths, quietFiles, ...pbiInputs(args) });
     writeFileSync(args.out, `${JSON.stringify(slots, null, 2)}\n`);
     return { out: args.out, slots: slots.length, ...slotCounts(slots) };
   },
@@ -59,21 +70,26 @@ const COMMANDS = {
       merge: readJsonFile(args.merge),
       ...pbiInputs(args),
     });
+    requireFilesOut(args, review.fileComments);
     writeFileSync(args.out, JSON.stringify(review.payload));
+    if (args["files-out"]) {
+      writeFileSync(args["files-out"], JSON.stringify(review.fileComments));
+    }
     return {
       recommendation: review.recommendation,
       counts: review.counts,
       inline: review.payload.comments.length,
+      wholeFile: review.fileComments.length,
       bodyLength: review.payload.body.length,
       payload: args.out,
     };
   },
   label: (args) => {
-    const edits = visibleIdEdits(Number(args["review-id"]), flatJson(args.comments));
+    const edits = visibleIdEdits(Number(args["review-id"]), flatJson(args.comments), args.head);
     writeFileSync(args.out, JSON.stringify(edits));
     return { edits: edits.length, out: args.out };
   },
-  report: (args) => postedFindings(Number(args["review-id"]), flatJson(args.comments)),
+  report: (args) => postedFindings(Number(args["review-id"]), flatJson(args.comments), args.head),
 };
 
 const [command, ...rest] = process.argv.slice(2);

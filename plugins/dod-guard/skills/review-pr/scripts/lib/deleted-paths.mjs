@@ -35,4 +35,4 @@ function deletedPaths(lines) {
   return [...deleted].filter((path) => !isGeneratedPath(path));
 }
 
-export { deletedPaths };
+export { deletedPaths, headerPath };

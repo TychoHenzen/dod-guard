@@ -49,25 +49,45 @@ test("build refuses a scanner DROP for a pre-existing reason and writes nothing"
   });
 });
 
-test("build refuses a MAJOR finding with no diff line and writes no payload", () => {
+function unanchoredPaths(dir) {
+  const { plan, results, merge, diff } = unanchoredInputs("MAJOR");
+  // buildFlags writes its own answers.json, so it runs first and the stamped one replaces it.
+  const base = buildFlags(dir);
+  const answers = write(dir, "answers.json", { planHash: planHash(plan), headSha: HEAD, answers: [] });
+  return {
+    ...base,
+    plan: write(dir, "plan.json", plan),
+    results: write(dir, "results.json", results),
+    merge: write(dir, "merge.json", merge),
+    diff: write(dir, "unified0.diff", diff),
+    pbi: write(dir, "one-criterion-pbi.json", pbiJson({ body: ONE_CRITERION })),
+    answers,
+  };
+}
+
+test("build refuses a MAJOR finding with no diff line when no file is named for its comment", () => {
   withDir((dir) => {
-    const { plan, results, merge, diff } = unanchoredInputs("MAJOR");
-    const base = buildFlags(dir);
-    const answers = write(dir, "answers.json", { planHash: planHash(plan), headSha: HEAD, answers: [] });
-    const paths = {
-      ...base,
-      plan: write(dir, "plan.json", plan),
-      results: write(dir, "results.json", results),
-      merge: write(dir, "merge.json", merge),
-      diff: write(dir, "unified0.diff", diff),
-      pbi: write(dir, "one-criterion-pbi.json", pbiJson({ body: ONE_CRITERION })),
-      answers,
-    };
+    const paths = unanchoredPaths(dir);
     const result = run(["build", ...buildArgs(paths)]);
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /No diff line can hold an inline comment for 1 BLOCKER or MAJOR finding/);
+    assert.match(
+      result.stderr,
+      /1 finding\(s\) need a whole-file comment.*Nothing was posted; rerun build with --files-out/,
+    );
     assert.equal(existsSync(paths.out), false);
-    assert.equal(existsSync(paths.comments), false);
+  });
+});
+
+test("build writes a MAJOR finding with no diff line to --files-out, not to the review payload", () => {
+  withDir((dir) => {
+    const paths = unanchoredPaths(dir);
+    const filesOut = join(dir, "file-comments.json");
+    const result = run(["build", ...buildArgs(paths), `--files-out=${filesOut}`]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).wholeFile, 1);
+    assert.deepEqual(JSON.parse(readFileSync(paths.out, "utf8")).comments, []);
+    const [comment] = JSON.parse(readFileSync(filesOut, "utf8"));
+    assert.deepEqual([comment.path, comment.subject_type], ["docs/new.md", "file"]);
   });
 });
 
