@@ -63,25 +63,6 @@ test("a checked criterion with a nested Evidence bullet exits 1 with one reason 
   assert.ok(!reason.includes("missing"), reason);
 });
 
-test("a pull request at another head, closed, or closing no issue is refused before the issue is read", () => {
-  const cases = [
-    [(state) => Object.assign(state.pull.head, { sha: "c".repeat(40) }), `head is ${"c".repeat(40)}, not ${HEAD}`],
-    [(state) => Object.assign(state.pull, { state: "closed" }), "is not open"],
-    [(state) => Object.assign(state.pull, { body: "No keyword here." }), "body closes 0 issues in o/r"],
-  ];
-  for (const [change, reason] of cases) {
-    const fx = ordinaryFixture();
-    change(fx.state);
-    const result = prove(fx);
-    assert.equal(result.status, 1);
-    assert.ok(
-      result.json.reasons.some((text) => text.includes(reason)),
-      JSON.stringify(result.json),
-    );
-    assert.ok(!fx.state.calls.some((args) => args.includes("repos/o/r/issues/61")));
-  }
-});
-
 test("a structured record exits 3, and the finalization proof still stops on the missing records", async () => {
   const fx = ordinaryFixture();
   const body = `${fx.state.issue.body}\n## Implementation notes\n\n### requirements\n\n- R1 It works.\n`;

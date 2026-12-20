@@ -184,11 +184,12 @@ export async function startMcpHttpServer(
       if (response.headersSent) {
         response.destroy(error instanceof Error ? error : undefined);
       } else {
+        const reason = error instanceof Error ? error.message : String(error);
         json(response, 500, {
           jsonrpc: "2.0",
           error: {
             code: -32_603,
-            message: `${options.serviceName} HTTP request failed: ${error instanceof Error ? error.message : String(error)}`,
+            message: `${options.serviceName} HTTP request failed: ${reason}`,
           },
           id: null,
         });
@@ -219,8 +220,9 @@ export async function startMcpHttpServer(
       error && typeof error === "object" && "code" in error
         ? ` (${String(error.code)})`
         : "";
+    const reason = error instanceof Error ? error.message : String(error);
     throw new Error(
-      `failed to bind ${options.serviceName} HTTP server on ${host}:${port}${code}: ${error instanceof Error ? error.message : String(error)}`,
+      `failed to bind ${options.serviceName} HTTP server on ${host}:${port}${code}: ${reason}`,
     );
   }
 
@@ -244,19 +246,65 @@ export async function startMcpHttpServer(
   };
 }
 
-function option(args: string[], name: string): string | undefined {
-  return args
-    .find((value) => value.startsWith(`${name}=`))
-    ?.slice(name.length + 1);
+const HTTP_OPTIONS = ["--host", "--port", "--path", "--health-path"];
+const OPTION_PATTERN = /^([^=]*)(=(.*))?$/su;
+const HTTP_ACCEPTED =
+  "accepted options: --host=HOST, --port=N, --path=PATH, " +
+  "--health-path=PATH (a space instead of = also works, as in --port N)";
+
+function requireKnown(name: string, arg: string): void {
+  if (HTTP_OPTIONS.includes(name)) return;
+  throw new Error(`unknown HTTP argument ${arg}; ${HTTP_ACCEPTED}`);
+}
+
+function requireValue(name: string, value: string | undefined): string {
+  if (value !== undefined && value.trim().length > 0) return value;
+  const shown = name === "--port" ? "N" : "VALUE";
+  const form = `${name}=${shown}`;
+  throw new Error(
+    `HTTP option ${name} has no value; write ${form} (${HTTP_ACCEPTED})`,
+  );
+}
+
+function spacedValue(args: string[], index: number): string | undefined {
+  const next = args[index + 1];
+  return next?.startsWith("--") ? undefined : next;
+}
+
+function readHttpOption(
+  args: string[],
+  index: number,
+): { name: string; value: string; width: number } {
+  const arg = args[index] ?? "";
+  const match = OPTION_PATTERN.exec(arg);
+  const name = match?.[1] ?? arg;
+  requireKnown(name, arg);
+  const inline = match?.[3];
+  const value = requireValue(name, inline ?? spacedValue(args, index));
+  return { name, value, width: inline === undefined ? 2 : 1 };
+}
+
+// Every argument after --http must be a known option, so a typo stops the
+// start instead of leaving the server on its default port without a word.
+function readHttpOptions(args: string[]): Map<string, string> {
+  const found = new Map<string, string>();
+  let index = 0;
+  while (index < args.length) {
+    const option = readHttpOption(args, index);
+    // ASSUMPTION: a repeated option keeps its first value, as before.
+    if (!found.has(option.name)) found.set(option.name, option.value);
+    index += option.width;
+  }
+  return found;
 }
 
 function envOrOption(
-  args: string[],
+  options: Map<string, string>,
   name: string,
   envName: string,
   env: NodeJS.ProcessEnv,
 ): string | undefined {
-  return option(args, name) ?? env[envName];
+  return options.get(name) ?? env[envName];
 }
 
 function parsePort(value: string | undefined): number {
@@ -268,13 +316,14 @@ export function parseHttpCliOptions(
   args: string[],
   env: NodeJS.ProcessEnv = process.env,
 ): HttpCliOptions {
+  const options = readHttpOptions(args);
   return {
     host:
-      envOrOption(args, "--host", "MCP_HOST_BIND_HOST", env) ?? DEFAULT_HOST,
-    port: parsePort(envOrOption(args, "--port", "MCP_HOST_PORT", env)),
-    path: envOrOption(args, "--path", "MCP_HOST_PATH", env) ?? DEFAULT_PATH,
+      envOrOption(options, "--host", "MCP_HOST_BIND_HOST", env) ?? DEFAULT_HOST,
+    port: parsePort(envOrOption(options, "--port", "MCP_HOST_PORT", env)),
+    path: envOrOption(options, "--path", "MCP_HOST_PATH", env) ?? DEFAULT_PATH,
     healthPath:
-      envOrOption(args, "--health-path", "MCP_HOST_HEALTH_PATH", env) ??
+      envOrOption(options, "--health-path", "MCP_HOST_HEALTH_PATH", env) ??
       DEFAULT_HEALTH_PATH,
   };
 }

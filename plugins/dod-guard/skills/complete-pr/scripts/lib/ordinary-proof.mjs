@@ -2,19 +2,11 @@
 // the structured or the ordinary path, and for an ordinary ticket verifies the pull request's evidence.
 // It only reads GitHub. The outcome is "ordinary" (verified), "structured" (the issue carries a structured
 // record or comment, so the structured sections of complete-pr apply unchanged), or "refused".
-import { sameRepository } from "../../../../lib/repository-identity.mjs";
 import { gh, readComments, readIssue } from "./closure-github.mjs";
 import { TARGET_CHECKS } from "./closure-legacy-pull.mjs";
-import { closingReferences } from "./linked-issues.mjs";
+import { ownClosingNumbers } from "./linked-issues.mjs";
 import { ordinaryEvidenceReasons, structuredMarkers } from "./ordinary-evidence.mjs";
-
-// The issues in the target repository that the pull request body closes, each number once.
-function closingIssues(pull, repository) {
-  const references = closingReferences(pull?.body, repository).filter((reference) =>
-    sameRepository(reference.repository, repository),
-  );
-  return [...new Set(references.map((reference) => reference.number))];
-}
+import { severalIssuesText } from "./several-issues.mjs";
 
 // Each row is the text after "pull request #N", or a function of the live read that gives it, and the
 // test that makes the row a refusal. The target rows are the ones record-ordinary applies after the merge.
@@ -26,9 +18,10 @@ const PULL_CHECKS = [
   ],
   ...TARGET_CHECKS,
   [
-    ({ issues, repository }) => `body closes ${issues.length} issues in ${repository}; the proof needs exactly one`,
-    ({ issues }) => issues.length !== 1,
+    ({ repository }) => `body closes 0 issues in ${repository}; the proof needs exactly one`,
+    ({ issues }) => issues.length === 0,
   ],
+  [({ issues, repository }) => severalIssuesText(issues, repository), ({ issues }) => issues.length > 1],
 ];
 
 function rowText(tail, live) {
@@ -52,7 +45,7 @@ function readPullSide({ runner, repository, pull, headSha }) {
     pullNumber: pull,
     pull: pullRecord,
     defaultBranch: gh(runner, ["api", `repos/${repository}`])?.default_branch ?? null,
-    issues: closingIssues(pullRecord, repository),
+    issues: ownClosingNumbers(repository, pull, pullRecord, runner),
   };
 }
 
