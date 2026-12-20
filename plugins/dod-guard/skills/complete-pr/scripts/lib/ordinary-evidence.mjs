@@ -1,9 +1,10 @@
 // What sorts a ticket onto the structured path, and what an ordinary-path pull request must show before
 // it merges or records its delivery. standards/project-workflow.md defines both paths. Every function
 // here is pure: the callers read GitHub and pass the issue, its comments and the pull request in.
-import { acceptanceCriteria, markdownSection, markedLines } from "../../../../lib/acceptance-criteria.mjs";
+import { markdownSection, markedLines } from "../../../../lib/acceptance-criteria.mjs";
 import { HANDOFF_HEADING } from "../../../../lib/comment-rules.mjs";
 import { JSON_RECORDS, subsections, TEXT_RECORDS } from "../../../../lib/record-readers.mjs";
+import { acceptanceGaps } from "./ordinary-criteria.mjs";
 
 // The same seven records handoff-proof.mjs reads from the issue body.
 const STRUCTURED_RECORDS = [...TEXT_RECORDS, ...JSON_RECORDS];
@@ -42,33 +43,6 @@ function commentMarkers(live) {
 // a legacy ticket, or one on the ordinary path.
 function structuredMarkers(live) {
   return [...structuredRecordMarkers(live), ...commentMarkers(live)];
-}
-
-function normalized(text) {
-  return String(text).replace(/\s+/g, " ").trim();
-}
-
-function criterionGap(shown, text) {
-  const item = shown.get(text);
-  if (!item) {
-    return `acceptance criterion missing from the pull request body: ${text}`;
-  }
-  return item.checked ? null : `acceptance criterion unchecked in the pull request body: ${text}`;
-}
-
-// The issue's `## Acceptance criteria` checklist is the source of truth. The pull request body must list
-// each of its criteria under the same heading, with the same text once whitespace is collapsed, and
-// checked. An extra item the pull request adds may stay only when it is checked.
-function acceptanceGaps(live) {
-  const wanted = acceptanceCriteria(live.issue?.body).map((item) => normalized(item.text));
-  if (wanted.length === 0) {
-    return [`issue #${live.issueNumber} has no ## Acceptance criteria checklist`];
-  }
-  const items = acceptanceCriteria(live.pull?.body).map((item) => ({ ...item, text: normalized(item.text) }));
-  const shown = new Map(items.map((item) => [item.text, item]));
-  const gaps = wanted.map((text) => criterionGap(shown, text)).filter(Boolean);
-  const extras = items.filter((item) => !(item.checked || wanted.includes(item.text)));
-  return [...gaps, ...extras.map((item) => `unchecked item in the pull request body: ${item.text}`)];
 }
 
 // The ordinary path delivers one issue with no children. A missing count fails closed, because GitHub
