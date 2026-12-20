@@ -23,12 +23,23 @@ Run from the monorepo root:
 ```text
 npm run clean
 npm run build
+npm run bundle
 npm run preflight:static-analysis
 npm test
-npm run bundle
 node scripts/ci/validate-plugins.mjs
 npm run biome:check
 ```
+
+`npm run clean` deletes the tracked `packages/*/dist` bundles, and `npm run build`
+does not rebuild them. Run `npm run bundle` right after the build, so the
+preflight finds a clean tree.
+
+Mutation testing with `npx stryker run` needs the compiled tests first. Per
+package, run `npm run build -w <package>`, `npm run build:test -w <package>`
+and `npm run prepare:test -w <package> --if-present`, in that order.
+`stryker.config.json` sets no `buildCommand` because Stryker runs it after it
+mutates the compiled files, which would overwrite them. `scripts/micro-mutations.mjs`
+runs the same three steps itself.
 
 `npm run biome:check` and the static-analysis preflight run the same Biome
 check on every file that `biome.json` includes and Git does not ignore, so one
