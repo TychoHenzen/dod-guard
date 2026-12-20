@@ -33,7 +33,7 @@ gh api --paginate --slurp "repos/{owner}/{repo}/pulls/{n}/reviews?per_page=100"
 node "<skill-dir>/scripts/review-findings.mjs" existing --reviews=<reviews.json>
 ```
 
-Save the reviews first. If the result is `found: true`, report that review's recommendation, `headSha`, and `url`, then stop. The one exception is the readback that step 6 requires after a failed or ambiguous post: a found review whose `headSha` equals the reviewed head is the posted review, so continue at step 7 with its `reviewId` and make no second POST. A found review at any other head still stops the run. Later commits, including fix-pr-review remediation, never start another review unless the user asks.
+Save the reviews first. If the result is `found: true`, report that review's recommendation, `headSha`, and `url`, then stop. The one exception is a review this run posted at the reviewed head: the readback that step 6 requires after a failed or ambiguous post, and a rerun of step 6 after a stop between the review post and its whole-file comments. A found review whose `headSha` equals the reviewed head is the posted review, so continue at "Post the whole-file comments" in step 6 with its `reviewId`, using the run's saved `<file-comments.json>`, and make no second POST. A found review at any other head still stops the run. Later commits, including fix-pr-review remediation, never start another review unless the user asks.
 
 ## 3. Diff and slots
 
@@ -170,16 +170,20 @@ The review asks for fixes to its five worst findings only, so code that is still
 Reread the PR head with `gh pr view <number> --json headRefOid` (no `--jq`). If it differs from the PR head SHA of step 1, stop and name both SHAs; report that the user can ask for a review of the new head. Post the payload as one review with event `COMMENT`. A post is ambiguous when it returns a 5xx status, times out, or returns a body you cannot read, because the review may exist even though the call failed. After any failed or ambiguous post, rerun step 2 before any retry and act on its result:
 
 - `found: false`: post the same payload once more.
-- `found: true` with `headSha` equal to the reviewed head: that review is the one you posted. Do not post. Continue at "Label the posted comments" below with its `reviewId`, then step 7.
+- `found: true` with `headSha` equal to the reviewed head: that review is the one you posted. Do not post. Continue at "Post the whole-file comments" below with its `reviewId`, then the label step and step 7.
 - `found: true` with any other `headSha`: stop, as step 2 says.
 
 Never post a second review.
 
-Then post each element of `<file-comments.json>`, if any, as its own comment, with `gh api --method POST "repos/{owner}/{repo}/pulls/{n}/comments" --input <element.json>`. Each body ends with a hidden marker that carries the reviewed head, which is how the next step finds it. If GitHub refuses one, stop and report which finding it was (its file, its cited location and GitHub's message) and that the review itself stands; do not post a second review, and ask the user to post that finding by hand or to rerun `/review-pr` after fixing the cause. Do not post an element twice: after a failed or ambiguous post, list the PR's comments and look for the marker first.
+### Post the whole-file comments
+
+Run this after every path that ends with a posted review: a fresh post and the `found: true` retry above. A finding with no diff line gets its `GH-<id>` only from this step, so a path that skips it leaves that finding out of `/fix-pr-review`.
+
+List the PR's comments (`gh api --paginate --slurp "repos/{owner}/{repo}/pulls/{n}/comments?per_page=100"`) and post each element of `<file-comments.json>`, if any, as its own comment, with `gh api --method POST "repos/{owner}/{repo}/pulls/{n}/comments" --input <element.json>`. Skip an element when a comment on the same `path` already carries the head marker `<!-- dod-guard:review-pr file-thread head=<sha> -->` for the reviewed head. Each body ends with that marker, which is how the next step finds it. If GitHub refuses one, stop and report which finding it was (its file, its cited location and GitHub's message) and that the review itself stands; do not post a second review, and ask the user to post that finding by hand or to rerun `/review-pr` after fixing the cause. After a failed or ambiguous post, list the PR's comments again and apply the same skip before any retry.
 
 ### Label the posted comments
 
-Run this after every path that ends with a posted review: a fresh post and the `found: true` retry above. A comment's `GH-<id>` is its own id, which exists only after the post, so each inline comment is edited to end with it and the id that step 7 reports is also visible on GitHub.
+Run this after the whole-file comments step on every path that ends with a posted review. A comment's `GH-<id>` is its own id, which exists only after the post, so each inline comment is edited to end with it and the id that step 7 reports is also visible on GitHub.
 
 ```
 gh api --paginate --slurp "repos/{owner}/{repo}/pulls/{n}/comments?per_page=100"
