@@ -178,9 +178,8 @@ export async function startKnowledgeBaseHttpServer(options: KnowledgeHttpOptions
   } catch (error) {
     await closeHttpServer(server).catch(() => undefined);
     const code = error && typeof error === "object" && "code" in error ? ` (${String(error.code)})` : "";
-    throw new Error(
-      `failed to bind knowledge-base HTTP server on ${host}:${requestedPort}${code}: ${error instanceof Error ? error.message : String(error)}`,
-    );
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`failed to bind knowledge-base HTTP server on ${host}:${requestedPort}${code}: ${reason}`);
   }
 
   let closePromise: Promise<void> | undefined;
@@ -205,9 +204,9 @@ const HTTP_ACCEPTED = [
   "(a space instead of = also works, as in --port N)",
 ].join(" ");
 
-function splitOption(arg: string): [string, string | undefined] {
+function splitOption(arg: string): { name: string; attached?: string } {
   const equals = arg.indexOf("=");
-  return equals < 0 ? [arg, undefined] : [arg.slice(0, equals), arg.slice(equals + 1)];
+  return equals < 0 ? { name: arg } : { name: arg.slice(0, equals), attached: arg.slice(equals + 1) };
 }
 
 function checkedValue(name: string, value: string | undefined): string {
@@ -226,7 +225,7 @@ function followingValue(args: string[], index: number): string | undefined {
 function readHttpOptions(args: string[]): Map<string, string> {
   const found = new Map<string, string>();
   for (let index = 0; index < args.length; index += 1) {
-    const [name, attached] = splitOption(args[index] ?? "");
+    const { name, attached } = splitOption(args[index] ?? "");
     if (!HTTP_OPTIONS.has(name)) throw new Error(`unknown HTTP argument ${args[index]}; ${HTTP_ACCEPTED}`);
     const value = checkedValue(name, attached ?? followingValue(args, index));
     if (attached === undefined) index += 1;

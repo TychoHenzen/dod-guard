@@ -45,7 +45,7 @@ test("E1: the HTTP start reports the port typed after a space", async () => {
   );
 });
 
-test("E3: the HTTP start refuses an unknown argument without starting", async () => {
+test("E3: an unknown argument stops the HTTP start", async () => {
   await assert.rejects(
     runQualityGuardCli(["--http", "--prot=8000"], {
       createServer: neverStdio,

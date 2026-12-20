@@ -39890,11 +39890,12 @@ async function startMcpHttpServer(options) {
       if (response.headersSent) {
         response.destroy(error62 instanceof Error ? error62 : void 0);
       } else {
+        const reason = error62 instanceof Error ? error62.message : String(error62);
         json3(response, 500, {
           jsonrpc: "2.0",
           error: {
             code: -32603,
-            message: `${options.serviceName} HTTP request failed: ${error62 instanceof Error ? error62.message : String(error62)}`
+            message: `${options.serviceName} HTTP request failed: ${reason}`
           },
           id: null
         });
@@ -39922,8 +39923,9 @@ async function startMcpHttpServer(options) {
   } catch (error62) {
     await closeServer(server).catch(() => void 0);
     const code = error62 && typeof error62 === "object" && "code" in error62 ? ` (${String(error62.code)})` : "";
+    const reason = error62 instanceof Error ? error62.message : String(error62);
     throw new Error(
-      `failed to bind ${options.serviceName} HTTP server on ${host}:${port}${code}: ${error62 instanceof Error ? error62.message : String(error62)}`
+      `failed to bind ${options.serviceName} HTTP server on ${host}:${port}${code}: ${reason}`
     );
   }
   let closePromise;
@@ -39955,8 +39957,9 @@ function requireKnown(name, arg) {
 function requireValue(name, value) {
   if (value !== void 0 && value.trim().length > 0) return value;
   const shown = name === "--port" ? "N" : "VALUE";
+  const form = `${name}=${shown}`;
   throw new Error(
-    `HTTP option ${name} has no value; write ${name}=${shown} (${HTTP_ACCEPTED})`
+    `HTTP option ${name} has no value; write ${form} (${HTTP_ACCEPTED})`
   );
 }
 function spacedValue(args, index) {

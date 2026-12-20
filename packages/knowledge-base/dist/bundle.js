@@ -46689,9 +46689,8 @@ async function startKnowledgeBaseHttpServer(options) {
   } catch (error62) {
     await closeHttpServer(server).catch(() => void 0);
     const code = error62 && typeof error62 === "object" && "code" in error62 ? ` (${String(error62.code)})` : "";
-    throw new Error(
-      `failed to bind knowledge-base HTTP server on ${host}:${requestedPort}${code}: ${error62 instanceof Error ? error62.message : String(error62)}`
-    );
+    const reason = error62 instanceof Error ? error62.message : String(error62);
+    throw new Error(`failed to bind knowledge-base HTTP server on ${host}:${requestedPort}${code}: ${reason}`);
   }
   let closePromise;
   return {
@@ -46715,7 +46714,7 @@ var HTTP_ACCEPTED = [
 ].join(" ");
 function splitOption(arg) {
   const equals = arg.indexOf("=");
-  return equals < 0 ? [arg, void 0] : [arg.slice(0, equals), arg.slice(equals + 1)];
+  return equals < 0 ? { name: arg } : { name: arg.slice(0, equals), attached: arg.slice(equals + 1) };
 }
 function checkedValue(name, value) {
   if (value?.trim()) return value;
@@ -46729,7 +46728,7 @@ function followingValue(args, index) {
 function readHttpOptions(args) {
   const found = /* @__PURE__ */ new Map();
   for (let index = 0; index < args.length; index += 1) {
-    const [name, attached] = splitOption(args[index] ?? "");
+    const { name, attached } = splitOption(args[index] ?? "");
     if (!HTTP_OPTIONS.has(name)) throw new Error(`unknown HTTP argument ${args[index]}; ${HTTP_ACCEPTED}`);
     const value = checkedValue(name, attached ?? followingValue(args, index));
     if (attached === void 0) index += 1;
