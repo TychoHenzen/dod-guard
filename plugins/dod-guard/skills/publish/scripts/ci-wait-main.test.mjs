@@ -31,7 +31,10 @@ test("main returns 1 and prints FAILED when a later skipped or neutral run of th
 });
 
 test("main returns 0 when a success follows a failure of the same name", async () => {
-  const passed = await runMain([checks([checkRun(10, "completed", "failure"), checkRun(11, "completed", "success")])], BASE);
+  const passed = await runMain(
+    [checks([checkRun(10, "completed", "failure"), checkRun(11, "completed", "success")])],
+    BASE,
+  );
   assert.equal(passed.code, EXIT.passed);
 });
 
