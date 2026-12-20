@@ -8138,8 +8138,8 @@ var ZodType = class {
   promise() {
     return ZodPromise.create(this, this._def);
   }
-  or(option2) {
-    return ZodUnion.create([this, option2], this._def);
+  or(option) {
+    return ZodUnion.create([this, option], this._def);
   }
   and(incoming) {
     return ZodIntersection.create(this, incoming, this._def);
@@ -9989,7 +9989,7 @@ var ZodUnion = class extends ZodType {
       return INVALID;
     }
     if (ctx.common.async) {
-      return Promise.all(options.map(async (option2) => {
+      return Promise.all(options.map(async (option) => {
         const childCtx = {
           ...ctx,
           common: {
@@ -9999,7 +9999,7 @@ var ZodUnion = class extends ZodType {
           parent: null
         };
         return {
-          result: await option2._parseAsync({
+          result: await option._parseAsync({
             data: ctx.data,
             path: ctx.path,
             parent: childCtx
@@ -10010,7 +10010,7 @@ var ZodUnion = class extends ZodType {
     } else {
       let dirty = void 0;
       const issues = [];
-      for (const option2 of options) {
+      for (const option of options) {
         const childCtx = {
           ...ctx,
           common: {
@@ -10019,7 +10019,7 @@ var ZodUnion = class extends ZodType {
           },
           parent: null
         };
-        const result = option2._parseSync({
+        const result = option._parseSync({
           data: ctx.data,
           path: ctx.path,
           parent: childCtx
@@ -10100,8 +10100,8 @@ var ZodDiscriminatedUnion = class _ZodDiscriminatedUnion extends ZodType {
     }
     const discriminator = this.discriminator;
     const discriminatorValue = ctx.data[discriminator];
-    const option2 = this.optionsMap.get(discriminatorValue);
-    if (!option2) {
+    const option = this.optionsMap.get(discriminatorValue);
+    if (!option) {
       addIssueToContext(ctx, {
         code: ZodIssueCode.invalid_union_discriminator,
         options: Array.from(this.optionsMap.keys()),
@@ -10110,13 +10110,13 @@ var ZodDiscriminatedUnion = class _ZodDiscriminatedUnion extends ZodType {
       return INVALID;
     }
     if (ctx.common.async) {
-      return option2._parseAsync({
+      return option._parseAsync({
         data: ctx.data,
         path: ctx.path,
         parent: ctx
       });
     } else {
-      return option2._parseSync({
+      return option._parseSync({
         data: ctx.data,
         path: ctx.path,
         parent: ctx
@@ -14757,7 +14757,7 @@ var $ZodUnion = /* @__PURE__ */ $constructor("$ZodUnion", (inst, def) => {
   defineLazyInternal(inst, "optout", (zod) => zod.def.options.some((o) => o._zod.optout === "optional") ? "optional" : void 0);
   defineLazyInternal(inst, "values", (zod) => {
     if (zod.def.options.every((o) => o._zod.values)) {
-      return new Set(zod.def.options.flatMap((option2) => Array.from(option2._zod.values)));
+      return new Set(zod.def.options.flatMap((option) => Array.from(option._zod.values)));
     }
     return void 0;
   });
@@ -14775,8 +14775,8 @@ var $ZodUnion = /* @__PURE__ */ $constructor("$ZodUnion", (inst, def) => {
     }
     let async = false;
     const results = [];
-    for (const option2 of def.options) {
-      const result = option2._zod.run({
+    for (const option of def.options) {
+      const result = option._zod.run({
         value: payload.value,
         issues: []
       }, ctx);
@@ -14835,8 +14835,8 @@ var $ZodXor = /* @__PURE__ */ $constructor("$ZodXor", (inst, def) => {
     }
     let async = false;
     const results = [];
-    for (const option2 of def.options) {
-      const result = option2._zod.run({
+    for (const option of def.options) {
+      const result = option._zod.run({
         value: payload.value,
         issues: []
       }, ctx);
@@ -14861,24 +14861,24 @@ function getDiscriminatedOption(union2, value) {
     map2 = discriminatorMap(internals.def);
     internals.bag.optionsMap = map2;
   }
-  const option2 = map2.get(value);
-  if (option2 === null)
+  const option = map2.get(value);
+  if (option === null)
     throw new Error(`Ambiguous discriminator value "${String(value)}"`);
-  return option2;
+  return option;
 }
 function discriminatorMap(def) {
   const map2 = /* @__PURE__ */ new Map();
-  for (const option2 of def.options) {
-    const values = option2._zod.propValues?.[def.discriminator];
+  for (const option of def.options) {
+    const values = option._zod.propValues?.[def.discriminator];
     if (!values || values.size === 0)
-      throw new Error(`Invalid discriminated union option at index "${def.options.indexOf(option2)}"`);
+      throw new Error(`Invalid discriminated union option at index "${def.options.indexOf(option)}"`);
     for (const value of values) {
       if (map2.has(value)) {
         if (value !== void 0)
           throw new Error(`Duplicate discriminator value "${String(value)}"`);
         map2.set(value, null);
       } else {
-        map2.set(value, option2);
+        map2.set(value, option);
       }
     }
   }
@@ -14891,10 +14891,10 @@ var $ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("$ZodDiscriminatedUnio
   defineLazyInternal(inst, "propValues", (zod) => {
     const propValues = {};
     let undefinedCount = 0;
-    for (const option2 of zod.def.options) {
-      const pv = option2._zod.propValues;
+    for (const option of zod.def.options) {
+      const pv = option._zod.propValues;
       if (!pv || Object.keys(pv).length === 0)
-        throw new Error(`Invalid discriminated union option at index "${zod.def.options.indexOf(option2)}"`);
+        throw new Error(`Invalid discriminated union option at index "${zod.def.options.indexOf(option)}"`);
       if (pv[zod.def.discriminator]?.has(void 0))
         undefinedCount++;
       for (const [k, v] of Object.entries(pv)) {
@@ -14910,8 +14910,8 @@ var $ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("$ZodDiscriminatedUnio
       propValues[zod.def.discriminator]?.delete(void 0);
     return propValues;
   });
-  def.options.forEach((option2, i) => {
-    const propShape = rawShape(option2._zod.def);
+  def.options.forEach((option, i) => {
+    const propShape = rawShape(option._zod.def);
     if (propShape && !Object.prototype.hasOwnProperty.call(propShape, def.discriminator)) {
       throw new Error(`Invalid discriminated union option at index "${i}"`);
     }
@@ -25222,8 +25222,8 @@ function generateDiscriminatedUnionCheck(doc, ctx, def, accessor) {
   doc.write(`let ${outputVar};`);
   let firstBranch = true;
   const claimed = /* @__PURE__ */ new Set();
-  for (const option2 of def.options) {
-    const values = option2._zod.propValues?.[def.discriminator];
+  for (const option of def.options) {
+    const values = option._zod.propValues?.[def.discriminator];
     if (!values || values.size === 0) {
       throw new ZodCompileUnsupportedError("discriminated union option without static discriminator values");
     }
@@ -25237,7 +25237,7 @@ function generateDiscriminatedUnionCheck(doc, ctx, def, accessor) {
     const prefix = firstBranch ? "if" : "else if";
     doc.write(`${prefix} (${conditions.join(" || ")}) {`);
     doc.indented((d) => {
-      const branchOutput = generateCheck(d, ctx, option2, accessor);
+      const branchOutput = generateCheck(d, ctx, option, accessor);
       d.write(`${outputVar} = ${branchOutput};`);
     });
     doc.write(`}`);
@@ -26809,14 +26809,14 @@ function compactTypeUnion(schema) {
   if (!Array.isArray(options) || options.length === 0 || schema.type !== void 0)
     return;
   const types = [];
-  for (const option2 of options) {
-    if (!option2 || typeof option2 !== "object")
+  for (const option of options) {
+    if (!option || typeof option !== "object")
       return;
-    compactTypeUnion(option2);
-    const keys = Object.keys(option2);
+    compactTypeUnion(option);
+    const keys = Object.keys(option);
     if (keys.length !== 1 || keys[0] !== "type")
       return;
-    const type = option2.type;
+    const type = option.type;
     for (const member of Array.isArray(type) ? type : [type]) {
       if (typeof member !== "string")
         return;
@@ -27106,8 +27106,8 @@ function isTransforming(_schema, _ctx) {
     return false;
   }
   if (def.type === "union") {
-    for (const option2 of def.options) {
-      if (isTransforming(option2, ctx))
+    for (const option of def.options) {
+      if (isTransforming(option, ctx))
         return true;
     }
     return false;
@@ -39890,11 +39890,12 @@ async function startMcpHttpServer(options) {
       if (response.headersSent) {
         response.destroy(error62 instanceof Error ? error62 : void 0);
       } else {
+        const reason = error62 instanceof Error ? error62.message : String(error62);
         json3(response, 500, {
           jsonrpc: "2.0",
           error: {
             code: -32603,
-            message: `${options.serviceName} HTTP request failed: ${error62 instanceof Error ? error62.message : String(error62)}`
+            message: `${options.serviceName} HTTP request failed: ${reason}`
           },
           id: null
         });
@@ -39922,8 +39923,9 @@ async function startMcpHttpServer(options) {
   } catch (error62) {
     await closeServer(server).catch(() => void 0);
     const code = error62 && typeof error62 === "object" && "code" in error62 ? ` (${String(error62.code)})` : "";
+    const reason = error62 instanceof Error ? error62.message : String(error62);
     throw new Error(
-      `failed to bind ${options.serviceName} HTTP server on ${host}:${port}${code}: ${error62 instanceof Error ? error62.message : String(error62)}`
+      `failed to bind ${options.serviceName} HTTP server on ${host}:${port}${code}: ${reason}`
     );
   }
   let closePromise;
@@ -39945,22 +39947,58 @@ async function startMcpHttpServer(options) {
     }
   };
 }
-function option(args, name) {
-  return args.find((value) => value.startsWith(`${name}=`))?.slice(name.length + 1);
+var HTTP_OPTIONS = ["--host", "--port", "--path", "--health-path"];
+var OPTION_PATTERN = /^([^=]*)(=(.*))?$/su;
+var HTTP_ACCEPTED = "accepted options: --host=HOST, --port=N, --path=PATH, --health-path=PATH (a space instead of = also works, as in --port N)";
+function requireKnown(name, arg) {
+  if (HTTP_OPTIONS.includes(name)) return;
+  throw new Error(`unknown HTTP argument ${arg}; ${HTTP_ACCEPTED}`);
 }
-function envOrOption(args, name, envName, env) {
-  return option(args, name) ?? env[envName];
+function requireValue(name, value) {
+  if (value !== void 0 && value.trim().length > 0) return value;
+  const shown = name === "--port" ? "N" : "VALUE";
+  const form = `${name}=${shown}`;
+  throw new Error(
+    `HTTP option ${name} has no value; write ${form} (${HTTP_ACCEPTED})`
+  );
+}
+function spacedValue(args, index) {
+  const next = args[index + 1];
+  return next?.startsWith("--") ? void 0 : next;
+}
+function readHttpOption(args, index) {
+  const arg = args[index] ?? "";
+  const match = OPTION_PATTERN.exec(arg);
+  const name = match?.[1] ?? arg;
+  requireKnown(name, arg);
+  const inline = match?.[3];
+  const value = requireValue(name, inline ?? spacedValue(args, index));
+  return { name, value, width: inline === void 0 ? 2 : 1 };
+}
+function readHttpOptions(args) {
+  const found = /* @__PURE__ */ new Map();
+  let index = 0;
+  while (index < args.length) {
+    const option = readHttpOption(args, index);
+    if (!found.has(option.name)) found.set(option.name, option.value);
+    index += option.width;
+  }
+  return found;
+}
+function envOrOption(options, name, envName, env) {
+  return options.get(name) ?? env[envName];
 }
 function parsePort(value) {
   if (value === void 0 || value.trim().length === 0) return DEFAULT_PORT;
   return requirePort(Number(value));
 }
 function parseHttpCliOptions(args, env = process4.env) {
+  const options = readHttpOptions(args);
   return {
-    host: envOrOption(args, "--host", "MCP_HOST_BIND_HOST", env) ?? DEFAULT_HOST,
-    port: parsePort(envOrOption(args, "--port", "MCP_HOST_PORT", env)),
-    path: envOrOption(args, "--path", "MCP_HOST_PATH", env) ?? DEFAULT_PATH,
-    healthPath: envOrOption(args, "--health-path", "MCP_HOST_HEALTH_PATH", env) ?? DEFAULT_HEALTH_PATH
+    host: envOrOption(options, "--host", "MCP_HOST_BIND_HOST", env) ?? DEFAULT_HOST,
+    port: parsePort(envOrOption(options, "--port", "MCP_HOST_PORT", env)),
+    path: envOrOption(options, "--path", "MCP_HOST_PATH", env) ?? DEFAULT_PATH,
+    healthPath: envOrOption(options, "--health-path", "MCP_HOST_HEALTH_PATH", env) ?? DEFAULT_HEALTH_PATH
   };
 }
 function installHttpSignalHandlers(running, processLike = process4) {
