@@ -97,7 +97,7 @@ test("a file with an added line keeps its plain slot, even when it was renamed o
   assert.deepEqual(slotsOf(moded)[0], ["file:run.sh", "run.sh"]);
 });
 
-test("files with added lines come first, then deleted files, then the files with no added line, then the criteria", () => {
+test("added-line files come first, then deleted files, then files with no added line, then criteria", () => {
   const slots = slotsOf(
     rename("docs/old.md", "docs/new.md"),
     deletion("gone.md"),
