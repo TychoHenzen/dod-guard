@@ -22,6 +22,14 @@ import { unlinkedPullRequests } from "./snapshot-unlinked-pulls.mjs";
 
 const JSON_INDENT = 2;
 
+// ASSUMPTION: the Project item's content carries the issue fields the snapshot keeps, so no
+// per-issue read is made for a Project item.
+function projectIssueRecords(targets, repository, read) {
+  return targets
+    .filter(({ item }) => item.contentType === "Issue")
+    .map(({ content }) => issueRecord(content, repository, read));
+}
+
 // Builds the snapshot for one repository. Every read goes through the runner and nothing is written.
 export function buildClosureSnapshot({ repository, runner }) {
   const read = guardedRunner(runner);
@@ -33,23 +41,12 @@ export function buildClosureSnapshot({ repository, runner }) {
   requireCompleteItems(rows, project, endpoint);
   const shaped = shapeItems(rows, fields.fieldIds, endpoint);
   const targets = shaped.filter(({ item }) => sameRepository(item.repository, repo.fullName));
-  const projectIssues = targets
-    .filter(({ item }) => item.contentType === "Issue")
-    // ASSUMPTION: the Project item's content carries the issue fields the snapshot keeps, so no
-    // per-issue read is made for a Project item.
-    .map(({ content }) => issueRecord(content, repo.fullName, read));
+  const projectIssues = projectIssueRecords(targets, repo.fullName, read);
   const issues = followSubIssues({ issues: projectIssues, repository: repo.fullName, read });
   const openPulls = readOpenPulls(read, repo.fullName);
   const pullRequests = pullRequestRecords(targets, { repository: repo.fullName, read, endpoint });
-  const archived = archivedReplacements({
-    rows,
-    fieldIds: fields.fieldIds,
-    endpoint,
-    repository: repo.fullName,
-    issues,
-    pullRequests,
-    read,
-  });
+  const context = { rows, fields, endpoint, issues, pullRequests, read };
+  const archived = archivedReplacements({ ...context, repository: repo.fullName });
   return {
     repository: repo.fullName,
     defaultBranch: repo.defaultBranch,

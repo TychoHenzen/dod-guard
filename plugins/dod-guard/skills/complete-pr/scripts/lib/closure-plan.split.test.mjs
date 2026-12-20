@@ -3,12 +3,12 @@ import test from "node:test";
 import { applyClosures } from "./closure-apply.mjs";
 import { planClosures } from "./closure-plan.mjs";
 import { supersedesBody } from "./harness/closure-bodies.mjs";
-import { DELIVERIES, REPOSITORY } from "./harness/closure-deliveries.mjs";
+import { DELIVERIES } from "./harness/closure-deliveries.mjs";
 import { completionComment, issue, item, pull } from "./harness/closure-entries.mjs";
 import { mutating } from "./harness/closure-fake-calls.mjs";
 import { fakeGitHub } from "./harness/closure-fake-github.mjs";
 import { holdOf } from "./harness/closure-reads.mjs";
-import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
+import { openOriginalSnapshot } from "./harness/closure-split.mjs";
 
 const SPLIT = 777;
 const FIRST_REPLACEMENT = 840;
@@ -44,14 +44,7 @@ const REPLACEMENT_STATES = {
 // its supersedes record. `states` maps a replacement to a REPLACEMENT_STATES key; the default is
 // delivered.
 function splitSnapshot(states = {}) {
-  const snapshot = {
-    repository: REPOSITORY,
-    defaultBranch: "master",
-    project: recordedSnapshot().project,
-    items: [item(SPLIT, "Backlog")],
-    issues: [issue(SPLIT)],
-    pullRequests: [],
-  };
+  const snapshot = openOriginalSnapshot(SPLIT);
   for (const root of REPLACEMENTS) {
     const made = REPLACEMENT_STATES[states[root] ?? "delivered"](root, supersedesBody([SPLIT]));
     snapshot.items.push(made.item);

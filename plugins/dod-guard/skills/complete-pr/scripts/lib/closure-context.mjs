@@ -6,9 +6,9 @@ import { createOnceDone } from "./closure-await-done.mjs";
 import { judgeDelivery } from "./closure-delivery.mjs";
 import { mergeHolds } from "./closure-holds.mjs";
 
-function createContext(snapshot) {
-  const index = indexSnapshot(snapshot);
-  const archived = archivedRoots(snapshot);
+// An archived root is judged against the snapshot that lists it, every other issue against the
+// snapshot proper, so an archived sub-issue still leaves its open parent held.
+function memoDelivery(index, archived) {
   const deliveries = new Map();
   const indexJudging = (number) => {
     if (archived.numbers.has(number)) {
@@ -16,14 +16,18 @@ function createContext(snapshot) {
     }
     return index;
   };
-  // An archived root is judged against the snapshot that lists it, every other issue against the
-  // snapshot proper, so an archived sub-issue still leaves its open parent held.
-  const delivery = (number) => {
+  return (number) => {
     if (!deliveries.has(number)) {
       deliveries.set(number, judgeDelivery(indexJudging(number), number));
     }
     return deliveries.get(number);
   };
+}
+
+function createContext(snapshot) {
+  const index = indexSnapshot(snapshot);
+  const archived = archivedRoots(snapshot);
+  const delivery = memoDelivery(index, archived);
   const { roots: listed, unreadable: unreadableListed, errors: rootErrors } = supersedesRecords(index);
   const roots = new Map([...listed, ...archived.roots]);
   const unreadable = new Map([...unreadableListed, ...archived.unreadable]);

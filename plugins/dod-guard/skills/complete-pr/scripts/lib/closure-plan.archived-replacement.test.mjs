@@ -1,64 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { planClosures } from "./closure-plan.mjs";
-import { supersedesBody } from "./harness/closure-bodies.mjs";
-import { DELIVERIES, REPOSITORY } from "./harness/closure-deliveries.mjs";
-import { completionComment, issue, item, pull } from "./harness/closure-entries.mjs";
+import { DELIVERIES } from "./harness/closure-deliveries.mjs";
 import { holdOf } from "./harness/closure-reads.mjs";
-import { recordedSnapshot } from "./harness/closure-snapshots.mjs";
+import { splitSnapshot } from "./harness/closure-split.mjs";
 
 const SPLIT = 777;
 const DELIVERED = 840;
 const UNDELIVERED = 841;
 
-function deliveredRoot(root) {
-  return {
-    item: item(root, "Done", { linked: [DELIVERIES[root].pull] }),
-    issue: issue(root, { state: "closed", body: supersedesBody([SPLIT]), comments: [completionComment(root)] }),
-    pulls: [pull(root)],
-  };
-}
-
-// Closed as not planned with no delivery, so nothing verifies it.
-function undeliveredRoot(root) {
-  return {
-    item: item(root, "Done"),
-    // biome-ignore lint/style/useNamingConvention: object keys mirror the GitHub REST field names.
-    issue: { ...issue(root, { state: "closed", body: supersedesBody([SPLIT]) }), state_reason: "not_planned" },
-    pulls: [],
-  };
-}
-
-// Open #777 was split into #840 and #841. `archived` lists the replacements whose Project item is
-// archived: their records sit under `archivedReplacements` and not in the snapshot's own lists.
-function splitSnapshot({ delivered, archived }) {
-  const snapshot = {
-    repository: REPOSITORY,
-    defaultBranch: "master",
-    project: recordedSnapshot().project,
-    items: [item(SPLIT, "Backlog")],
-    issues: [issue(SPLIT)],
-    pullRequests: [],
-  };
-  const away = { items: [], issues: [], pullRequests: [] };
-  const placeOf = (root) => [snapshot, away][Number(archived.includes(root))];
-  for (const root of delivered) {
-    const made = deliveredRoot(root);
-    const target = placeOf(root);
-    target.items.push(made.item);
-    target.issues.push(made.issue);
-    target.pullRequests.push(...made.pulls);
-  }
-  for (const root of [UNDELIVERED].filter((number) => !delivered.includes(number))) {
-    const made = undeliveredRoot(root);
-    const target = placeOf(root);
-    target.items.push(made.item);
-    target.issues.push(made.issue);
-  }
-  if (archived.length > 0) {
-    snapshot.archivedReplacements = away;
-  }
-  return snapshot;
+// Open #777 was split into #840 and #841. `archived` lists the replacements
+// whose Project item is archived.
+function splitOf({ delivered, archived }) {
+  return splitSnapshot({ split: SPLIT, replacements: [DELIVERED, UNDELIVERED], delivered, archived });
 }
 
 function closeOf(plan, number) {
@@ -66,25 +20,25 @@ function closeOf(plan, number) {
 }
 
 test("E1: an undelivered archived replacement keeps the split original held and is named by the hold", () => {
-  const snapshot = splitSnapshot({ delivered: [DELIVERED], archived: [UNDELIVERED] });
+  const snapshot = splitOf({ delivered: [DELIVERED], archived: [UNDELIVERED] });
   const plan = planClosures(snapshot);
   assert.equal(closeOf(plan, SPLIT), undefined);
   assert.deepEqual(holdOf(plan, SPLIT).reasons, ["root #841 unverified: completion evidence missing"]);
 });
 
 test("E1: the same split with the undelivered replacement unarchived holds the original the same way", () => {
-  const plan = planClosures(splitSnapshot({ delivered: [DELIVERED], archived: [] }));
+  const plan = planClosures(splitOf({ delivered: [DELIVERED], archived: [] }));
   assert.deepEqual(holdOf(plan, SPLIT).reasons, ["root #841 unverified: completion evidence missing"]);
 });
 
 test("E1: both replacements archived and the delivered one verified still hold the original on the other", () => {
-  const plan = planClosures(splitSnapshot({ delivered: [DELIVERED], archived: [DELIVERED, UNDELIVERED] }));
+  const plan = planClosures(splitOf({ delivered: [DELIVERED], archived: [DELIVERED, UNDELIVERED] }));
   assert.equal(closeOf(plan, SPLIT), undefined);
   assert.deepEqual(holdOf(plan, SPLIT).reasons, ["root #841 unverified: completion evidence missing"]);
 });
 
 test("E2: a delivered replacement that was archived afterwards still closes the original as completed", () => {
-  const snapshot = splitSnapshot({ delivered: [DELIVERED], archived: [DELIVERED] });
+  const snapshot = splitOf({ delivered: [DELIVERED], archived: [DELIVERED] });
   snapshot.items = snapshot.items.filter(({ content }) => content.number !== UNDELIVERED);
   snapshot.issues = snapshot.issues.filter(({ number }) => number !== UNDELIVERED);
   const plan = planClosures(snapshot);
@@ -106,7 +60,7 @@ test("E2: a delivered replacement that was archived afterwards still closes the 
 });
 
 test("Keeps: the plan never closes, repairs, holds or reports an archived replacement itself", () => {
-  const plan = planClosures(splitSnapshot({ delivered: [DELIVERED], archived: [UNDELIVERED] }));
+  const plan = planClosures(splitOf({ delivered: [DELIVERED], archived: [UNDELIVERED] }));
   const touched = [...plan.closes.map(({ issue: n }) => n), ...plan.holds.map(({ issue: n }) => n)];
   assert.ok(!touched.includes(UNDELIVERED), touched.join(", "));
   assert.deepEqual(plan.statusRepairs, []);
@@ -115,7 +69,7 @@ test("Keeps: the plan never closes, repairs, holds or reports an archived replac
 });
 
 test("Keeps: a snapshot without archivedReplacements plans as before", () => {
-  const snapshot = splitSnapshot({ delivered: [DELIVERED, UNDELIVERED], archived: [] });
+  const snapshot = splitOf({ delivered: [DELIVERED, UNDELIVERED], archived: [] });
   assert.equal(Object.hasOwn(snapshot, "archivedReplacements"), false);
   assert.equal(closeOf(planClosures(snapshot), SPLIT).stateReason, "completed");
 });

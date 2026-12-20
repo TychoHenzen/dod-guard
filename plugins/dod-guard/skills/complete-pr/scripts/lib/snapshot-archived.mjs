@@ -24,6 +24,14 @@ function targetIssue(raw, { fieldIds, endpoint, repository }) {
   return null;
 }
 
+// The archived rows of one record's sub-issues that belong to the repository.
+function childRows(record, archived, repository) {
+  return record.children
+    .filter((child) => sameRepository(child.repository, repository))
+    .map((child) => archived.find((row) => row.content?.number === child.number))
+    .filter((raw) => raw !== undefined);
+}
+
 // Every archived root that carries a supersedes record, then each archived sub-issue of those roots
 // and of their sub-issues in turn, because a delivery is judged together with its sub-issues.
 function archivedShapes(archived, context, issues) {
@@ -41,12 +49,7 @@ function archivedShapes(archived, context, issues) {
   };
   archived.filter(isReplacementRoot).forEach(take);
   for (const record of records) {
-    for (const child of record.children) {
-      const raw = archived.find((row) => row.content?.number === child.number);
-      if (raw !== undefined && sameRepository(child.repository, context.repository)) {
-        take(raw);
-      }
-    }
+    childRows(record, archived, context.repository).forEach(take);
   }
   return { shapes, records };
 }
@@ -54,9 +57,9 @@ function archivedShapes(archived, context, issues) {
 // Returns the snapshot key that holds the records of the archived replacement roots, or an empty
 // object when no archived item carries a supersedes record, so a snapshot without one keeps its
 // documented shape. `issues` and `pullRequests` are the snapshot's own, so no record repeats.
-export function archivedReplacements({ rows, fieldIds, endpoint, repository, issues, pullRequests, read }) {
+export function archivedReplacements({ rows, fields, endpoint, repository, issues, pullRequests, read }) {
   const archived = rows.filter((raw) => isArchivedItem(raw) && !isPullRequestItem(raw));
-  const context = { fieldIds, endpoint, repository, read };
+  const context = { fieldIds: fields.fieldIds, endpoint, repository, read };
   const { shapes, records } = archivedShapes(archived, context, issues);
   if (shapes.length === 0) {
     return {};
