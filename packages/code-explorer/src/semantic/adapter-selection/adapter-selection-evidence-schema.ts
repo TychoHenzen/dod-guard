@@ -46,7 +46,7 @@ function platformEvidenceSchema(root: z.ZodTypeAny) {
 export const evidenceSchema = z
   .object({
     schema_version: z.literal(1),
-    recorded_at: z.string().datetime(),
+    recorded_at: z.iso.datetime(),
     purpose: z.string().min(1),
     platforms: z
       .object({

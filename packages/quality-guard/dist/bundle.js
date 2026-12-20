@@ -37259,7 +37259,7 @@ var metricSchema = external_exports.object({
 }).strict().superRefine((value, context) => {
   if (value.covered > value.total)
     context.addIssue({
-      code: external_exports.ZodIssueCode.custom,
+      code: "custom",
       message: "covered cannot exceed total"
     });
 });
@@ -37271,7 +37271,7 @@ var behaviorSchema = external_exports.object({
 }).strict().superRefine((value, context) => {
   if (value.kind === "boundary" && !value.boundary)
     context.addIssue({
-      code: external_exports.ZodIssueCode.custom,
+      code: "custom",
       message: "boundary behaviors require input and expected evidence"
     });
 });
@@ -37296,7 +37296,7 @@ var testSchema = external_exports.object({
 }).strict().superRefine((value, context) => {
   if (value.status === "skipped" && !value.skipReason)
     context.addIssue({
-      code: external_exports.ZodIssueCode.custom,
+      code: "custom",
       message: "skipped tests require skipReason"
     });
 });
