@@ -143,5 +143,6 @@ test("a path that Git quotes is decoded in a rename", () => {
     "rename from docs/old.md",
     'rename to "docs/\\303\\274.md"',
   ];
-  assert.deepEqual(slotsOf(quoted)[0], ["file:docs/ü.md", "docs/ü.md (renamed from docs/old.md)"]);
+  const umlaut = String.fromCharCode(0xfc);
+  assert.deepEqual(slotsOf(quoted)[0], [`file:docs/${umlaut}.md`, `docs/${umlaut}.md (renamed from docs/old.md)`]);
 });
