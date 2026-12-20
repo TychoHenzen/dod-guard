@@ -6,7 +6,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const WHITESPACE = /\s+/gu;
-const WAYS_OUT = ["one pull request per issue", "keep the closing line of one issue", "close the others by hand after the merge"];
+const WAYS_OUT = [
+  "one pull request per issue",
+  "keep the closing line of one issue",
+  "close the others by hand after the merge",
+];
 
 function textOf(relativePath) {
   return readFileSync(new URL(relativePath, import.meta.url), "utf8").replace(WHITESPACE, " ");
@@ -26,7 +30,11 @@ test("the ordinary-path standard says a pull request closes exactly one issue an
   const text = textOf("../../../standards/project-workflow.md");
   assert.ok(text.includes("An ordinary pull request closes exactly one issue"));
   assert.deepEqual(
-    missing(text, ["one pull request per issue", "keep the `Closes #<issue>` line of one issue", "close the others by hand after the merge"]),
+    missing(text, [
+      "one pull request per issue",
+      "keep the `Closes #<issue>` line of one issue",
+      "close the others by hand after the merge",
+    ]),
     [],
   );
 });
