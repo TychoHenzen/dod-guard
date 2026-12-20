@@ -57,14 +57,19 @@ export function readRequiredChecks(repository, pullRequest, commandRunner) {
 // in the repository before the merge. That one stays MISSING and fails. When every check is dropped as
 // not yet existing, the result says so: { checks: [], predatesRequiredChecks: true }. An empty list from a
 // branch with no required checks at all stays "required checks missing or empty" (PBI #948 AC-3).
-// The live gate keeps readRequiredChecks.
-export function readMergedRequiredChecks(repository, pullRequest, commandRunner) {
+// The live gate keeps readRequiredChecks. A snapshot passes one shared history, so the scan's cost is
+// bounded across all its pull requests; a single caller may leave it out.
+export function readMergedRequiredChecks(repository, pullRequest, commandRunner, history) {
   const checks = readRequiredChecks(repository, pullRequest, commandRunner);
   const missing = checks.filter((check) => check.state === "MISSING").map((check) => check.name);
   if (missing.length === 0) {
     return checks;
   }
-  const alreadyRan = checksRunBefore(repository, { baseSha: pullRequest.baseSha, names: missing }, commandRunner);
+  const alreadyRan = checksRunBefore(
+    repository,
+    { baseSha: pullRequest.baseSha, names: missing, history },
+    commandRunner,
+  );
   const kept = checks.filter((check) => check.state !== "MISSING" || alreadyRan.has(check.name));
   if (kept.length === 0) {
     return { checks: [], predatesRequiredChecks: true };
