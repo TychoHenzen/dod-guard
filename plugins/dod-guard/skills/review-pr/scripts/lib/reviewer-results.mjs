@@ -19,35 +19,44 @@ const JUDGMENT_FIELDS = Object.freeze([
   "evidence",
 ]);
 
-function requireJudgment(finding, reviewer) {
-  const missing = JUDGMENT_FIELDS.filter(
-    (field) => typeof finding?.[field] !== "string" || finding[field].trim() === "",
-  );
+function blank(value) {
+  return typeof value !== "string" || value.trim() === "";
+}
+
+function missingFields(finding) {
+  const missing = JUDGMENT_FIELDS.filter((field) => blank(finding?.[field]));
   if (!(Number.isInteger(finding?.line) && finding.line > 0)) {
     missing.push("line");
   }
+  return missing;
+}
+
+function requireJudgment(finding, reviewer) {
+  const missing = missingFields(finding);
   if (missing.length > 0 || !SEVERITY_RANK[finding.severity]) {
     throw new Error(`${reviewer} returned a finding without ${missing.join(", ") || "a valid severity"}`);
   }
 }
 
-function rulingProblem(ruling, assigned, seen) {
-  const slot = ruling?.slot;
+function slotProblem(slot, assigned, seen) {
   if (!assigned.has(slot)) {
     return `ruling for slot ${JSON.stringify(slot ?? null)} is not assigned to this lens`;
   }
-  if (seen.has(slot)) {
-    return `duplicate ruling for slot ${slot}`;
-  }
+  return seen.has(slot) ? `duplicate ruling for slot ${slot}` : null;
+}
+
+function contentProblem(ruling, slot) {
   if (!RULING_STATUSES.includes(ruling.status)) {
     return `unknown status ${JSON.stringify(ruling.status ?? null)} for slot ${slot}`;
   }
   // ASSUMPTION: a ruling without evidence cannot be checked, so it counts as
   // missing, the same as the free-text records it replaces.
-  if (typeof ruling.evidence !== "string" || ruling.evidence.trim() === "") {
-    return `ruling for slot ${slot} needs evidence`;
-  }
-  return null;
+  return blank(ruling.evidence) ? `ruling for slot ${slot} needs evidence` : null;
+}
+
+function rulingProblem(ruling, assigned, seen) {
+  const slot = ruling?.slot;
+  return slotProblem(slot, assigned, seen) ?? contentProblem(ruling, slot);
 }
 
 // A judge rules once on every slot assigned to its lens and on no other slot.

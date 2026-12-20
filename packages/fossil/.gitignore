@@ -1,1 +1,4 @@
+# TypeScript compiler output (bundle.js is tracked)
+dist/*
+!dist/bundle.js
 dist-test/

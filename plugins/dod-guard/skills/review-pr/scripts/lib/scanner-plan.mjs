@@ -47,29 +47,32 @@ function arrayOrEmpty(value) {
 // One scanner question per file covers every violation of that file, so a
 // slot asks it once and the question names each S id of the file. Only
 // questions that passed the checks above are judged here.
-function collapseProblems(slot, questions, byId) {
-  if (typeof slot !== "string" || !slot.startsWith(FILE_PREFIX)) {
-    return [];
-  }
-  const file = slot.slice(FILE_PREFIX.length);
-  const scanning = questions.filter(
+function scanningQuestions(questions, slot, byId) {
+  return questions.filter(
     (question) =>
       Array.isArray(question?.scanner) &&
       question.scanner.length > 0 &&
       questionProblems(question, slot, byId).length === 0,
   );
+}
+
+function omissionProblems(question, inFile, file) {
+  const missing = inFile.filter((id) => !question.scanner.includes(id));
+  return missing.length > 0 ? [`question ${question.id} omits ${missing.join(", ")} from ${file}`] : [];
+}
+
+function collapseProblems(slot, questions, byId) {
+  if (typeof slot !== "string" || !slot.startsWith(FILE_PREFIX)) {
+    return [];
+  }
+  const file = slot.slice(FILE_PREFIX.length);
+  const scanning = scanningQuestions(questions, slot, byId);
   const problems = [];
   if (scanning.length > 1) {
     problems.push(`slot ${slot} has ${scanning.length} scanner questions; ask one per file`);
   }
   const inFile = [...byId.values()].filter((violation) => violation.file === file).map(({ id }) => id);
-  for (const question of scanning) {
-    const missing = inFile.filter((id) => !question.scanner.includes(id));
-    if (missing.length > 0) {
-      problems.push(`question ${question.id} omits ${missing.join(", ")} from ${file}`);
-    }
-  }
-  return problems;
+  return [...problems, ...scanning.flatMap((question) => omissionProblems(question, inFile, file))];
 }
 
 // Every scanner list in the plan is checked when the plan is read, so a

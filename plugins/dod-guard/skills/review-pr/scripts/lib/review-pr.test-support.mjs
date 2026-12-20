@@ -45,21 +45,11 @@ export function judgment(file, overrides = {}) {
 // every slot that `assigned` gives it: FINDING for a slot one of its findings
 // names, VERIFIED for the rest. A result that carries its own rulings keeps them.
 export function complete(results, assigned) {
-  const ruling = (slot, status) => ({ slot, status, evidence: "ok" });
   return REVIEWERS.map((reviewer) => {
     const given = results.find((result) => result.reviewer === reviewer);
     const named = new Set((given?.findings ?? []).map((finding) => finding.slot));
-    return {
-      reviewer,
-      rulings: [...assigned.get(reviewer)].map((slot) => {
-        if (named.has(slot)) {
-          return ruling(slot, "FINDING");
-        }
-        return ruling(slot, "VERIFIED");
-      }),
-      findings: [],
-      ...given,
-    };
+    const rule = (slot) => ({ slot, status: named.has(slot) ? "FINDING" : "VERIFIED", evidence: "ok" });
+    return { reviewer, rulings: [...assigned.get(reviewer)].map(rule), findings: [], ...given };
   });
 }
 

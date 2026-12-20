@@ -41,7 +41,7 @@ export const sentinelEvidence = z
       !(evidence.result === "passed" && evidence.side_effect_absent)
     )
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "passing sentinel evidence is inconsistent",
       });
   });
