@@ -19,7 +19,7 @@ test('main returns 1 for failed and prints "FAILED: build-test"', async () => {
   assert.ok(failed.printed.includes("FAILED: build-test"));
 });
 
-test("main returns 1 and prints FAILED when a later skipped or neutral run of the same name follows a failure", async () => {
+test("main returns 1 and prints FAILED when a later skipped or neutral run follows a failure", async () => {
   for (const conclusion of ["skipped", "neutral"]) {
     const failed = await runMain(
       [checks([checkRun(10, "completed", "failure"), checkRun(11, "completed", conclusion)])],
