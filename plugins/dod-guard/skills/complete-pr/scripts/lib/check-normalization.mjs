@@ -91,10 +91,15 @@ function isSkipped(run) {
   return normalizeState(run.status) === "COMPLETED" && normalizeState(run.conclusion) === "SKIPPED";
 }
 
-// A skipped run has no result, so it decides a check only when every run of that check was skipped.
-// A dispatched ci.yml run skips a pull_request-only job and must not hide how that job ended.
+function hasNoResult(run) {
+  return isSkipped(run) || (normalizeState(run.status) === "COMPLETED" && normalizeState(run.conclusion) === "NEUTRAL");
+}
+
+// A skipped or neutral run has no result, so it decides a check only when every run of that check
+// was skipped or neutral. A dispatched ci.yml run skips a pull_request-only job and must not hide how
+// that job ended. This is the same rule as publish's ci-wait-judge.mjs, so both gates agree.
 function runsWithResults(runs) {
-  const reporting = runs.filter((run) => !isSkipped(run));
+  const reporting = runs.filter((run) => !hasNoResult(run));
   if (reporting.length === 0) {
     return runs;
   }
@@ -102,7 +107,7 @@ function runsWithResults(runs) {
 }
 
 // A check can run more than once on one head, for example from a pull_request event and a
-// workflow_dispatch event. The newest run that was not skipped decides, so an older pass never hides
+// workflow_dispatch event. The newest run that was not skipped or neutral decides, so an older pass never hides
 // a newer failure or a run that is still in progress. Runs that cannot be ordered count only when they agree.
 function settleRepeatedRuns(name, exactRuns, headSha) {
   const runs = runsWithResults(exactRuns);

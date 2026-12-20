@@ -115,7 +115,7 @@ test("settles repeated exact-head runs of one required check by the newest check
   );
 });
 
-test("lets a skipped run decide a check only when every run of it was skipped", () => {
+test("lets a skipped or neutral run decide a check only when every run of it was skipped or neutral", () => {
   // biome-ignore lint/style/useNamingConvention: object keys mirror the GitHub REST field names.
   const expectedApp = { checks: [{ context: "build-test", app_id: 15_368 }] };
   const running = protectedRun(OLDER_ID, null, { status: "in_progress" });
@@ -130,6 +130,15 @@ test("lets a skipped run decide a check only when every run of it was skipped", 
     ],
     [[protectedRun(undefined, "failure"), protectedRun(undefined, "skipped")], "fail", "FAILURE"],
     [[protectedRun(OLDER_ID, "skipped"), protectedRun(NEWER_ID, "skipped")], "pass", "SKIPPED"],
+    [[protectedRun(OLDER_ID, "failure"), protectedRun(NEWER_ID, "neutral")], "fail", "FAILURE"],
+    [[running, protectedRun(NEWER_ID, "neutral")], "pending", "IN_PROGRESS"],
+    [[protectedRun(OLDER_ID, "success"), protectedRun(NEWER_ID, "neutral")], "pass", "SUCCESS"],
+    [
+      [protectedRun(OLDER_ID, "failure"), protectedRun(NEWER_ID, "skipped"), protectedRun(NEWEST_ID, "neutral")],
+      "fail",
+      "FAILURE",
+    ],
+    [[protectedRun(OLDER_ID, "neutral"), protectedRun(NEWER_ID, "neutral")], "pass", "NEUTRAL"],
   ];
 
   for (const [checkRuns, bucket, state] of cases) {
