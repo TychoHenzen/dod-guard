@@ -45,9 +45,9 @@ test("a gh that throws on a dropped connection is asked again too", () => {
   assert.equal(calls.length, 2);
 });
 
-test("a read that keeps failing is tried three times and then fails, naming its endpoint once", () => {
+test("a read that keeps failing is tried after every pause and then fails, naming its endpoint once", () => {
   const busy = failed("gh: Server Error (HTTP 502)");
-  const { calls, pauses, read } = scripted(busy, busy, busy);
+  const { calls, pauses, read } = scripted(...Array(ALL_TRIES).fill(busy));
 
   assert.throws(
     () => read(ARGS),

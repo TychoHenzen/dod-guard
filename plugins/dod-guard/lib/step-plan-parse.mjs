@@ -3,55 +3,23 @@
 // this one is pure. It also records a shell command that commits, stages or pushes, because the worker
 // that runs a plan never commits: the thread that dispatched it commits under the Commit line. It records
 // the paths a git mv moves too, because the build counts both sides of a rename as changed.
-import { movesOf } from "./step-plan-moves.mjs";
-import { normalize, readRecord } from "./step-plan-records.mjs";
+import { readLine } from "./step-plan-lines.mjs";
+import { shellOfTag } from "./step-plan-shell-dialects.mjs";
 
 const PLAN_HEADING = /^## Step plan: (\S+)\s*$/u;
 // What every plan heading starts with, so a line that starts this way and fails PLAN_HEADING is reported.
 const HEADING_START = /^## Step plan:/u;
-const COMMIT_LINE = /^\s*Commit:\s*(.*?)\s*$/u;
 const FENCE = /^\s*```\s*([\w+-]*)/u;
-// An untagged fence counts as shell: plans often leave the tag off their validation commands.
-const SHELL_TAGS = new Set(["", "bash", "sh", "shell", "zsh", "console", "powershell", "pwsh", "ps1", "cmd", "bat"]);
-// git in command position: at the line start, after a prompt, or after a separator such as && or |.
-// Text that only names git, such as an echo argument or an assertion, is not a run.
-const GIT_WRITE = /(?:^|&&|\|\||[;|(])\s*(?:\$\s+)?git(?:\s+-C\s+\S+)*\s+(add|commit|push)\b/u;
 const LINE_BREAK = /\r?\n/u;
 
-// An empty Commit line leaves commit "", which the proof reports as a missing one.
-function setCommit(plan, message) {
-  if (message === "") return;
-  if (plan.commit !== "") {
-    plan.errors.push(`step plan ${plan.task} has more than one Commit line`);
+// A fence line opens a block, or closes the one that is open.
+function toggleFence(parse, tag) {
+  if (parse.fence !== null) {
+    parse.fence = null;
     return;
   }
-  plan.commit = message;
-}
-
-function readFencedCommand(plan, line, fence) {
-  const write = GIT_WRITE.exec(line);
-  if (write) {
-    plan.errors.push(
-      `step plan ${plan.task} runs git ${write[1]}; the worker never commits, so drop the step ` +
-        `and put the message on the plan's Commit line: ${line.trim()}`,
-    );
-  }
-  plan.moves.push(...movesOf(line, fence).map(({ from, to }) => ({ from: normalize(from), to: normalize(to) })));
-}
-
-// fence is null outside a fenced block, else the line's block: { shell } and what movesOf carries down it.
-function readLine(plan, line, fence) {
-  if (readRecord(plan, line)) {
-    return;
-  }
-  const commit = fence === null ? COMMIT_LINE.exec(line) : null;
-  if (commit) {
-    setCommit(plan, commit[1]);
-    return;
-  }
-  if (fence?.shell) {
-    readFencedCommand(plan, line, fence);
-  }
+  const dialect = shellOfTag(tag);
+  parse.fence = { shell: dialect !== undefined, dialect, git: {} };
 }
 
 // The task id of a step plan heading line, or "" for any other line. This is the one grammar of that heading.
@@ -95,7 +63,7 @@ function readInto(parse, line) {
   plan.size += line.length + 1;
   const fence = FENCE.exec(line);
   if (fence) {
-    parse.fence = parse.fence === null ? { shell: SHELL_TAGS.has(fence[1].toLowerCase()) } : null;
+    toggleFence(parse, fence[1].toLowerCase());
     return;
   }
   readLine(plan, line, parse.fence);
