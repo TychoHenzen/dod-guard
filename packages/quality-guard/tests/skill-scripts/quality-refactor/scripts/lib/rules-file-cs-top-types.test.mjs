@@ -35,6 +35,15 @@ test("a region after a byte order mark is not a type", () => {
   assert.deepEqual(scanned(lines), onlyReal);
 });
 
+test("a quote or `/*` in a region label hides no code below it", () => {
+  const two = "public class Two { }";
+  for (const label of ["Player's input", "Files under src/*", 'The "x']) {
+    const lines = [`#region ${label}`, ...REAL, two, "#endregion"];
+    const found = ["2 types in one file: Real, Two"];
+    assert.deepEqual(typesPerFile(lines), found, label);
+  }
+});
+
 test("a loop variable named `record` is not a type", () => {
   const lines = [
     "foreach (var record in records)",
