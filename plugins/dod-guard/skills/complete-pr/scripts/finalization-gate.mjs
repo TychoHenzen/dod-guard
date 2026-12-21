@@ -27,14 +27,12 @@ export function evaluateStructuredFinalization(handoff) {
       nextStep: "stop",
     };
   }
-  const remainder = hasText(handoff.headSha)
-    ? convergence.remainder
-    : [...convergence.remainder, "finalization needs an exact pushed head"];
-  const outcome = remainder.length === 0 ? "verified" : "actionable remainder";
-  return {
-    ...convergence,
-    outcome,
-    remainder,
-    nextStep: outcome === "verified" ? "project-status.mjs" : "stop",
-  };
+  const remainder = [...convergence.remainder];
+  if (!hasText(handoff.headSha)) {
+    remainder.push("finalization needs an exact pushed head");
+  }
+  if (remainder.length === 0) {
+    return { ...convergence, outcome: "verified", remainder, nextStep: "project-status.mjs" };
+  }
+  return { ...convergence, outcome: "actionable remainder", remainder, nextStep: "stop" };
 }
