@@ -41531,6 +41531,17 @@ function readRustChar(src, i) {
   return src[next + 1] === "'" ? next + 2 : null;
 }
 
+// skills/quality-refactor/scripts/lib/strip-directive.mjs
+var CS_DIRECTIVE = /(#[^\S\n]*\w*)(?:"[^"\n]*"|(?!\/\/)[^\n])*/y;
+function tryDirective(src, i, lang) {
+  if (lang !== "cs" || src[i] !== "#") return null;
+  if (src.slice(src.lastIndexOf("\n", i) + 1, i).trim() !== "") return null;
+  CS_DIRECTIVE.lastIndex = i;
+  const [line, head] = CS_DIRECTIVE.exec(src);
+  const text3 = head + " ".repeat(line.length - head.length);
+  return { end: i + line.length, isComment: false, text: text3 };
+}
+
 // skills/quality-refactor/scripts/lib/strip-exotic.mjs
 var EXOTIC_STRINGS = {
   py: (src, i) => {
@@ -41675,7 +41686,7 @@ function tryRegex({ src, i, lang, previous }) {
 function matchSpan(state) {
   const { source, cursor, lang, previous } = state;
   const i = cursor.index;
-  return tryComment(source, i, lang) ?? tryRegex({ src: source, i, lang, previous }) ?? tryString(source, i, lang);
+  return tryDirective(source, i, lang) ?? tryComment(source, i, lang) ?? tryRegex({ src: source, i, lang, previous }) ?? tryString(source, i, lang);
 }
 
 // skills/quality-refactor/scripts/lib/strip-captures.mjs
@@ -41804,7 +41815,7 @@ function consumeSpan(state, span) {
   if (!span.isComment) previous.char = "x";
   if (span.captures)
     interpolations.push(...extractCaptures(raw, cursor.line, span.captures));
-  parts.push(blank(raw));
+  parts.push(span.text ?? blank(raw));
   previous.word = "";
   cursor.index = span.end;
 }
@@ -42965,7 +42976,7 @@ function declaresMethod({ code, nameStart, name, typeNames: typeNames2 }) {
 }
 
 // skills/quality-refactor/scripts/lib/parse-csharp.mjs
-var DIRECTIVE = /^[ \t]*#[^\n]*/gm;
+var DIRECTIVE = /^[^\S\n]*#[^\n]*/gm;
 function declaredTypeNames(code) {
   return new Set([...code.matchAll(CS_TYPE)].map((m) => m[2]));
 }
