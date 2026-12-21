@@ -1,10 +1,7 @@
 // The three proofs behind handoff-proof.mjs, with no file access. Each takes
 // { body, handoff, headSha, children, plans, godot, pbiFormat } and returns { outcome, remainder }.
-// Only refinement reads plans, the step plans' proxy checks run over the checkout.
-// finalization requires the handoff's ## Preflight checkpoint and fails on any
-// required context that is not present or skipped at the head, a missing base record line or a mismatch
-// with the base branch's protection, and post-push never reads the record. For both, lib/post-push-input.mjs joins the
-// handoff's matrix rows to the body's planned rows by id.
+// Only refinement reads plans, the step plans' proxy checks run over the checkout. For the other two,
+// lib/post-push-input.mjs joins the handoff's matrix rows to the body's planned rows by id.
 import { baseRecordRemainder } from "../../../lib/checkpoint-base-record.mjs";
 import { godotWindowRemainder } from "../../../lib/godot-window-rows.mjs";
 import { bodyLimitProblems, HANDOFF_LIMITS, lineProblem } from "../../../lib/handoff-limits.mjs";
@@ -33,12 +30,8 @@ function planRemainder(tasks, planSet) {
   return [...planCoverageRemainder(tasks, planSet), ...proxyRemainder(planSet.plans)];
 }
 
-// Parse errors stop before evaluation, and acceptance-id disagreements join the
-// convergence remainder. Requirement-id disagreements, a head stored in a
-// lens-ownership entry, an `independent` flag on a task with no linked child and a
-// body over the handoff's limits join the remainder in this proof only, and so do
-// a row that only a pull request's CI can pass, a pending CI line outside Verification, a Godot row that asks for a
-// window and, under --pbi-format, the standards/pbi-format.md check, so post-push and finalization never see them.
+// Parse errors stop before evaluation. Apart from the acceptance-id disagreements and the convergence
+// remainder, every entry judges how a refined body is written, so post-push and finalization never see it.
 function refinementProof({ body, children, planSet, godot = false, pbiFormat = false }) {
   const parsed = parseIssueBodyRecords(body);
   if (parsed.errors.length > 0) return { outcome: "parse error", remainder: parsed.errors };
