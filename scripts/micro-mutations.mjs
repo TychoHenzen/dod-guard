@@ -131,9 +131,10 @@ function sourcePositions(distFile) {
   const mapPath = resolve(ROOT, `${distFile}.map`);
   if (!existsSync(mapPath)) return [];
   try {
-    return positionsFromMappings(JSON.parse(readFileSync(mapPath, "utf-8")).mappings);
+    const map = JSON.parse(readFileSync(mapPath, "utf-8"));
+    return positionsFromMappings(map.mappings);
   } catch (err) {
-    // A bad map must not discard a finished run, so its survivors stay unmapped.
+    // A bad map must not discard a finished run. Its survivors stay unmapped.
     console.log(`  unreadable source map ${mapPath}: ${err.message}`);
     return [];
   }
@@ -204,7 +205,8 @@ function extractSurvivors(strykerJson) {
 
 // ASSUMPTION: no source path holds a "+", so two sources never share a report.
 function survivorFile(srcPath) {
-  return join(SURVIVORS_DIR, `${srcPath.replace(/\.ts$/, "").replaceAll("/", "+")}.json`);
+  const slug = srcPath.replace(/\.ts$/, "").replaceAll("/", "+");
+  return join(SURVIVORS_DIR, `${slug}.json`);
 }
 
 function reportedSource(reportFile) {

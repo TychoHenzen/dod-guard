@@ -78,9 +78,11 @@ function testFileFor(srcPath) {
   const wanted = parts.join("/").replace(/\.ts$/, ".test.ts");
   const mirrored = TEST_MIRRORS.map((dir) => `${testsDir}/${dir}${wanted}`);
   const all = testFilesIn(testsDir);
+  const sameName = (path) =>
+    basename(path) === basename(wanted) && !mirrorsSource(testsDir, path);
   const named = [
     ...mirrored.filter((path) => existsSync(join(ROOT, path))),
-    ...all.filter((path) => basename(path) === basename(wanted) && !mirrorsSource(testsDir, path)),
+    ...all.filter(sameName),
   ];
   const imports = (path) => importsOf(path).has(srcPath);
   return named.find(imports) ?? all.find(imports) ?? named[0] ?? null;
