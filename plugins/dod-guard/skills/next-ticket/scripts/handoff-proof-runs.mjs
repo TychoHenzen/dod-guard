@@ -11,7 +11,6 @@ import { bodyLimitProblems, HANDOFF_LIMITS, lineProblem } from "../../../lib/han
 import { independentTaskRemainder } from "../../../lib/independent-task-remainder.mjs";
 import { parseIssueBodyRecords } from "../../../lib/issue-body-records.mjs";
 import { pbiFormatRemainder } from "../../../lib/pbi-format-remainder.mjs";
-import { misplacedPendingCiRemainder } from "../../../lib/pending-ci-lines.mjs";
 import { postPushInput } from "../../../lib/post-push-input.mjs";
 import { checkpointRemainder, checkpointSection, readPreflightCheckpoint } from "../../../lib/preflight-checkpoint.mjs";
 import { pullRequestCiRowRemainder } from "../../../lib/pull-request-ci-rows.mjs";
@@ -54,7 +53,7 @@ function refinementProof({ body, children, planSet, godot = false, pbiFormat = f
     ...planRemainder(parsed.input.tasks, planSet),
     ...(godot ? godotWindowRemainder(parsed.input.plannedAcceptanceMatrix) : []),
     ...pullRequestCiRowRemainder(parsed.input.plannedAcceptanceMatrix),
-    ...misplacedPendingCiRemainder(body),
+    ...parsed.misplacedPendingCiRemainder,
     ...(pbiFormat ? pbiFormatRemainder(body, parsed.input.records.requirements) : []),
   ]);
 }
