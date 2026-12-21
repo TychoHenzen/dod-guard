@@ -6,42 +6,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { pkg, stryker, touch } from "./mutation-fakes.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const executable = 0o755;
 const npmVariable = /^npm_/i;
-export const pkg = "packages/code-explorer";
 
-// Writes the file named by its first argument, standing in for a build step.
-// Its map sends compiled line 1 to source line 3. Compiled line 2 starts on
-// source line 8, and from column 6 on it holds source line 9.
-const touch = `
-import { mkdirSync, writeFileSync } from "node:fs";
-mkdirSync("dist-test/src", { recursive: true });
-writeFileSync(process.argv[2], "export {};\\n");
-writeFileSync(process.argv[2] + ".map", JSON.stringify({ mappings: "AAEA;AAKA,KACA" }));
-`;
-
-// Records what it was asked to mutate and test, reports one survivor at column 7
-// of compiled line 2, then prints Stryker's table.
-const stryker = `
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-const survivor = { status: "Survived", location: { start: { line: 2, column: 7 } } };
-mkdirSync("reports/mutation", { recursive: true });
-writeFileSync("reports/mutation/mutation.json", JSON.stringify({
-  files: { "${pkg}/dist-test/src/focus.js": { mutants: [survivor] } },
-}));
-const args = process.argv.slice(2);
-writeFileSync("stryker-call.json", JSON.stringify({
-  mutate: args[args.indexOf("--mutate") + 1],
-  testFiles: JSON.parse(readFileSync(args[1], "utf-8")).tap.testFiles,
-  prepared: existsSync("${pkg}/dist-test/prepared"),
-}));
-console.log("File      | # killed | # timeout | # survived | # no cov |");
-console.log("All files |        1 |         0 |          1 |        0 |");
-`;
-
-function write(root, file, content) {
+export function write(root, file, content) {
   const target = path.join(root, file);
   mkdirSync(path.dirname(target), { recursive: true });
   writeFileSync(target, content);
@@ -51,7 +22,7 @@ function fakePackage(root) {
   write(root, "package.json", JSON.stringify({ private: true, workspaces: ["packages/*"] }));
   const scripts = {
     build: 'node -e ""',
-    "build:test": "node ../../touch.mjs dist-test/src/focus.js",
+    "build:test": "node ../../touch.mjs dist-test/src/focus.js dist-test/src/other/focus.js",
     "prepare:test": "node ../../touch.mjs dist-test/prepared",
   };
   write(root, `${pkg}/package.json`, JSON.stringify({ name: "code-explorer", version: "1.0.0", scripts }));

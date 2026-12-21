@@ -16,13 +16,15 @@
 //   node scripts/mutation-queue.mjs --top=5    # limit the printed table
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = join(ROOT, ".data", "micro-mutations");
 const SURVIVORS_DIR = join(DATA_DIR, "survivors");
 const QUEUE_FILE = join(DATA_DIR, "queue.json");
+// The report format micro-mutations.mjs writes. Older ones hold wrong lines.
+const REPORT_FORMAT = 2;
 
 const topArg = process.argv.find((a) => a.startsWith("--top="));
 const TOP = topArg ? Number(topArg.split("=")[1]) : 10;
@@ -31,6 +33,9 @@ const TOP = topArg ? Number(topArg.split("=")[1]) : 10;
 
 // Where a package mirrors its source tree below tests/.
 const TEST_MIRRORS = ["src/", "testing/", ""];
+const TEST_FILE = /\.(test|cases)\.ts$/;
+const RELATIVE_IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*["'](\.[^"']+)["']/g;
+const importCache = new Map();
 
 /** True when `testPath` mirrors a source file, so it is that file's test. */
 function mirrorsSource(testsDir, testPath) {
@@ -40,25 +45,45 @@ function mirrorsSource(testsDir, testPath) {
   return existsSync(join(ROOT, dirname(testsDir), "src", source));
 }
 
+/** The files a test file imports by a relative path, as source paths. */
+function importsOf(testPath) {
+  if (!importCache.has(testPath)) {
+    const text = readFileSync(join(ROOT, testPath), "utf-8");
+    const targets = [...text.matchAll(RELATIVE_IMPORT)].map(([, specifier]) =>
+      posix.join(posix.dirname(testPath), specifier).replace(/\.js$/, ".ts"),
+    );
+    importCache.set(testPath, new Set(targets));
+  }
+  return importCache.get(testPath);
+}
+
+/** Every test file below a package's tests folder, in path order. */
+function testFilesIn(testsDir) {
+  if (!existsSync(join(ROOT, testsDir))) return [];
+  return readdirSync(join(ROOT, testsDir), { recursive: true })
+    .map((entry) => `${testsDir}/${entry.replaceAll("\\", "/")}`)
+    .filter((path) => TEST_FILE.test(path))
+    .sort();
+}
+
 /**
- * Locate the test file named after a source file, or null when none exists.
- * The mirrored path wins. A test filed elsewhere counts only when it does not
- * mirror a different source file of the same name.
+ * Locate a source file's test, or null when none is found. A test named after
+ * the source wins if it imports the source, then any test that imports it. A
+ * same-named test that only runs the source some other way comes last, and
+ * never one that mirrors a different source file.
  */
 function testFileFor(srcPath) {
   const [root, pkg, , ...parts] = srcPath.split("/");
   const testsDir = `${root}/${pkg}/tests`;
   const wanted = parts.join("/").replace(/\.ts$/, ".test.ts");
   const mirrored = TEST_MIRRORS.map((dir) => `${testsDir}/${dir}${wanted}`);
-  const exact = mirrored.find((path) => existsSync(join(ROOT, path)));
-  if (exact) return exact;
-  if (!existsSync(join(ROOT, testsDir))) return null;
-  const elsewhere = readdirSync(join(ROOT, testsDir), { recursive: true })
-    .map((entry) => `${testsDir}/${entry.replaceAll("\\", "/")}`)
-    .filter((path) => basename(path) === basename(wanted))
-    .filter((path) => !mirrorsSource(testsDir, path))
-    .sort();
-  return elsewhere[0] ?? null;
+  const all = testFilesIn(testsDir);
+  const named = [
+    ...mirrored.filter((path) => existsSync(join(ROOT, path))),
+    ...all.filter((path) => basename(path) === basename(wanted) && !mirrorsSource(testsDir, path)),
+  ];
+  const imports = (path) => importsOf(path).has(srcPath);
+  return named.find(imports) ?? all.find(imports) ?? named[0] ?? null;
 }
 
 /**
@@ -85,8 +110,8 @@ function recordHotspot(byLine, srcLine, mutant) {
 
 /**
  * Group survivors by source line, keeping the mutator names seen at each.
- * A survivor with no source line had no source map when it was recorded, or
- * comes from an older run, so it is counted as unmapped rather than guessed at.
+ * A survivor with no source line had no readable source map when it was
+ * recorded, so it is counted as unmapped rather than guessed at.
  */
 function clusterByLine(survivors) {
   const byLine = new Map();
@@ -109,7 +134,10 @@ function buildEntry(reportPath) {
   const srcPath = report.source;
   if (!existsSync(join(ROOT, srcPath))) return null; // source was deleted
   const survivors = report.survivors ?? [];
-  const { hotspots, unmapped } = clusterByLine(survivors);
+  const { hotspots, unmapped } =
+    report.format === REPORT_FORMAT
+      ? clusterByLine(survivors)
+      : { hotspots: [], unmapped: survivors.length };
   return {
     source: srcPath,
     test: testFileFor(srcPath),

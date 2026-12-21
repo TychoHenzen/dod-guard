@@ -22,7 +22,7 @@
 
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,6 +30,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = join(ROOT, ".data", "micro-mutations");
+const SURVIVORS_DIR = join(DATA_DIR, "survivors");
+// mutation-queue.mjs trusts the source lines of this report format only.
+const REPORT_FORMAT = 2;
 const STATE_FILE = join(DATA_DIR, "state.json");
 const REPORT_FILE = join(DATA_DIR, "REPORT.md");
 const STRIKER_CONFIG = "stryker.config.json";
@@ -127,7 +130,16 @@ function decodeVlq(segment) {
 function sourcePositions(distFile) {
   const mapPath = resolve(ROOT, `${distFile}.map`);
   if (!existsSync(mapPath)) return [];
-  const { mappings } = JSON.parse(readFileSync(mapPath, "utf-8"));
+  try {
+    return positionsFromMappings(JSON.parse(readFileSync(mapPath, "utf-8")).mappings);
+  } catch (err) {
+    // A bad map must not discard a finished run, so its survivors stay unmapped.
+    console.log(`  unreadable source map ${mapPath}: ${err.message}`);
+    return [];
+  }
+}
+
+function positionsFromMappings(mappings) {
   let sourceLine = 0;
   return mappings.split(";").map((line) => {
     let column = 0;
@@ -190,13 +202,35 @@ function extractSurvivors(strykerJson) {
   });
 }
 
-function saveSurvivors(srcPath, survivors, result) {
-  const dir = join(DATA_DIR, "survivors");
-  mkdirSync(dir, { recursive: true });
+// ASSUMPTION: no source path holds a "+", so two sources never share a report.
+function survivorFile(srcPath) {
+  return join(SURVIVORS_DIR, `${srcPath.replace(/\.ts$/, "").replaceAll("/", "+")}.json`);
+}
+
+function reportedSource(reportFile) {
+  try {
+    return JSON.parse(readFileSync(reportFile, "utf-8")).source;
+  } catch {
+    return undefined; // no report, or one that names no source
+  }
+}
+
+/** Remove a source file's earlier report before a newer result replaces it. */
+function dropSurvivors(srcPath) {
+  rmSync(survivorFile(srcPath), { force: true });
+  // Reports were once named by basename alone, which other sources share.
   const slug = basename(srcPath, ".ts").replace(/[^a-zA-Z0-9_-]/g, "_");
-  const outFile = join(dir, `${slug}.json`);
+  const legacy = join(SURVIVORS_DIR, `${slug}.json`);
+  if (reportedSource(legacy) === srcPath) rmSync(legacy, { force: true });
+}
+
+function saveSurvivors(srcPath, survivors, result) {
+  mkdirSync(SURVIVORS_DIR, { recursive: true });
+  dropSurvivors(srcPath);
+  const outFile = survivorFile(srcPath);
 
   const data = {
+    format: REPORT_FORMAT,
     source: srcPath,
     date: new Date().toISOString(),
     summary: {
@@ -211,6 +245,16 @@ function saveSurvivors(srcPath, survivors, result) {
 
   writeFileSync(outFile, JSON.stringify(data, null, 2), "utf-8");
   console.log(`  → ${survivors.length} survivors saved to ${outFile}`);
+}
+
+/** Keep a file's report in step with its latest finished run. */
+function recordSurvivors(srcPath, survivors, result) {
+  if (survivors?.length > 0) {
+    saveSurvivors(srcPath, survivors, result);
+    return;
+  }
+  const finished = result.status === "ok" || result.status === "no_mutants";
+  if (finished && result.missed === 0) dropSurvivors(srcPath);
 }
 
 // ── Stryker output parser ────────────────────────────────────────────────
@@ -944,9 +988,7 @@ function main() {
 
     if (!DRY_RUN) {
       // Save per-file survivor report for actionable fix data
-      if (fileSurvivors && fileSurvivors.length > 0) {
-        saveSurvivors(srcPath, fileSurvivors, result);
-      }
+      recordSurvivors(srcPath, fileSurvivors, result);
       const info = state.files[srcPath];
       if (info) {
         info.last_tested = nowStr;
