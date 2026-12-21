@@ -12,6 +12,7 @@ import {
   linkedProjectNode,
   linkedProjectsReply,
 } from "../lib/closure-snapshot.test-support.mjs";
+import { archivedItemsReply } from "../lib/fixtures/archived-items-read.mjs";
 import { emptyBranchRoutes } from "../lib/fixtures/closure-snapshot-routes.mjs";
 import {
   checkRunsReply,
@@ -42,6 +43,7 @@ function projectRoutes(pages) {
     ]),
     [ENDPOINT.fields(2)]: ok(fieldPages()),
     [ENDPOINT.values(2)]: ok(pages),
+    [ENDPOINT.archivedItems]: archivedItemsReply([]),
     ...emptyBranchRoutes(),
   };
 }
