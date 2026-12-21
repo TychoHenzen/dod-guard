@@ -198,9 +198,11 @@ The same handoff also carries one `## Preflight checkpoint` record for the
 selected pull request. `submit-draft-pr` writes it once the draft exists and
 rewrites it in update mode; `next-ticket` writes none. `complete-pr` rewrites it
 for a ready pull request whose head moved only by clean merges of the default
-branch, as its "Head moved by an update from the base branch" says. It records the exact branch and
-PR head, base ref and SHA, mergeability, and one row for every required
-provider context. Each context row records its provider, workflow, run ID, ref,
+branch, as its "Head moved by an update from the base branch" says. It holds
+these parts and nothing else: the base record lines `Base ref:`, `Base SHA:`
+and `Mergeability:`, one line for each dispatched run with its workflow and run
+ID, and one row for every required context, whose `ref` and `headSha` name the
+branch and PR head. Each context row records its provider, workflow, run ID, ref,
 head SHA, and one of `present`, `pending`, `failed`, `skipped`, or
 `unavailable`. Missing, stale, duplicate, forked, or provider-mismatched
 evidence is not acceptance evidence. A draft-skipped workflow may be dispatched

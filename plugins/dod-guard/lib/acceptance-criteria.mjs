@@ -12,7 +12,6 @@ function lines(text) {
 // info string cannot contain a backtick, so "```x```" does not open one.
 const FENCE_OPEN = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/;
 const FENCE_CLOSE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
-const TRAILING_BLANKS = /[ \t]+$/;
 
 function closesFence(text, open) {
   const fence = FENCE_CLOSE.exec(text)?.[1];
@@ -37,13 +36,14 @@ function markedLines(text) {
     });
 }
 
+// The one trailing-blank rule for a heading line: every Unicode blank counts, a non-breaking space
+// too, because a heading that looks right on GitHub should read as that heading.
 function isHeading(line, title) {
-  return !line.fenced && line.text.replace(TRAILING_BLANKS, "") === title;
+  return !line.fenced && line.text.trimEnd() === title;
 }
 
 // Returns { start, end }, the `## <heading>` line and the line after its section, or null when no
-// unfenced line is that heading. Only a trailing space or tab is ignored. markdownSection and the
-// complete-pr description writers both read bounds here, so they cannot disagree on a heading.
+// unfenced line is that heading. markdownSection and the complete-pr writers both read bounds here.
 function sectionBounds(marked, heading) {
   const start = marked.findIndex((line) => isHeading(line, `## ${heading}`));
   if (start < 0) {
@@ -116,4 +116,4 @@ function acceptanceCriteria(body) {
   return acceptanceItems(body).map(({ text, checked }) => ({ text, checked }));
 }
 
-export { acceptanceCriteria, acceptanceItems, lines, markdownSection, markedLines, sectionBounds };
+export { acceptanceCriteria, acceptanceItems, isHeading, lines, markdownSection, markedLines, sectionBounds };

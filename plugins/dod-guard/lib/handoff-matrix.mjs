@@ -13,7 +13,7 @@
 // hold the older shape, a JSON array of full rows that each copied the planned
 // fields and the head; such rows are read as they are and joined to nothing.
 // Every function is pure; fetching the handoff comment belongs to the callers.
-import { lines, markdownSection, markedLines } from "./acceptance-criteria.mjs";
+import { isHeading, lines, markdownSection, markedLines } from "./acceptance-criteria.mjs";
 import { DIFF_CHECK } from "./carry-forward-record.mjs";
 import { isPlainObject, OBSERVED_OPTIONAL_FIELDS, presentFields } from "./handoff-values.mjs";
 import { jsonBlock } from "./record-readers.mjs";
@@ -29,7 +29,7 @@ const PLANNED_OPTIONAL = ["acceptsResiduals"];
 // A second heading would be a second matrix, and the proof would read only the
 // first, so two headings are refused instead of one being silently ignored.
 function matrixHeadingCount(text) {
-  return markedLines(text).filter((line) => !line.fenced && line.text.trimEnd() === MATRIX_HEADING).length;
+  return markedLines(text).filter((line) => isHeading(line, MATRIX_HEADING)).length;
 }
 
 function rowLabel(row, at) {

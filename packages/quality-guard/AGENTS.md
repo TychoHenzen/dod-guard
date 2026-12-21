@@ -88,6 +88,11 @@ that were already there never block on their own and are listed in the gate
 report. Do not create or consume
 stored acceptance state as part of this package.
 
+The cleanup quota counts every pre-existing finding in a changed file, not only
+findings on changed lines. A comment-only edit to a file with old findings
+therefore still owes the quota. The owner chose to keep it that way, so that
+cleanup stays steady (#1500).
+
 Correctness still matters. Build and test failures, plugin configuration,
 workflow validation, lockfile drift, generated-file drift, bundle and package
 integrity, and Biome errors remain authoritative repository checks. A missing,

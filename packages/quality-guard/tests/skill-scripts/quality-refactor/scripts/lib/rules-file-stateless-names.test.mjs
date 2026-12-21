@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { csFile, scanViolations } from "./rules-file-fixtures.test.mjs";
+import { csFile, statelessNames } from "./rules-file-fixtures.test.mjs";
 
 const javaFile = (rel, code) => ({
   rel,
@@ -9,12 +9,6 @@ const javaFile = (rel, code) => ({
   source: code,
   lines: code.split("\n"),
 });
-
-function namesOf(file) {
-  return scanViolations(file)
-    .filter((violation) => violation.rule === "stateless-method")
-    .map((violation) => violation.message.split("(")[0]);
-}
 
 const javaAudit = (callee, decl) =>
   [
@@ -27,12 +21,12 @@ const javaAudit = (callee, decl) =>
 
 test("a generic call to an instance method is not stateless in Java", () => {
   const source = javaAudit("check<Integer>()", "<T> String check()");
-  assert.deepEqual(namesOf(javaFile("src/Audit.java", source)), []);
+  assert.deepEqual(statelessNames(javaFile("src/Audit.java", source)), []);
 });
 
 test("a dollar-named instance method is not stateless in Java", () => {
   const source = javaAudit("$check()", "String $check()");
-  assert.deepEqual(namesOf(javaFile("src/Audit.java", source)), []);
+  assert.deepEqual(statelessNames(javaFile("src/Audit.java", source)), []);
 });
 
 test("a generic call to an instance method is not stateless in C#", () => {
@@ -44,5 +38,5 @@ test("a generic call to an instance method is not stateless in C#", () => {
     "  private string Check<T>() { return count.ToString(); }",
     "}",
   ].join("\n");
-  assert.deepEqual(namesOf(csFile("src/Audit.cs", source)), []);
+  assert.deepEqual(statelessNames(csFile("src/Audit.cs", source)), []);
 });

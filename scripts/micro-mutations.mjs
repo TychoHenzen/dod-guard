@@ -22,7 +22,7 @@
 
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,6 +30,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = join(ROOT, ".data", "micro-mutations");
+const SURVIVORS_DIR = join(DATA_DIR, "survivors");
+// mutation-queue.mjs trusts the source lines of this report format only.
+const REPORT_FORMAT = 2;
 const STATE_FILE = join(DATA_DIR, "state.json");
 const REPORT_FILE = join(DATA_DIR, "REPORT.md");
 const STRIKER_CONFIG = "stryker.config.json";
@@ -49,7 +52,13 @@ const DIRTY_MODE = process.argv.includes("--dirty");
 const INCREMENTAL = process.argv.includes("--incremental");
 
 // Files excluded from mutation testing
-const EXCLUDE_PATTERNS = ["*.test.ts", "types.ts", "constants.ts", "schemas.ts"];
+const EXCLUDE_PATTERNS = [
+  "*.test.ts",
+  "*.d.ts",
+  "types.ts",
+  "constants.ts",
+  "schemas.ts",
+];
 
 // Stryker mutates and runs the test project, which `build` alone leaves out.
 const TEST_BUILD_SCRIPTS = [
@@ -92,93 +101,69 @@ function computeFingerprint(filePath) {
 
 // ── Source map utilities ──────────────────────────────────────────────────
 
-/**
- * Load a source map (.js.map) and resolve a compiled dist position to the
- * original source .ts position. Returns null when the source map is missing
- * or the position can't be resolved.
- */
-function resolveSourcePosition(distFile, distLine, distCol) {
-  try {
-    const mapPath = join(ROOT, distFile + ".map");
-    if (!existsSync(mapPath)) return null;
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-    const map = JSON.parse(readFileSync(mapPath, "utf-8"));
-    if (!map.mappings || !map.sources || !map.sourcesContent) return null;
-
-    // Decode VLQ mappings
-    const lines = map.mappings.split(";");
-    const targetLine = distLine - 1; // 0-indexed
-    if (targetLine < 0 || targetLine >= lines.length) return null;
-
-    const vlqChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    function decodeVLQ(lineStr) {
-      const groups = [];
-      let i = 0;
-      let srcCol = 0, srcLine = 0, srcIdx = 0, nameIdx = 0;
-      while (i < lineStr.length) {
-        // Decode segments until comma
-        const seg = [];
-        for (let field = 0; field < 5 && i < lineStr.length; field++) {
-          let value = 0;
-          let shift = 0;
-          let cont = true;
-          while (cont) {
-            const c = lineStr[i++];
-            const digit = vlqChars.indexOf(c);
-            if (digit < 0) { cont = false; break; }
-            cont = !!(digit & 0x20);
-            value |= (digit & 0x1f) << shift;
-            shift += 5;
-          }
-          // Sign extend: lowest bit is sign
-          if (value & 1) value = -(value >> 1);
-          else value = value >> 1;
-          if (field === 0) value += distCol || 0;
-          else if (field === 1) { srcIdx += value; }
-          else if (field === 2) { srcLine += value; }
-          else if (field === 3) { srcCol += value; }
-          else if (field === 4) { nameIdx += value; }
-          seg.push({ field, value, srcIdx, srcLine, srcCol, nameIdx });
-        }
-        // Push the resolved position from the last segment in this group
-        if (seg.length > 0) {
-          const last = seg[seg.length - 1];
-          groups.push({
-            srcIdx: last.srcIdx,
-            srcLine: last.srcLine,
-            srcCol: last.srcCol,
-          });
-        }
-        if (lineStr[i] === ",") { i++; continue; }
-        break;
-      }
-      return groups;
+/** Decode one source map segment into its signed Base64 VLQ integers. */
+function decodeVlq(segment) {
+  const values = [];
+  let shift = 0;
+  let value = 0;
+  for (const char of segment) {
+    const digit = B64.indexOf(char);
+    if (digit < 0) return values;
+    value += (digit & 31) << shift;
+    if ((digit & 32) !== 0) {
+      shift += 5;
+      continue;
     }
-
-    // Try to find the nearest segment for the requested column
-    const groups = decodeVLQ(lines[targetLine]);
-    if (groups.length === 0) return null;
-
-    // Find segment closest to distCol
-    let best = groups[0];
-    for (const g of groups) {
-      if (g.srcCol <= distCol) best = g;
-    }
-
-    if (best.srcIdx < 0 || best.srcIdx >= (map.sources?.length || 0)) return null;
-
-    const srcFile = map.sources[best.srcIdx];
-    const srcContent = map.sourcesContent[best.srcIdx];
-    if (!srcFile || !srcContent) return null;
-
-    return {
-      file: srcFile,
-      line: best.srcLine + 1, // 1-indexed
-      col: best.srcCol + 1,
-    };
-  } catch {
-    return null;
+    values.push((value & 1) === 1 ? -(value >> 1) : value >> 1);
+    shift = 0;
+    value = 0;
   }
+  return values;
+}
+
+/**
+ * List the mapped positions of each compiled line, in line order. The list is
+ * empty when the file has no source map.
+ */
+function sourcePositions(distFile) {
+  const mapPath = resolve(ROOT, `${distFile}.map`);
+  if (!existsSync(mapPath)) return [];
+  try {
+    const map = JSON.parse(readFileSync(mapPath, "utf-8"));
+    return positionsFromMappings(map.mappings);
+  } catch (err) {
+    // A bad map must not discard a finished run. Its survivors stay unmapped.
+    console.log(`  unreadable source map ${mapPath}: ${err.message}`);
+    return [];
+  }
+}
+
+function positionsFromMappings(mappings) {
+  let sourceLine = 0;
+  return mappings.split(";").map((line) => {
+    let column = 0;
+    const positions = [];
+    for (const segment of line.split(",")) {
+      // Each number is the change from the segment before. The column starts
+      // again on every line, and the source line carries across all of them.
+      const [columnStep = 0, , lineStep] = decodeVlq(segment);
+      column += columnStep;
+      if (lineStep === undefined) continue;
+      sourceLine += lineStep;
+      positions.push({ column, line: sourceLine + 1 });
+    }
+    return positions;
+  });
+}
+
+// Stryker counts from 1, and source maps count from 0. The column matters,
+// because tsc can join several source lines into one compiled line.
+function sourceLineAt(positions, start) {
+  const onLine = positions[start?.line - 1] ?? [];
+  const covering = onLine.findLast((mapped) => mapped.column < start.column);
+  return (covering ?? onLine[0])?.line;
 }
 
 // ── Survivor extraction from Stryker JSON ────────────────────────────────
@@ -194,46 +179,60 @@ function loadStrykerJson() {
   return null;
 }
 
+function toSurvivor(filePath, mutant, positions) {
+  const start = mutant.location?.start;
+  return {
+    file: filePath,
+    id: mutant.id,
+    mutator: mutant.mutatorName,
+    replacement: mutant.replacement?.slice(0, 120),
+    // Where Stryker mutated the compiled JS, and the source line it came from.
+    dist_line: start?.line,
+    dist_col: start?.column,
+    src_line: sourceLineAt(positions, start),
+  };
+}
+
 function extractSurvivors(strykerJson) {
-  const survivors = [];
-  if (!strykerJson?.files) return survivors;
+  const files = Object.entries(strykerJson?.files ?? {});
+  return files.flatMap(([filePath, fileData]) => {
+    const positions = sourcePositions(filePath);
+    return (fileData.mutants ?? [])
+      .filter((mutant) => mutant.status === "Survived")
+      .map((mutant) => toSurvivor(filePath, mutant, positions));
+  });
+}
 
-  for (const [filePath, fileData] of Object.entries(strykerJson.files)) {
-    if (!fileData.mutants) continue;
-    for (const m of fileData.mutants) {
-      if (m.status === "Survived") {
-        const distLine = m.location?.start?.line;
-        const distCol = m.location?.start?.column;
-        const srcPos = distLine !== undefined
-          ? resolveSourcePosition(filePath, distLine, distCol)
-          : null;
+// ASSUMPTION: no source path holds a "+", so two sources never share a report.
+function survivorFile(srcPath) {
+  const slug = srcPath.replace(/\.ts$/, "").replaceAll("/", "+");
+  return join(SURVIVORS_DIR, `${slug}.json`);
+}
 
-        survivors.push({
-          file: filePath,
-          id: m.id,
-          mutator: m.mutatorName,
-          replacement: m.replacement?.slice(0, 120),
-          // dist position (where Stryker mutated the compiled JS)
-          dist_line: distLine,
-          dist_col: distCol,
-          // src position (reverse-looked up from source map)
-          src_line: srcPos?.line,
-          src_col: srcPos?.col,
-          src_file: srcPos?.file,
-        });
-      }
-    }
+function reportedSource(reportFile) {
+  try {
+    return JSON.parse(readFileSync(reportFile, "utf-8")).source;
+  } catch {
+    return undefined; // no report, or one that names no source
   }
-  return survivors;
+}
+
+/** Remove a source file's earlier report before a newer result replaces it. */
+function dropSurvivors(srcPath) {
+  rmSync(survivorFile(srcPath), { force: true });
+  // Reports were once named by basename alone, which other sources share.
+  const slug = basename(srcPath, ".ts").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const legacy = join(SURVIVORS_DIR, `${slug}.json`);
+  if (reportedSource(legacy) === srcPath) rmSync(legacy, { force: true });
 }
 
 function saveSurvivors(srcPath, survivors, result) {
-  const dir = join(DATA_DIR, "survivors");
-  mkdirSync(dir, { recursive: true });
-  const slug = basename(srcPath, ".ts").replace(/[^a-zA-Z0-9_-]/g, "_");
-  const outFile = join(dir, `${slug}.json`);
+  mkdirSync(SURVIVORS_DIR, { recursive: true });
+  dropSurvivors(srcPath);
+  const outFile = survivorFile(srcPath);
 
   const data = {
+    format: REPORT_FORMAT,
     source: srcPath,
     date: new Date().toISOString(),
     summary: {
@@ -248,6 +247,16 @@ function saveSurvivors(srcPath, survivors, result) {
 
   writeFileSync(outFile, JSON.stringify(data, null, 2), "utf-8");
   console.log(`  → ${survivors.length} survivors saved to ${outFile}`);
+}
+
+/** Keep a file's report in step with its latest finished run. */
+function recordSurvivors(srcPath, survivors, result) {
+  if (survivors?.length > 0) {
+    saveSurvivors(srcPath, survivors, result);
+    return;
+  }
+  const finished = result.status === "ok" || result.status === "no_mutants";
+  if (finished && result.missed === 0) dropSurvivors(srcPath);
 }
 
 // ── Stryker output parser ────────────────────────────────────────────────
@@ -355,9 +364,10 @@ function saveState(state) {
 function scanEligibleFiles() {
   const result = [];
   try {
-    // Use git ls-files for cross-platform portability
+    // Use git ls-files for cross-platform portability. A plain `*` also matches
+    // "/", which would pick up the helpers under tests/src.
     const srcFiles = execSync(
-      'git ls-files "packages/*/src/*.ts"',
+      'git ls-files ":(glob)packages/*/src/**/*.ts"',
       { cwd: ROOT, encoding: "utf-8" },
     )
       .trim()
@@ -980,9 +990,7 @@ function main() {
 
     if (!DRY_RUN) {
       // Save per-file survivor report for actionable fix data
-      if (fileSurvivors && fileSurvivors.length > 0) {
-        saveSurvivors(srcPath, fileSurvivors, result);
-      }
+      recordSurvivors(srcPath, fileSurvivors, result);
       const info = state.files[srcPath];
       if (info) {
         info.last_tested = nowStr;
