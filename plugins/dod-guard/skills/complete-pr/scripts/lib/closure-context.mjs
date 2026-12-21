@@ -1,18 +1,35 @@
 // Builds the shared read context of a closure plan from a queue snapshot.
 import { indexSnapshot, preflightHolds } from "../../../../lib/closure-index.mjs";
-import { rootsNaming, supersedesRecords } from "../../../../lib/supersedes-record.mjs";
+import { rootsNaming } from "../../../../lib/supersedes-record.mjs";
+import { snapshotSupersedes } from "../../../../lib/supersedes-snapshot.mjs";
+import { archivedRoots } from "./closure-archived.mjs";
 import { createOnceDone } from "./closure-await-done.mjs";
 import { judgeDelivery } from "./closure-delivery.mjs";
 import { mergeHolds } from "./closure-holds.mjs";
 
-function createContext(snapshot) {
-  const index = indexSnapshot(snapshot);
+// An archived root is judged against the snapshot that lists it, every other issue against the
+// snapshot proper, so an archived sub-issue still leaves its open parent held.
+function memoDelivery(index, archived) {
   const deliveries = new Map();
-  const delivery = (number) => {
-    if (!deliveries.has(number)) deliveries.set(number, judgeDelivery(index, number));
+  const indexJudging = (number) => {
+    if (archived.numbers.has(number)) {
+      return archived.index;
+    }
+    return index;
+  };
+  return (number) => {
+    if (!deliveries.has(number)) {
+      deliveries.set(number, judgeDelivery(indexJudging(number), number));
+    }
     return deliveries.get(number);
   };
-  const { roots, unreadable, errors: rootErrors } = supersedesRecords(index);
+}
+
+function createContext(snapshot) {
+  const index = indexSnapshot(snapshot);
+  const archived = archivedRoots(snapshot);
+  const delivery = memoDelivery(index, archived);
+  const { roots, unreadable, errors: rootErrors } = snapshotSupersedes(snapshot, index);
   const rootsOf = (original) => rootsNaming(roots, original);
   const unreadableRootsOf = (original) => rootsNaming(unreadable, original);
   // Indexing problems and unsafe relations are holds before any rule runs. A held issue is never
@@ -25,6 +42,7 @@ function createContext(snapshot) {
     roots,
     rootsOf,
     unreadableRootsOf,
+    archivedClosed: new Set(snapshot.archivedClosedOriginals ?? []),
     closes: [],
     holds,
   };

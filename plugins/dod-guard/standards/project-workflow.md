@@ -359,10 +359,10 @@ their place.
 
 Each caller builds one closure snapshot with
 `node <plugin-root>/skills/complete-pr/scripts/closure.mjs snapshot --repository=<owner/name> --output=<file>`.
-That command makes GitHub REST reads plus the one read-only GraphQL read that
-resolves the explicitly linked Project, as
-`skills/complete-pr/scripts/linked-project.mjs` does (see
-`github-request-discipline.md`). Each REST read is conditional: it sends the ETag
+That command makes GitHub REST reads plus two read-only GraphQL reads (see
+`github-request-discipline.md`): one resolves the explicitly linked Project, as
+`skills/complete-pr/scripts/linked-project.mjs` does, and one lists the
+Project's archived items, 100 to a page. Each REST read is conditional: it sends the ETag
 GitHub last answered for that URL, kept in a store every caller shares (the folder
 `DOD_GUARD_GITHUB_CACHE` names, or else `dod-guard/github-etags` under
 `LOCALAPPDATA`, `XDG_CACHE_HOME` or `~/.cache`; setting it to `off` turns the store
@@ -430,16 +430,22 @@ Issue items misses roots and siblings. An issue whose `children` list is missing
 held with "sub-issue list missing", never treated as childless. Any caller's run
 may therefore also close other verified originals and parents, and report older
 `unverified-closed` issues, because the helper is the single closing authority.
-An item whose `archived_at` is set contributes no item, issue, or pull request
-record; an item with `archived_at` null or absent is kept. Evidence on an
-archived item is therefore invisible, and an archived root drops out of the
-roots that each original it names waits on. A verified root archived before
-`apply` runs no longer closes those originals. An undelivered root that is
-archived, by hand or by the Project's auto-archive workflow, no longer holds a
-split original, which then closes as `completed` on the roots that remain. So
-keep every root of an open original unarchived until the original closes,
-including a root closed as `not_planned`. An archived sub-issue has no record
-either, so its open parent is held with "child #N readback missing", and a closed issue
+An item whose `archived_at` is set adds no item, issue, or pull request
+record to `items`, `issues`, or `pullRequests`; an item with `archived_at` null or absent is kept. The REST
+items list leaves archived items out, so the snapshot names the repository's archived issues with one more
+read-only GraphQL read and reads each one it needs by its item id. It needs an archived replacement root, an
+archived Issue item whose body carries a `supersedes` record, unless every issue that record names is closed
+and archived. It keeps that root, its sub-issues and their pull requests apart under `archivedReplacements`
+(`items`, `issues`, `pullRequests`; the key is absent when there is none), and only the supersedes records
+and the delivery of those roots are read from them. An archived replacement is therefore judged by its
+delivery like any other root, whether a person or the Project's auto-archive workflow archived it. It still
+holds the original it names until its delivery verifies, including a root closed as `not_planned` without
+one, and it counts toward closing that original once it does, so nothing needs to stay unarchived.
+`archivedClosedOriginals` lists the closed, archived issues that a record names: such an original has
+nothing left to close and gets no hold, while an archived original that is still open is held with "issue
+#N readback missing". The helper never closes, repairs, or reports an archived replacement itself. An
+archived sub-issue has no record in the snapshot's own lists,
+so its open parent is held with "child #N readback missing", and a closed issue
 whose parent is archived holds that parent with "issue #P readback missing". The
 helper closes neither parent until the archived item is unarchived; an open
 parent can also be closed by hand. Historical closes also leave the

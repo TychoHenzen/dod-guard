@@ -40,6 +40,10 @@ test("an item with no archived_at key is kept", () => {
   assert.ok(snapshot.issues.some((issue) => issue.number === raw.content.number));
 });
 
+test("an archived item with no supersedes record adds no archivedReplacements key", () => {
+  assert.equal(Object.hasOwn(build(fixtureRoutes("archived")), "archivedReplacements"), false);
+});
+
 test("a PullRequest Project item with no repository key is left out of items and changes nothing else", () => {
   const snapshot = build(fixtureRoutes("pull-request-item"));
   assert.ok(!snapshot.items.some((entry) => entry.id === "PVTI_pr"));

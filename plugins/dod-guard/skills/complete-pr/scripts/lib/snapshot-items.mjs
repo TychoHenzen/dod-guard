@@ -5,9 +5,10 @@ import { readStatusName } from "./snapshot-fields.mjs";
 import { linkedPullValues, pullReference } from "./snapshot-pull-reference.mjs";
 import { isObject, nonBlank, positiveInteger } from "./snapshot-values.mjs";
 
-// Archived items are out of the closure scope. The REST default that already
-// leaves them out is not relied on.
-export function isArchivedItem(raw) {
+// Archived items are out of the snapshot's own lists. The REST items list already
+// leaves them out (observed on live GitHub, 2026-12-21), which is not relied on.
+// snapshot-archived-list.mjs reads the ones the closure plan needs.
+function isArchivedItem(raw) {
   return isObject(raw) && raw.archived_at !== null && raw.archived_at !== undefined;
 }
 
@@ -60,9 +61,11 @@ function shapeItem(raw, fieldIds, endpoint) {
   return { item: { ...header, fields: itemFields({ field, pulls, site }, fieldIds) }, content, pulls };
 }
 
-export function shapeItems(rows, fieldIds, endpoint) {
+function shapeItems(rows, fieldIds, endpoint) {
   return rows
     .filter((raw) => !isArchivedItem(raw))
     .filter((raw) => !isPullRequestItem(raw))
     .map((raw) => shapeItem(raw, fieldIds, endpoint));
 }
+
+export { isArchivedItem, isPullRequestItem, shapeItem, shapeItems };

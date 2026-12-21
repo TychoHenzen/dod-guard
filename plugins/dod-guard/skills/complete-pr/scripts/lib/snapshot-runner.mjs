@@ -1,15 +1,19 @@
 import { isLinkedProjectRead, LINKED_PROJECT_READ } from "../../../../lib/linked-project-read.mjs";
 import { isHttpNotFoundText } from "./gh-runner.mjs";
+import { ARCHIVED_ITEMS_READ, isArchivedItemsRead } from "./snapshot-archived-query.mjs";
 import { messageOf, readFailure } from "./snapshot-failure.mjs";
 import { retryTransient } from "./snapshot-retry.mjs";
 
 const ENDPOINT = /^(?:repos|users|orgs)\//u;
 
-// The GraphQL read carries its whole query as an argument, so it is named by
+// A GraphQL read carries its whole query as an argument, so it is named by
 // its read instead.
 function endpointOf(args) {
   if (isLinkedProjectRead(args)) {
     return LINKED_PROJECT_READ;
+  }
+  if (isArchivedItemsRead(args)) {
+    return ARCHIVED_ITEMS_READ;
   }
   const endpoint = args.find((arg) => ENDPOINT.test(arg));
   if (endpoint === undefined) {

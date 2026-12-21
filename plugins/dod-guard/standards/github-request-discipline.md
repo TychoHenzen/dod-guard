@@ -267,7 +267,11 @@ cursor-paginated, read-only `reviewThreads` read, because REST exposes no
 thread resolution state), the step 3 linked-Project read (one read-only
 `repository.projectsV2` query made by
 `skills/complete-pr/scripts/linked-project.mjs`, because REST has no endpoint
-for a repository's explicit Project link), the single-issue Project item
+for a repository's explicit Project link), the closure snapshot's archived
+items read (one read-only, cursor-paginated
+`projectV2.items(archivedStates: [ARCHIVED])` query made by
+`skills/complete-pr/scripts/lib/snapshot-archived-list.mjs`, because the REST
+items list leaves archived items out), the single-issue Project item
 read (one read-only `repository.issue.projectItems` query made by
 `skills/complete-pr/scripts/ticket-preconditions.mjs`, because the REST Project
 items list returns unstable partial pages and cannot say reliably that an

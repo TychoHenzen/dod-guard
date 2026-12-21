@@ -1,5 +1,4 @@
-// Reads each replacement root's `supersedes` record. The closure plan and select-next both read
-// the record here, so they hold the same issues.
+// Reads each root's `supersedes` record. supersedes-snapshot.mjs reads a snapshot's records.
 import { markdownSection } from "./acceptance-criteria.mjs";
 import { issueFor } from "./closure-index.mjs";
 import { jsonBlock, subsections } from "./record-readers.mjs";
@@ -83,8 +82,19 @@ function supersedesRecords(index) {
   return { roots, unreadable: unreadableRoots, errors };
 }
 
+// The issues one body's readable record names.
+function namedOriginals(body, repository) {
+  return parseSupersedes(body, repository).numbers ?? [];
+}
+
 function rootsNaming(roots, original) {
   return [...roots].filter(([, numbers]) => numbers.includes(original)).map(([root]) => root);
 }
 
-export { rootsNaming, supersedesRecords };
+// Whether a body carries a supersedes record at all, readable or not. The snapshot builder uses it
+// to pick the archived Project items whose delivery an original still waits on.
+function hasSupersedesRecord(body) {
+  return subsections(markdownSection(body, "Implementation notes"), "supersedes").length > 0;
+}
+
+export { hasSupersedesRecord, namedOriginals, rootsNaming, supersedesRecords };

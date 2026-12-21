@@ -50,7 +50,9 @@ function unverifiedClosed(context) {
 }
 
 function deliverySummaries(context) {
-  return [...context.roots.keys()].map((root) => {
+  // An archived root is judged for the original it holds, and the summary never reports it.
+  const listed = [...context.roots.keys()].filter((root) => issueFor(context.index, root) !== null);
+  return listed.map((root) => {
     const { status, record, reasons } = context.delivery(root);
     return {
       root,
