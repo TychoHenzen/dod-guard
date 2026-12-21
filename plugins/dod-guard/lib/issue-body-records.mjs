@@ -5,7 +5,7 @@
 // reading the issue from GitHub belongs to the callers.
 import { lines, markdownSection } from "./acceptance-criteria.mjs";
 import { lensHeadRemainder } from "./lens-head-remainder.mjs";
-import { pendingCiEntries } from "./pending-ci-lines.mjs";
+import { misplacedPendingCiRemainder, pendingCiEntries } from "./pending-ci-lines.mjs";
 import { acceptanceIdRemainder, requirementIdRemainder } from "./record-id-remainders.mjs";
 import { JSON_RECORDS, jsonRecord, TEXT_RECORDS, textRecord } from "./record-readers.mjs";
 
@@ -33,12 +33,15 @@ function readRecords(notes, errors) {
 }
 
 // Returns { input, errors, remainder, requirementRemainder, lensHeadRemainder,
-// pendingCi }: the evaluateConvergence input, one error per record that cannot be
-// read, one remainder entry per acceptance-evidence id that disagrees with the
-// Acceptance criteria checkboxes, one requirementRemainder entry per
-// requirement-id disagreement, one lensHeadRemainder entry per head that a
-// lens-ownership entry stores, and one pendingCi entry per pending CI line. The
-// refinement proof alone applies requirementRemainder and lensHeadRemainder.
+// pendingCi, misplacedPendingCiRemainder }: the evaluateConvergence input, one
+// error per record that cannot be read, one remainder entry per
+// acceptance-evidence id that disagrees with the Acceptance criteria checkboxes,
+// one requirementRemainder entry per requirement-id disagreement, one
+// lensHeadRemainder entry per head that a lens-ownership entry stores, one
+// pendingCi entry per pending CI line under Verification, and one
+// misplacedPendingCiRemainder entry per such line outside it. The refinement proof
+// alone applies requirementRemainder, lensHeadRemainder and
+// misplacedPendingCiRemainder.
 function parseIssueBodyRecords(body) {
   const text = lines(body);
   const notes = markdownSection(text, "Implementation notes");
@@ -52,6 +55,7 @@ function parseIssueBodyRecords(body) {
     requirementRemainder: records.requirements ? requirementIdRemainder(text, records.requirements) : [],
     lensHeadRemainder: lensHeadRemainder(records["lens-ownership"]),
     pendingCi: pendingCiEntries(text),
+    misplacedPendingCiRemainder: misplacedPendingCiRemainder(text),
   };
 }
 
