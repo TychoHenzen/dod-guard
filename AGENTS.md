@@ -68,7 +68,9 @@ rerun the preflight on the new head.
 
 Quality Guard structural, test-quality, coverage, audit, and readability results
 are diagnostic evidence. They do not accept commits or merges and do not write
-persisted quality state. Build/test, plugin configuration, workflow validation,
+persisted quality state. The one exception is the required `quality-guard`
+pull-request gate (`quality-pr-gate.mjs`): it is the only Quality Guard result
+that fails a pull request. Build/test, plugin configuration, workflow validation,
 lockfile, generated-file, bundle/package-integrity, and Biome-error checks retain
 correctness authority. The dependency audit report (critical, high, and moderate
 production advisories) appears in the preflight output and in the static-analysis
