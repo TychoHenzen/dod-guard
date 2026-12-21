@@ -34,7 +34,8 @@ const TEST_MIRRORS = ["src/", "testing/", ""];
 
 /** True when `testPath` mirrors a source file, so it is that file's test. */
 function mirrorsSource(testsDir, testPath) {
-  const below = testPath.slice(testsDir.length + 1).replace(/^(src|testing)\//, "");
+  const inTests = testPath.slice(testsDir.length + 1);
+  const below = inTests.replace(/^(src|testing)\//, "");
   const source = below.replace(/\.test\.ts$/, ".ts");
   return existsSync(join(ROOT, dirname(testsDir), "src", source));
 }

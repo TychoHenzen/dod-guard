@@ -43,8 +43,7 @@ function isHeading(line, title) {
 }
 
 // Returns { start, end }, the `## <heading>` line and the line after its section, or null when no
-// unfenced line is that heading. markdownSection and the
-// complete-pr description writers both read bounds here, so they cannot disagree on a heading.
+// unfenced line is that heading. markdownSection and the complete-pr writers both read bounds here.
 function sectionBounds(marked, heading) {
   const start = marked.findIndex((line) => isHeading(line, `## ${heading}`));
   if (start < 0) {
