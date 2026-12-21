@@ -2,16 +2,27 @@
 // or pending, with one line per check for the caller to print.
 const PASSING = new Set(["success", "skipped", "neutral"]);
 
+const NOT_A_RESULT = new Set(["skipped", "neutral"]);
+
+// A run that finished skipped or neutral says nothing about the check, so it
+// must not stand in for an earlier failure of the same name.
+const isResult = (checkRun) => checkRun.status !== "completed" || !NOT_A_RESULT.has(checkRun.conclusion);
+
+const isNewer = (candidate, held) => !held || candidate.id > held.id;
+
 // A re-run adds a check run with the same name; the highest id is the newest.
+// A skipped or neutral run counts only when it is the only kind of run the
+// name has, so a later dispatched run that skips the job cannot hide a failure.
 function newestPerName(checkRuns) {
-  const byName = new Map();
+  const results = new Map();
+  const fallbacks = new Map();
   for (const checkRun of checkRuns) {
-    const held = byName.get(checkRun.name);
-    if (!held || checkRun.id > held.id) {
-      byName.set(checkRun.name, checkRun);
+    const bucket = isResult(checkRun) ? results : fallbacks;
+    if (isNewer(checkRun, bucket.get(checkRun.name))) {
+      bucket.set(checkRun.name, checkRun);
     }
   }
-  return [...byName.values()];
+  return [...new Map([...fallbacks, ...results]).values()];
 }
 
 const isFinished = (checkRun) => checkRun.status === "completed";

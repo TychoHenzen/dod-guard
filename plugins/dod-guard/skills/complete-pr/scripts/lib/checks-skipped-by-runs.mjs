@@ -1,6 +1,7 @@
 // Finds the required checks that count as passing only because the given workflow runs skipped them.
 import { actionsRunId } from "./actions-run-link.mjs";
-import { isSkipped, normalizeRequiredChecks } from "./check-normalization.mjs";
+import { normalizeRequiredChecks } from "./check-normalization.mjs";
+import { isSkipped } from "./check-run-settlement.mjs";
 import { readRequiredCheckEvidence } from "./required-checks.mjs";
 
 function isPassingSkip(check) {

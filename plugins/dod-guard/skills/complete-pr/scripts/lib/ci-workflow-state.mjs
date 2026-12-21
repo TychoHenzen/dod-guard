@@ -1,5 +1,5 @@
 // Folds the exact-head ci.yml runs into one pending or pass state.
-import { normalizeCheckRun } from "./check-normalization.mjs";
+import { normalizeCheckRun } from "./check-states.mjs";
 import { requireHandStartedRunsRanRequiredChecks } from "./ci-dispatched-run-gate.mjs";
 import { requireCiWorkflowRun } from "./ci-workflow-runs.mjs";
 import { stop } from "./completion-error.mjs";

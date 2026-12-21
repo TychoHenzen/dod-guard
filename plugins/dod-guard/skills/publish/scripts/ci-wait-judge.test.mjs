@@ -52,3 +52,44 @@ test("newestPerName keeps the highest id on a re-run, so a stale failure yields 
   assert.equal(latest[0].id, 5);
   assert.equal(judge(rerun).state, "passed");
 });
+
+test("judge reports failed when a later skipped run of the same name follows a failure", () => {
+  const verdict = judge([
+    { id: 10, name: "quality-guard", status: "completed", conclusion: "failure" },
+    { id: 11, name: "quality-guard", status: "completed", conclusion: "skipped" },
+  ]);
+  assert.equal(verdict.state, "failed");
+  assert.deepEqual(verdict.failed, ["quality-guard"]);
+});
+
+test("judge reports failed when a later neutral run of the same name follows a failure", () => {
+  const verdict = judge([
+    { id: 10, name: "build-test", status: "completed", conclusion: "failure" },
+    { id: 11, name: "build-test", status: "completed", conclusion: "neutral" },
+  ]);
+  assert.equal(verdict.state, "failed");
+  assert.deepEqual(verdict.failed, ["build-test"]);
+});
+
+test("judge counts a name whose only run is skipped as passed", () => {
+  const verdict = judge([{ id: 11, name: "quality-guard", status: "completed", conclusion: "skipped" }]);
+  assert.equal(verdict.state, "passed");
+});
+
+test("judge stays pending when a rerun is still running after a failure and a later run skipped", () => {
+  const verdict = judge([
+    { id: 10, name: "build-test", status: "completed", conclusion: "failure" },
+    { id: 11, name: "build-test", status: "in_progress", conclusion: null },
+    { id: 12, name: "build-test", status: "completed", conclusion: "skipped" },
+  ]);
+  assert.equal(verdict.state, "pending");
+});
+
+test("judge passes when a success follows a failure and a skipped run comes last", () => {
+  const verdict = judge([
+    { id: 10, name: "build-test", status: "completed", conclusion: "failure" },
+    { id: 11, name: "build-test", status: "completed", conclusion: "success" },
+    { id: 12, name: "build-test", status: "completed", conclusion: "skipped" },
+  ]);
+  assert.equal(verdict.state, "passed");
+});
