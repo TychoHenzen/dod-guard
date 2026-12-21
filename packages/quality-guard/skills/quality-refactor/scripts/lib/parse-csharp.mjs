@@ -6,8 +6,9 @@ import {
 } from "./parse-functions.mjs";
 import { CS_TYPE } from "./parse-csharp-type.mjs";
 
-// A directive owns its whole line. `#region Text (more)` is not a call.
-const DIRECTIVE = /^[ \t]*#[^\n]*/gm;
+// A directive owns its whole line. `#region Text (more)` is not a call. The
+// space before `#` includes the byte order mark that may open a file.
+const DIRECTIVE = /^[^\S\n]*#[^\n]*/gm;
 
 function declaredTypeNames(code) {
   return new Set([...code.matchAll(CS_TYPE)].map((m) => m[2]));

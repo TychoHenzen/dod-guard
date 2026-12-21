@@ -11,7 +11,8 @@ function expectedItemCount(project) {
 }
 
 // ASSUMPTION: docs do not say whether GraphQL totalCount or the REST list counts archived items, so the raw
-// row count or the non-archived row count may equal it. Any other difference is an incomplete read.
+// row count or the non-archived row count may equal it. Both left them out on live GitHub on 2026-12-21.
+// Any other difference is an incomplete read.
 export function requireCompleteItems(rows, project, endpoint) {
   const expected = expectedItemCount(project);
   const unarchived = rows.filter((raw) => !isArchivedItem(raw)).length;

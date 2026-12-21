@@ -3,6 +3,7 @@ import {
   readLineComment,
   readQuoted,
 } from "./strip-readers.mjs";
+import { tryDirective } from "./strip-directive.mjs";
 import { EXOTIC_STRINGS } from "./strip-exotic.mjs";
 import { readRegex } from "./strip-regex.mjs";
 
@@ -83,6 +84,7 @@ export function matchSpan(state) {
   const { source, cursor, lang, previous } = state;
   const i = cursor.index;
   return (
+    tryDirective(source, i, lang) ??
     tryComment(source, i, lang) ??
     tryRegex({ src: source, i, lang, previous }) ??
     tryString(source, i, lang)

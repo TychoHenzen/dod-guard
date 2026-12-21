@@ -2,8 +2,10 @@
 // the linked-Project reply. The GitHub object shapes the routes answer with live in
 // fixtures/rest-shapes.mjs. The *.test-support.mjs name keeps the test glob from running it as a test.
 import { isLinkedProjectRead, LINKED_PROJECT_READ } from "../../../../lib/linked-project-read.mjs";
+import { archivedItemsRoute } from "./fixtures/archived-items-read.mjs";
 import { failed, OWNER, ok, REPO } from "./fixtures/rest-shapes.mjs";
 import { ISSUE_PROJECT_ITEMS_READ, isIssueProjectItemsRead } from "./issue-project-items-query.mjs";
+import { ARCHIVED_ITEMS_READ, isArchivedItemsRead } from "./snapshot-archived-query.mjs";
 
 const FIELD_IDS = [101, 102, 103, 104];
 const ITEM_ID_BASE = 7000;
@@ -13,6 +15,8 @@ const ENDPOINT = {
   // The route key for the one GraphQL read, whose last argument is a variable, not an endpoint.
   linkedProjects: LINKED_PROJECT_READ,
   issueProjectItems: ISSUE_PROJECT_ITEMS_READ,
+  archivedItems: ARCHIVED_ITEMS_READ,
+  item: (number, itemId) => `users/${OWNER}/projectsV2/${number}/items/${itemId}?fields=${FIELD_IDS.join(",")}`,
   fields: (number) => `users/${OWNER}/projectsV2/${number}/fields?per_page=100`,
   values: (number) => `users/${OWNER}/projectsV2/${number}/items?per_page=100&fields=${FIELD_IDS.join(",")}`,
   subIssues: (number) => `repos/${REPO}/issues/${number}/sub_issues?per_page=100`,
@@ -70,6 +74,9 @@ function issueProjectItemsReply(nodes, { hasNextPage = false } = {}) {
 }
 
 function endpointOf(args) {
+  if (isArchivedItemsRead(args)) {
+    return archivedItemsRoute(args);
+  }
   if (isLinkedProjectRead(args)) {
     return ENDPOINT.linkedProjects;
   }
@@ -99,8 +106,8 @@ function replyFor(routes, endpoint, acceptedExitCodes) {
 
 // Answers each endpoint from its route and honors acceptedExitCodes the way the shared runGh in
 // gh-runner.mjs does. An endpoint without a route throws, so a read the fixture does not expect
-// fails the test. The documented linked-Project read and the single-issue Project items read are
-// the only GraphQL it answers.
+// fails the test. The documented linked-Project read, the archived items read and the single-issue
+// Project items read are the only GraphQL it answers.
 function fakeRest(routes) {
   const calls = [];
   const runner = (args, acceptedExitCodes = [0]) => {

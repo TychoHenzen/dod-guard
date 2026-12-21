@@ -45,3 +45,16 @@ test("a double-dollar C# raw string with one brace is blanked", () => {
     "let j = " + " ".repeat(rawSpan.length) + ";",
   );
 });
+
+test("a C# directive keeps its keyword and its trailing comment", () => {
+  const src = '  #pragma checksum "http://a" // it\'s\nint a;';
+  const { code, comments } = strip(src, "cs");
+  assert.equal(code.split("\n")[0].trimEnd(), "  #pragma");
+  assert.deepEqual(comments, [{ line: 1, text: "// it's" }]);
+});
+
+test("a `#` line inside a C# verbatim string stays in the string", () => {
+  const src = 'var s = @"\n#region\n";';
+  const { code } = strip(src, "cs");
+  assert.equal(code, "var s =   \n       \n ;");
+});

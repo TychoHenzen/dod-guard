@@ -29,7 +29,7 @@ export function consumeSpan(state, span) {
   if (!span.isComment) previous.char = "x";
   if (span.captures)
     interpolations.push(...extractCaptures(raw, cursor.line, span.captures));
-  parts.push(blank(raw));
+  parts.push(span.text ?? blank(raw));
   previous.word = "";
   cursor.index = span.end;
 }

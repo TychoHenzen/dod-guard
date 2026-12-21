@@ -12,6 +12,7 @@ export const CS_TYPE = new RegExp(
     String.raw`(?:(?:struct|class)\s+)?(?!where\b)([A-Za-z_]\w*)`,
   "g",
 );
+
 const NAME = /[A-Za-z_]\w*/y;
 const NOT_A_TYPE = new Set([
   "as", "base", "break", "case", "catch", "checked", "class", "const",

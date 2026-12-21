@@ -25,7 +25,7 @@ function routeOf(reply) {
   return Array.isArray(value) ? { pages: value } : { value };
 }
 
-// The fixture's REST routes behind a fake GitHub, with its one GraphQL read passed to the plain fake.
+// The fixture's REST routes behind a fake GitHub, with its two GraphQL reads passed to the plain fake.
 // `overrides` replaces whole routes, such as one that fails.
 function fixtureSetup(t, overrides = {}) {
   const fixture = fixtureRoutes();
@@ -53,7 +53,7 @@ test("a second snapshot of an unchanged project equals the first and GitHub char
   assert.ok(cold.requests.charged > 0);
   assert.equal(warm.requests.charged, 0);
   assert.equal(warm.requests.notModified, cold.requests.charged);
-  assert.equal(warm.requests.passedThrough, 1);
+  assert.equal(warm.requests.passedThrough, 2);
 });
 
 test("the snapshot command's summary says what GitHub charged for its reads", (t) => {
@@ -64,7 +64,7 @@ test("the snapshot command's summary says what GitHub charged for its reads", (t
   const summary = COMMANDS.snapshot({ repository: REPO, output }, runner);
 
   assert.deepEqual(summary.requests, runner.requests);
-  assert.equal(summary.requests.passedThrough, 1);
+  assert.equal(summary.requests.passedThrough, 2);
 });
 
 // The snapshot reads the repository, resolves the linked Project with its one GraphQL read, then reads the
