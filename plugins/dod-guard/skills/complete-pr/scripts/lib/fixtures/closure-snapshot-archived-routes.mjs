@@ -65,7 +65,10 @@ const ARCHIVED_ROUTE_VARIANTS = {
   // Archived #13 carries no supersedes record, so no item route answers it.
   archived: (routes) => addArchived(routes, [row(13, {})], []),
   // Archived root #40 was closed as not planned and names #10.
-  "archived-replacement": (routes) => addArchived(routes, [row(13, {}), undeliveredRoot(ORIGINAL)], [undeliveredRoot(ORIGINAL)]),
+  "archived-replacement": (routes) => {
+    const root = undeliveredRoot(ORIGINAL);
+    addArchived(routes, [row(13, {}), root], [root]);
+  },
   // Root #40 and its sub-issue #41 were delivered and then archived.
   "archived-delivered": (routes) => {
     routes[ENDPOINT.subIssues(ROOT)] = ok([[{ number: CHILD, repository_url: REPO_URL }]]);
