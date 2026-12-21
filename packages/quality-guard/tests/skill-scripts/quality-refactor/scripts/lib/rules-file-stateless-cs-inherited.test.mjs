@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { csFile, statelessNames } from "./rules-file-fixtures.test.mjs";
 
-const stateless = (code) =>
-  statelessNames(csFile("src/Crate.cs", code));
+const stateless = (code) => statelessNames(csFile("src/Crate.cs", code));
 
 const crate = (base, ...members) =>
   [`public partial class Crate${base}`, "{", ...members, "}"].join("\n");

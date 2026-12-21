@@ -23,10 +23,7 @@ test("a criteria heading ending in a non-breaking space is ticked in place", () 
 
 test("a convergence heading ending in a non-breaking space is rebound in place", () => {
   const body = `## Convergence${NBSP}\n- Handoff: the handoff comment (head ${DRAFT_HEAD})\n`;
-  const added = [
-    `- Preflight checkpoint: same handoff record (head ${MERGED_HEAD})`,
-    "- Remainder: none",
-  ].join("\n");
+  const added = [`- Preflight checkpoint: same handoff record (head ${MERGED_HEAD})`, "- Remainder: none"].join("\n");
   assert.deepEqual(staleHeads(body, MERGED_HEAD), [DRAFT_HEAD]);
   const bound = bindConvergence(body, { headSha: MERGED_HEAD, issueNumber: ISSUE_NUMBER });
   assert.equal(bound, `${body.replace(DRAFT_HEAD, MERGED_HEAD)}${added}\n`);
