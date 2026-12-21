@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { csFile, scanViolations } from "./rules-file-fixtures.test.mjs";
+import { csFile, statelessNames } from "./rules-file-fixtures.test.mjs";
 
 const stateless = (lines) =>
-  scanViolations(csFile("src/Fluid.cs", lines.join("\n")))
-    .filter((violation) => violation.rule === "stateless-method")
-    .map((violation) => violation.message.split("(")[0]);
+  statelessNames(csFile("src/Fluid.cs", lines.join("\n")));
 const typed = (head, ...members) => [head, "{", ...members, "}"];
 
 // Each member reads its type's primary-constructor state.

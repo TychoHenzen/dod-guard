@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { csFile, scanViolations, tsFile } from "./rules-file-fixtures.test.mjs";
+import { csFile, statelessNames, tsFile } from "./rules-file-fixtures.test.mjs";
 
 const javaFile = (rel, code) => ({
   rel,
@@ -9,12 +9,6 @@ const javaFile = (rel, code) => ({
   source: code,
   lines: code.split("\n"),
 });
-
-function namesOf(file) {
-  return scanViolations(file)
-    .filter((violation) => violation.rule === "stateless-method")
-    .map((violation) => violation.message.split("(")[0]);
-}
 
 const AUDIT = [
   "public struct Audit",
@@ -40,7 +34,7 @@ const AUDIT = [
 ].join("\n");
 
 test("a method that calls instance methods is not stateless in C#", () => {
-  assert.deepEqual(namesOf(csFile("src/Audit.cs", AUDIT)), ["Name"]);
+  assert.deepEqual(statelessNames(csFile("src/Audit.cs", AUDIT)), ["Name"]);
 });
 
 test("a method that calls only a static sibling is still stateless", () => {
@@ -48,17 +42,17 @@ test("a method that calls only a static sibling is still stateless", () => {
     "private string Name()",
     "private static string Name()",
   );
-  assert.deepEqual(namesOf(csFile("src/Audit.cs", source)), ["CheckB"]);
+  assert.deepEqual(statelessNames(csFile("src/Audit.cs", source)), ["CheckB"]);
 });
 
 test("a call on another object is not a call on this one", () => {
   const source = AUDIT.replace("return Name();", "return other.Name();");
-  assert.deepEqual(namesOf(csFile("src/Audit.cs", source)), ["CheckB", "Name"]);
+  assert.deepEqual(statelessNames(csFile("src/Audit.cs", source)), ["CheckB", "Name"]);
 });
 
 test("a method that only calls itself stays stateless in C#", () => {
   const source = AUDIT.replace("return Name();", "return CheckB();");
-  assert.deepEqual(namesOf(csFile("src/Audit.cs", source)), ["CheckB", "Name"]);
+  assert.deepEqual(statelessNames(csFile("src/Audit.cs", source)), ["CheckB", "Name"]);
 });
 
 test("a sibling named only in a comment or a string is not a call", () => {
@@ -66,7 +60,7 @@ test("a sibling named only in a comment or a string is not a call", () => {
     "return Name();",
     'return "CheckA()"; // CheckA() would be wrong here',
   );
-  assert.deepEqual(namesOf(csFile("src/Audit.cs", source)), ["CheckB", "Name"]);
+  assert.deepEqual(statelessNames(csFile("src/Audit.cs", source)), ["CheckB", "Name"]);
 });
 
 test("a bare call to an instance method is not stateless in Java", () => {
@@ -78,7 +72,7 @@ test("a bare call to an instance method is not stateless in Java", () => {
     '  String name() { return "none"; }',
     "}",
   ].join("\n");
-  assert.deepEqual(namesOf(javaFile("src/Audit.java", source)), ["name"]);
+  assert.deepEqual(statelessNames(javaFile("src/Audit.java", source)), ["name"]);
 });
 
 test("a bare call in TypeScript is not a call on this type", () => {
@@ -93,5 +87,5 @@ test("a bare call in TypeScript is not a call on this type", () => {
     "  }",
     "}",
   ].join("\n");
-  assert.deepEqual(namesOf(tsFile("src/audit.ts", source)), ["run"]);
+  assert.deepEqual(statelessNames(tsFile("src/audit.ts", source)), ["run"]);
 });

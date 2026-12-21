@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { csFile, scanViolations } from "./rules-file-fixtures.test.mjs";
+import { csFile, statelessNames } from "./rules-file-fixtures.test.mjs";
 
 const stateless = (code) =>
-  scanViolations(csFile("src/Crate.cs", code))
-    .filter((violation) => violation.rule === "stateless-method")
-    .map((violation) => violation.message.split("(")[0]);
+  statelessNames(csFile("src/Crate.cs", code));
 
 const crate = (base, ...members) =>
   [`public partial class Crate${base}`, "{", ...members, "}"].join("\n");
