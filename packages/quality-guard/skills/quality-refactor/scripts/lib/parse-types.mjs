@@ -1,6 +1,8 @@
 import { lineAt } from "./offsets.mjs";
 import { blankDirectives } from "./parse-csharp.mjs";
-import { CS_TYPE, startsDeclaration } from "./parse-csharp-type.mjs";
+import { startsDeclaration } from "./parse-csharp-declaration.mjs";
+import { CS_TYPE } from "./parse-csharp-type.mjs";
+import { depthTracker } from "./parse-depth.mjs";
 
 const TYPE_KEYWORDS = {
   ts: /\b(?:abstract\s+)?(class|interface|enum|type)\s+([A-Za-z_$][\w$]*)/g,
@@ -10,47 +12,12 @@ const TYPE_KEYWORDS = {
   cpp: /\b(class|struct|enum)\s+([A-Za-z_]\w*)/g,
   py: /^class\s+([A-Za-z_]\w*)/gm,
 };
-const CONTAINER_BLOCK = /\b(?:namespace|mod|package)\s+[\w.:]*\s*\{/g;
 const RUST_IMPL_HEADER = new RegExp(
   String.raw`\bimpl(?:<[^{}]*>)?\s+` +
     String.raw`(?:[A-Za-z_][\w:]*(?:<[^{}]*>)?\s+for\s+)?` +
     String.raw`([A-Za-z_][\w:]*)(?:<[^{}]*>)?\s*(?:where[^{]*)?\{`,
   "g",
 );
-
-function containerOpens(code) {
-  const opens = new Set();
-  CONTAINER_BLOCK.lastIndex = 0;
-  let match = CONTAINER_BLOCK.exec(code);
-  while (match !== null) {
-    opens.add(match.index + match[0].length - 1);
-    match = CONTAINER_BLOCK.exec(code);
-  }
-  return opens;
-}
-
-function advanceDepth({ code, state, skip, offset }) {
-  while (state.cursor < offset) {
-    updateDepth({ ch: code[state.cursor], state, skip, cursor: state.cursor });
-    state.cursor += 1;
-  }
-  return state.depth;
-}
-
-function updateDepth({ ch, state, skip, cursor }) {
-  if (ch === "{") {
-    const ignored = skip.has(cursor);
-    state.stack.push(ignored);
-    state.depth += !ignored;
-  }
-  if (ch === "}" && state.stack.pop() === false) state.depth -= 1;
-}
-
-function depthTracker(code) {
-  const state = { cursor: 0, depth: 0, stack: [] };
-  const skip = containerOpens(code);
-  return (offset) => advanceDepth({ code, state, skip, offset });
-}
 
 function typeName(lang, isPy, match) {
   return lang === "go" || isPy ? match[1] : match[2];
