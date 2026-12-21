@@ -1,56 +1,23 @@
 import { lineAt } from "./offsets.mjs";
+import { blankDirectives } from "./parse-csharp.mjs";
+import { startsDeclaration } from "./parse-csharp-declaration.mjs";
 import { CS_TYPE } from "./parse-csharp-type.mjs";
+import { depthTracker } from "./parse-depth.mjs";
 
 const TYPE_KEYWORDS = {
   ts: /\b(?:abstract\s+)?(class|interface|enum|type)\s+([A-Za-z_$][\w$]*)/g,
-  cs: CS_TYPE,
   rs: /\b(struct|enum|trait|union)\s+([A-Za-z_]\w*)/g,
   go: /\btype\s+([A-Za-z_]\w*)\s+(struct|interface)\b/g,
   java: /\b(class|interface|enum|record)\s+([A-Za-z_]\w*)/g,
   cpp: /\b(class|struct|enum)\s+([A-Za-z_]\w*)/g,
   py: /^class\s+([A-Za-z_]\w*)/gm,
 };
-const CONTAINER_BLOCK = /\b(?:namespace|mod|package)\s+[\w.:]*\s*\{/g;
 const RUST_IMPL_HEADER = new RegExp(
   String.raw`\bimpl(?:<[^{}]*>)?\s+` +
     String.raw`(?:[A-Za-z_][\w:]*(?:<[^{}]*>)?\s+for\s+)?` +
     String.raw`([A-Za-z_][\w:]*)(?:<[^{}]*>)?\s*(?:where[^{]*)?\{`,
   "g",
 );
-
-function containerOpens(code) {
-  const opens = new Set();
-  CONTAINER_BLOCK.lastIndex = 0;
-  let match = CONTAINER_BLOCK.exec(code);
-  while (match !== null) {
-    opens.add(match.index + match[0].length - 1);
-    match = CONTAINER_BLOCK.exec(code);
-  }
-  return opens;
-}
-
-function advanceDepth({ code, state, skip, offset }) {
-  while (state.cursor < offset) {
-    updateDepth({ ch: code[state.cursor], state, skip, cursor: state.cursor });
-    state.cursor += 1;
-  }
-  return state.depth;
-}
-
-function updateDepth({ ch, state, skip, cursor }) {
-  if (ch === "{") {
-    const ignored = skip.has(cursor);
-    state.stack.push(ignored);
-    state.depth += !ignored;
-  }
-  if (ch === "}" && state.stack.pop() === false) state.depth -= 1;
-}
-
-function depthTracker(code) {
-  const state = { cursor: 0, depth: 0, stack: [] };
-  const skip = containerOpens(code);
-  return (offset) => advanceDepth({ code, state, skip, offset });
-}
 
 function typeName(lang, isPy, match) {
   return lang === "go" || isPy ? match[1] : match[2];
@@ -61,7 +28,7 @@ function typeKind(lang, isPy, match) {
 }
 const topLevel = (depth) => depth === 0;
 
-export function collectTypes({ code, lang, starts, pattern, keep = topLevel }) {
+function collectTypes({ code, lang, starts, pattern, keep = topLevel }) {
   const isPy = lang === "py";
   const depthAt = depthTracker(code);
   const found = [];
@@ -81,7 +48,23 @@ export function collectTypes({ code, lang, starts, pattern, keep = topLevel }) {
   return found;
 }
 
+/**
+ * C# types whose brace depth passes `atDepth`. A directive line is not part
+ * of any declaration, so it is blanked first: `#region class helpers` names
+ * no type and does not hide the one below it.
+ */
+export function collectCsTypes(code, starts, atDepth) {
+  const blanked = blankDirectives(code);
+  const keep = (depth, offset) =>
+    atDepth(depth) && startsDeclaration(blanked, offset);
+  const lang = "cs";
+  return collectTypes({ code: blanked, lang, starts, pattern: CS_TYPE, keep });
+}
+
 export function findTypes(code, lang, starts) {
+  if (lang === "cs") {
+    return collectCsTypes(code, starts, topLevel);
+  }
   const pattern = TYPE_KEYWORDS[lang];
   return pattern ? collectTypes({ code, lang, starts, pattern }) : [];
 }
