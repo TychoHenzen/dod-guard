@@ -1,7 +1,7 @@
 // The route departures for archived items. An archived item with no item route
 // here fails the build if it is read.
 import { ENDPOINT } from "../closure-snapshot.test-support.mjs";
-import { archivedItemsReply } from "./closure-snapshot-archived-items.mjs";
+import { archivedItemsReply } from "./archived-items-read.mjs";
 import {
   addArchived,
   deliveredRoot,

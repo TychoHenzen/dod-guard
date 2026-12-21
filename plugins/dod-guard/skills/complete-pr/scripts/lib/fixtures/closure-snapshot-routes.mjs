@@ -10,8 +10,8 @@ import {
   NOT_FOUND,
   SERVER_ERROR,
 } from "../closure-snapshot.test-support.mjs";
-import { archivedItemsReply } from "./closure-snapshot-archived-items.mjs";
-import { ARCHIVED_ROUTE_VARIANTS } from "./closure-snapshot-archived-routes.mjs";
+import { archivedItemsReply } from "./archived-items-read.mjs";
+import { ARCHIVED_ROUTE_VARIANTS } from "./archived-item-routes.mjs";
 import {
   BASE_SHA,
   checkRunsReply,

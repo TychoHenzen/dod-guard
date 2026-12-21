@@ -2,7 +2,7 @@
 // them in the archived items read and answer each one by its item id.
 import { renderCompletionRecord } from "../closure-records.mjs";
 import { ENDPOINT } from "../closure-snapshot.test-support.mjs";
-import { archivedItemsReply } from "./closure-snapshot-archived-items.mjs";
+import { archivedItemsReply } from "./archived-items-read.mjs";
 import {
   checkRunsReply,
   commitStatusReply,

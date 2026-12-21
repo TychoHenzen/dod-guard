@@ -1,5 +1,4 @@
-// Reads each replacement root's `supersedes` record. The closure plan and select-next both read
-// a snapshot's records through supersedes-snapshot.mjs, so they hold the same issues.
+// Reads each root's `supersedes` record. supersedes-snapshot.mjs reads a snapshot's records.
 import { markdownSection } from "./acceptance-criteria.mjs";
 import { issueFor } from "./closure-index.mjs";
 import { jsonBlock, subsections } from "./record-readers.mjs";

@@ -2,7 +2,7 @@
 // the linked-Project reply. The GitHub object shapes the routes answer with live in
 // fixtures/rest-shapes.mjs. The *.test-support.mjs name keeps the test glob from running it as a test.
 import { isLinkedProjectRead, LINKED_PROJECT_READ } from "../../../../lib/linked-project-read.mjs";
-import { archivedItemsRoute } from "./fixtures/closure-snapshot-archived-items.mjs";
+import { archivedItemsRoute } from "./fixtures/archived-items-read.mjs";
 import { failed, OWNER, ok, REPO } from "./fixtures/rest-shapes.mjs";
 import { ISSUE_PROJECT_ITEMS_READ, isIssueProjectItemsRead } from "./issue-project-items-query.mjs";
 import { ARCHIVED_ITEMS_READ, isArchivedItemsRead } from "./snapshot-archived-query.mjs";

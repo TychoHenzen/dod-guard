@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildClosureSnapshot } from "./closure-snapshot.mjs";
 import { ENDPOINT, fakeRest, linkedProjectNode, linkedProjectsReply } from "./closure-snapshot.test-support.mjs";
-import { archivedItemsReply } from "./fixtures/closure-snapshot-archived-items.mjs";
+import { archivedItemsReply } from "./fixtures/archived-items-read.mjs";
 import { emptyBranchRoutes } from "./fixtures/closure-snapshot-routes.mjs";
 import { fieldPages, issueContent, ok, projectItem, pull, REPO, REPO_URL } from "./fixtures/rest-shapes.mjs";
 

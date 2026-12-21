@@ -1,6 +1,6 @@
 // The items list departures of the closure snapshot tests: an archived issue
 // left in the list, and a pull request item. The archived items that the
-// archived items read names are in closure-snapshot-archived-routes.mjs.
+// archived items read names are in archived-item-routes.mjs.
 import { issueContent, projectItem, pull } from "./rest-shapes.mjs";
 
 const ARCHIVED_AT = "2026-10-01T09:30:00Z";

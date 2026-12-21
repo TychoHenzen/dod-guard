@@ -12,7 +12,7 @@ import {
   linkedProjectNode,
   linkedProjectsReply,
 } from "../lib/closure-snapshot.test-support.mjs";
-import { archivedItemsReply } from "../lib/fixtures/closure-snapshot-archived-items.mjs";
+import { archivedItemsReply } from "../lib/fixtures/archived-items-read.mjs";
 import { emptyBranchRoutes } from "../lib/fixtures/closure-snapshot-routes.mjs";
 import {
   checkRunsReply,
