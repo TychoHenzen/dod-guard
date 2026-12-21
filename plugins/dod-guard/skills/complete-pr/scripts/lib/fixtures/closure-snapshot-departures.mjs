@@ -5,7 +5,7 @@
 import { FOREIGN, pull, REPO_URL } from "./rest-shapes.mjs";
 import { fieldOf, itemOf } from "./closure-snapshot-edits.mjs";
 
-// A repository name the shared pattern rejects, planted by the departures below.
+// A repository name the shared pattern rejects, planted by the departures.
 const DEEP_SEEK = "TychoHenzen/Deep+Seek";
 
 const DEPARTURES = {
