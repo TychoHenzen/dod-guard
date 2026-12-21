@@ -10,10 +10,9 @@ import { followSubIssues } from "./snapshot-subissues.mjs";
 
 // An archived replacement is still a root that its original waits on: the Project's auto-archive
 // workflow archives a root without anyone choosing to, and an archived root that was never delivered
-// must keep its original open. The snapshot's own items never hold an archived item, and no archived
-// item is read for its own issues and pullRequests. The records an archived root's delivery is judged
-// from go under `archivedReplacements` instead, and only supersedes records and the delivery of those
-// roots are read from them.
+// must keep its original open. The snapshot's own items, issues and pullRequests take no record from an
+// archived item. The records an archived root's delivery is judged from go under `archivedReplacements`
+// instead, and only supersedes records and the delivery of those roots are read from them.
 
 // One archived item in the shape of an items list row.
 function readItem({ databaseId }, { basePath, project, fieldIds, read }) {
