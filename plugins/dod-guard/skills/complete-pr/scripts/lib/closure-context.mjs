@@ -1,6 +1,6 @@
 // Builds the shared read context of a closure plan from a queue snapshot.
 import { indexSnapshot, preflightHolds } from "../../../../lib/closure-index.mjs";
-import { rootsNaming, supersedesRecords } from "../../../../lib/supersedes-record.mjs";
+import { rootsNaming, snapshotSupersedes } from "../../../../lib/supersedes-record.mjs";
 import { archivedRoots } from "./closure-archived.mjs";
 import { createOnceDone } from "./closure-await-done.mjs";
 import { judgeDelivery } from "./closure-delivery.mjs";
@@ -28,9 +28,7 @@ function createContext(snapshot) {
   const index = indexSnapshot(snapshot);
   const archived = archivedRoots(snapshot);
   const delivery = memoDelivery(index, archived);
-  const { roots: listed, unreadable: unreadableListed, errors: rootErrors } = supersedesRecords(index);
-  const roots = new Map([...listed, ...archived.roots]);
-  const unreadable = new Map([...unreadableListed, ...archived.unreadable]);
+  const { roots, unreadable, errors: rootErrors } = snapshotSupersedes(snapshot, index);
   const rootsOf = (original) => rootsNaming(roots, original);
   const unreadableRootsOf = (original) => rootsNaming(unreadable, original);
   // Indexing problems and unsafe relations are holds before any rule runs. A held issue is never
@@ -43,6 +41,7 @@ function createContext(snapshot) {
     roots,
     rootsOf,
     unreadableRootsOf,
+    archivedClosed: new Set(snapshot.archivedClosedOriginals ?? []),
     closes: [],
     holds,
   };

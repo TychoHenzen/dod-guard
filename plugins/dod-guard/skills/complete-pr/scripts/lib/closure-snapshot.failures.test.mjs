@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildClosureSnapshot } from "./closure-snapshot.mjs";
-import { ENDPOINT, fakeRest, linkedProjectNode, linkedProjectsReply } from "./closure-snapshot.test-support.mjs";
+import {
+  archivedItemsReply,
+  ENDPOINT,
+  fakeRest,
+  linkedProjectNode,
+  linkedProjectsReply,
+} from "./closure-snapshot.test-support.mjs";
 import { emptyBranchRoutes } from "./fixtures/closure-snapshot-routes.mjs";
 import { fieldPages, issueContent, ok, projectItem, pull, REPO, REPO_URL } from "./fixtures/rest-shapes.mjs";
 
@@ -40,6 +46,7 @@ function routesAfter(change) {
     [ENDPOINT.linkedProjects]: linkedProjectsReply([linkedProjectNode(2, { itemCount: pages.flat().length })]),
     [ENDPOINT.fields(2)]: ok(fieldPages()),
     [VALUES]: ok(pages),
+    [ENDPOINT.archivedItems]: archivedItemsReply([]),
     ...emptyBranchRoutes(),
     ...extra,
   };

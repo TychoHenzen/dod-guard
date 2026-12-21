@@ -4,6 +4,7 @@
 import { isLinkedProjectRead, LINKED_PROJECT_READ } from "../../../../lib/linked-project-read.mjs";
 import { failed, OWNER, ok, REPO } from "./fixtures/rest-shapes.mjs";
 import { ISSUE_PROJECT_ITEMS_READ, isIssueProjectItemsRead } from "./issue-project-items-query.mjs";
+import { ARCHIVED_ITEMS_READ, isArchivedItemsRead } from "./snapshot-archived-query.mjs";
 
 const FIELD_IDS = [101, 102, 103, 104];
 const ITEM_ID_BASE = 7000;
@@ -13,6 +14,8 @@ const ENDPOINT = {
   // The route key for the one GraphQL read, whose last argument is a variable, not an endpoint.
   linkedProjects: LINKED_PROJECT_READ,
   issueProjectItems: ISSUE_PROJECT_ITEMS_READ,
+  archivedItems: ARCHIVED_ITEMS_READ,
+  item: (number, itemId) => `users/${OWNER}/projectsV2/${number}/items/${itemId}?fields=${FIELD_IDS.join(",")}`,
   fields: (number) => `users/${OWNER}/projectsV2/${number}/fields?per_page=100`,
   values: (number) => `users/${OWNER}/projectsV2/${number}/items?per_page=100&fields=${FIELD_IDS.join(",")}`,
   subIssues: (number) => `repos/${REPO}/issues/${number}/sub_issues?per_page=100`,
@@ -69,7 +72,30 @@ function issueProjectItemsReply(nodes, { hasNextPage = false } = {}) {
   return ok({ data: { repository } });
 }
 
+// One Project item row as a node of the archived items read.
+function archivedNode({ id, content }) {
+  const { number, state, body, repository } = content;
+  const issue = { number, state: state.toUpperCase(), body, repository: { nameWithOwner: repository.full_name } };
+  return { fullDatabaseId: String(id), content: issue };
+}
+
+// The archived items read's answer for one page of Project item rows. A null cursor is the last page.
+function archivedItemsReply(rows, { endCursor = null } = {}) {
+  const pageInfo = { hasNextPage: endCursor !== null, endCursor };
+  const items = { pageInfo, nodes: rows.map(archivedNode) };
+  return ok({ data: { node: { items } } });
+}
+
+// Later pages of the archived items read are routed by their cursor.
+function archivedItemsRoute(args) {
+  const cursor = args.find((arg) => arg.startsWith("cursor="));
+  return [ENDPOINT.archivedItems, cursor].filter(Boolean).join(" ");
+}
+
 function endpointOf(args) {
+  if (isArchivedItemsRead(args)) {
+    return archivedItemsRoute(args);
+  }
   if (isLinkedProjectRead(args)) {
     return ENDPOINT.linkedProjects;
   }
@@ -99,8 +125,8 @@ function replyFor(routes, endpoint, acceptedExitCodes) {
 
 // Answers each endpoint from its route and honors acceptedExitCodes the way the shared runGh in
 // gh-runner.mjs does. An endpoint without a route throws, so a read the fixture does not expect
-// fails the test. The documented linked-Project read and the single-issue Project items read are
-// the only GraphQL it answers.
+// fails the test. The documented linked-Project read, the archived items read and the single-issue
+// Project items read are the only GraphQL it answers.
 function fakeRest(routes) {
   const calls = [];
   const runner = (args, acceptedExitCodes = [0]) => {
@@ -111,6 +137,7 @@ function fakeRest(routes) {
 }
 
 export {
+  archivedItemsReply,
   ENDPOINT,
   fakeRest,
   ITEM_ID_BASE,

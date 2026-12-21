@@ -11,6 +11,7 @@ import {
   ENDPOINT,
   linkedProjectNode,
   linkedProjectsReply,
+  archivedItemsReply,
 } from "../lib/closure-snapshot.test-support.mjs";
 import { emptyBranchRoutes } from "../lib/fixtures/closure-snapshot-routes.mjs";
 import {
@@ -42,6 +43,7 @@ function projectRoutes(pages) {
     ]),
     [ENDPOINT.fields(2)]: ok(fieldPages()),
     [ENDPOINT.values(2)]: ok(pages),
+    [ENDPOINT.archivedItems]: archivedItemsReply([]),
     ...emptyBranchRoutes(),
   };
 }

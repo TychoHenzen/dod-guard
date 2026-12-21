@@ -13,6 +13,7 @@ import { buildFailureWith, failedAt } from "./fixtures/closure-snapshot-cli.mjs"
 import { HEAD } from "./fixtures/closure-snapshot-pages.mjs";
 import { build, fixtureRoutes } from "./fixtures/closure-snapshot-routes.mjs";
 import { OWNER, ok, REPO } from "./fixtures/rest-shapes.mjs";
+import { isArchivedItemsRead } from "./snapshot-archived-query.mjs";
 
 const OWNER_LISTING = /projectsV2\?/u;
 const MEMBERSHIP_READ = /projectsV2\/\d+\/items\?per_page=100$/u;
@@ -47,13 +48,14 @@ test("methodsOf reads each spelling of a method flag", () => {
   assert.deepEqual(methodsOf(["api", "users/x"]), []);
 });
 
-test("AC-05: every read is a GET but the linked-Project read, and only the reads the counts require are made", () => {
+test("AC-05: every read is a GET but the two GraphQL reads, and only the reads the counts require are made", () => {
   const { runner, calls } = fakeRest(fixtureRoutes());
   buildClosureSnapshot({ repository: REPO, runner });
-  // gh api graphql always posts its query, so the documented read-only query is
-  // the one exemption.
+  // gh api graphql always posts its query, so the two documented read-only
+  // queries are the only exemptions.
   assert.equal(calls.filter(isLinkedProjectRead).length, 1);
-  for (const args of calls.filter((call) => !isLinkedProjectRead(call))) {
+  assert.equal(calls.filter(isArchivedItemsRead).length, 1);
+  for (const args of calls.filter((call) => !(isLinkedProjectRead(call) || isArchivedItemsRead(call)))) {
     assert.equal(args[0], "api", args.join(" "));
     assert.notEqual(args[1], "graphql", args.join(" "));
     assert.ok(!args.some((arg) => BODY_FLAG.test(arg)), args.join(" "));
@@ -72,13 +74,15 @@ test("AC-05: every read is a GET but the linked-Project read, and only the reads
   assert.ok(!endpoints.includes(ENDPOINT.checkRuns(HEAD[22])), "an open pull request was checked");
 });
 
-test("the snapshot resolves its Project from the explicit link with one GraphQL read and no listing", () => {
+test("the snapshot resolves its Project from the explicit link, then reads its archived items, with no listing", () => {
   const { runner, calls } = fakeRest(fixtureRoutes());
   buildClosureSnapshot({ repository: REPO, runner });
   const graphql = calls.filter((args) => args.includes("graphql"));
-  assert.equal(graphql.length, 1);
-  assert.equal(isLinkedProjectRead(graphql[0]), true);
-  const [read] = graphql;
+  assert.equal(graphql.length, 2);
+  const [read, archived] = graphql;
+  assert.equal(isLinkedProjectRead(read), true);
+  assert.equal(isArchivedItemsRead(archived), true);
+  assert.ok(archived.includes("project=PVT_2"), archived.join(" "));
   const ownerArg = `owner=${OWNER}`;
   const named = read.includes(ownerArg) && read.includes("name=dod-guard");
   assert.ok(named, read.join(" "));

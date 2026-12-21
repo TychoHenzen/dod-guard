@@ -23,7 +23,7 @@ import { branchesOf } from "./queue-branches.mjs";
 import { firstDecision, hold, parkedDecision, readyDecision, supersededDecision } from "./queue-readiness.mjs";
 import { sameRepository } from "./repository-identity.mjs";
 import { requiredChecksComplete } from "./required-checks-verdict.mjs";
-import { supersedesRecords } from "./supersedes-record.mjs";
+import { snapshotSupersedes } from "./supersedes-record.mjs";
 
 const OPEN_PULL_REQUEST = "open implementation pull request remains active";
 const ACTIVE_CHECKPOINT = "active implementation checkpoint remains";
@@ -565,7 +565,7 @@ function classifyQueue(snapshot, { today }) {
     defaultBranch: index.defaultBranch,
     today,
     branches: branchesOf(snapshot),
-    supersedes: supersedesRecords(index),
+    supersedes: snapshotSupersedes(snapshot, index),
   };
   const groups = causes.length > 0 ? [] : classifyGroups(records, context);
   const selected = selectGroup(groups);

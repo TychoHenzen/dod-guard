@@ -29,6 +29,10 @@ function unreadableReasons(context, original) {
 function originalHold(context, original, roots) {
   const issue = issueFor(context.index, original);
   if (!issue) {
+    // A closed original the Project has archived has no record and nothing left to close.
+    if (context.archivedClosed.has(original)) {
+      return null;
+    }
     return [`issue #${original} readback missing`];
   }
   if (!isOpen(issue)) {

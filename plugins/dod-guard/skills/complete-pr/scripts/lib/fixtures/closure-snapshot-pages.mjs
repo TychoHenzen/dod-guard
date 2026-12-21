@@ -17,7 +17,6 @@ import {
   ARCHIVED_REPLACEMENT_NUMBER,
   addPullRequestItem,
   archiveItems,
-  archiveReplacement,
 } from "./closure-snapshot-archived.mjs";
 import {
   DEPARTURES,
@@ -72,7 +71,7 @@ const PAGE_VARIANTS = {
     withoutKey(pages, "PVTI_t11", "body");
   },
   archived: archiveItems,
-  "archived-replacement": archiveReplacement,
+  "archived-replacement": archiveItems,
   "pull-request-item": addPullRequestItem,
 };
 

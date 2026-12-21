@@ -3,6 +3,7 @@
 // closure-snapshot-pages.mjs.
 import { buildClosureSnapshot } from "../closure-snapshot.mjs";
 import {
+  archivedItemsReply,
   ENDPOINT,
   fakeRest,
   linkedProjectNode,
@@ -10,6 +11,7 @@ import {
   NOT_FOUND,
   SERVER_ERROR,
 } from "../closure-snapshot.test-support.mjs";
+import { ARCHIVED_ROUTE_VARIANTS } from "./closure-snapshot-archived-routes.mjs";
 import {
   BASE_SHA,
   checkRunsReply,
@@ -50,6 +52,7 @@ function healthyRoutes(pages) {
     [ENDPOINT.repository]: ok({ full_name: REPO, default_branch: "master" }),
     [ENDPOINT.linkedProjects]: linkedProjectsReply(linkedFor(pages)),
     [ENDPOINT.fields(2)]: ok(fieldPages()),
+    [ENDPOINT.archivedItems]: archivedItemsReply([]),
     [ENDPOINT.values(2)]: ok(pages),
     [ENDPOINT.subIssues(10)]: ok([
       [
@@ -71,6 +74,7 @@ function healthyRoutes(pages) {
 
 // Variants that change a route after the healthy table is built.
 const ROUTE_VARIANTS = {
+  ...ARCHIVED_ROUTE_VARIANTS,
   repository: (routes) => {
     routes[ENDPOINT.repository] = SERVER_ERROR;
   },

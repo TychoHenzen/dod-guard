@@ -1,79 +1,106 @@
-import { hasSupersedesRecord } from "../../../../lib/supersedes-record.mjs";
+import { hasSupersedesRecord, namedOriginals } from "../../../../lib/supersedes-record.mjs";
 import { sameRepository } from "./project-reads.mjs";
+import { archivedIssueItems } from "./snapshot-archived-list.mjs";
 import { issueRecord } from "./snapshot-issues.mjs";
-import { isArchivedItem, isPullRequestItem, shapeItem } from "./snapshot-items.mjs";
+import { shapeItem } from "./snapshot-items.mjs";
+import { itemEndpoint } from "./snapshot-project.mjs";
 import { pullRequestRecords } from "./snapshot-pulls.mjs";
+import { readJson } from "./snapshot-runner.mjs";
 import { followSubIssues } from "./snapshot-subissues.mjs";
 
 // An archived replacement is still a root that its original waits on: the Project's auto-archive
 // workflow archives a root without anyone choosing to, and an archived root that was never delivered
-// must keep its original open. The snapshot's own items, issues and pullRequests still leave every
-// archived item out, so the helper never closes, repairs or reports an archived issue. The records an
-// archived root's delivery is judged from go under `archivedReplacements` instead, and the plan reads
-// them only to judge those roots.
+// must keep its original open. The snapshot's own items never hold an archived item, and no archived
+// item is read for its own issues and pullRequests. The records an archived root's delivery is judged
+// from go under `archivedReplacements` instead, and only supersedes records and the delivery of those
+// roots are read from them.
 
-function isReplacementRoot(raw) {
-  return typeof raw.content?.body === "string" && hasSupersedesRecord(raw.content.body);
+// One archived item in the shape of an items list row.
+function readItem({ databaseId }, { basePath, project, fieldIds, read }) {
+  const endpoint = itemEndpoint(basePath, project.number, databaseId, fieldIds);
+  return shapeItem(readJson(read, endpoint, ["api", endpoint]), fieldIds, endpoint);
 }
 
-function targetIssue(raw, { fieldIds, endpoint, repository }) {
-  const shaped = shapeItem(raw, fieldIds, endpoint);
-  if (shaped.item.contentType === "Issue" && sameRepository(shaped.item.repository, repository)) {
-    return shaped;
-  }
-  return null;
-}
-
-// The archived rows of one record's sub-issues that belong to the repository.
-function childRows(record, archived, repository) {
+function archivedChildren(record, archived, repository) {
   return record.children
     .filter((child) => sameRepository(child.repository, repository))
-    .map((child) => archived.find((row) => row.content?.number === child.number))
-    .filter((raw) => raw !== undefined);
+    .map((child) => archived.get(child.number))
+    .filter((entry) => entry !== undefined);
 }
 
-// Every archived root that carries a supersedes record, then each archived sub-issue of those roots
-// and of their sub-issues in turn, because a delivery is judged together with its sub-issues.
-function archivedShapes(archived, context, issues) {
-  const known = new Set(issues.map(({ number }) => number));
+// Whether any rule can still ask about this archived item's delivery: it carries a supersedes record
+// that names an issue which is listed or not closed and archived, or that cannot be read. A record
+// that names only closed, archived issues holds nothing, so its root is not worth its reads.
+function isWaitedOn({ body }, archived, { repository, issues }) {
+  if (!hasSupersedesRecord(body)) {
+    return false;
+  }
+  const named = namedOriginals(body, repository);
+  const listed = new Set(issues.map(({ number }) => number));
+  const settled = (number) => !listed.has(number) && archived.get(number)?.state === "CLOSED";
+  return named.length === 0 || !named.every(settled);
+}
+
+// Every archived root an issue still waits on, then each archived sub-issue of those roots and of
+// their sub-issues in turn, because a delivery is judged together with its sub-issues. A root that is
+// also a listed issue's sub-issue already has an issue record, but no item or pull request record, so
+// it is read here like any other.
+function readArchived(archived, context) {
+  const pending = [...archived.values()].filter((entry) => isWaitedOn(entry, archived, context));
+  const taken = new Set(pending);
   const shapes = [];
   const records = [];
-  const take = (raw) => {
-    const shaped = targetIssue(raw, context);
-    if (shaped === null || known.has(shaped.item.content.number)) {
-      return;
-    }
-    known.add(shaped.item.content.number);
+  for (const entry of pending) {
+    const shaped = readItem(entry, context);
+    const record = issueRecord(shaped.content, context.repository, context.read);
     shapes.push(shaped);
-    records.push(issueRecord(shaped.content, context.repository, context.read));
-  };
-  archived.filter(isReplacementRoot).forEach(take);
-  for (const record of records) {
-    childRows(record, archived, context.repository).forEach(take);
+    records.push(record);
+    const added = archivedChildren(record, archived, context.repository).filter((child) => !taken.has(child));
+    for (const child of added) {
+      taken.add(child);
+      pending.push(child);
+    }
   }
   return { shapes, records };
 }
 
-// Returns the snapshot key that holds the records of the archived replacement roots, or an empty
-// object when no archived item carries a supersedes record, so a snapshot without one keeps its
-// documented shape. `issues` and `pullRequests` are the snapshot's own, so no record repeats.
-export function archivedReplacements({ rows, fields, endpoint, repository, issues, pullRequests, read }) {
-  const archived = rows.filter((raw) => isArchivedItem(raw) && !isPullRequestItem(raw));
-  const context = { fieldIds: fields.fieldIds, endpoint, repository, read };
-  const { shapes, records } = archivedShapes(archived, context, issues);
-  if (shapes.length === 0) {
-    return {};
-  }
-  const taken = [...issues, ...records];
-  const followed = followSubIssues({ issues: taken, repository, read }).slice(taken.length);
+// The records of the archived roots that the snapshot's own lists do not already hold.
+function replacementRecords({ shapes, records }, context) {
+  const { issues, pullRequests, repository, read, basePath, project } = context;
+  const listed = new Set(issues.map(({ number }) => number));
+  const taken = [...issues, ...records.filter(({ number }) => !listed.has(number))];
+  const added = followSubIssues({ issues: taken, repository, read }).slice(issues.length);
   const known = new Set(pullRequests.map(({ number }) => number));
+  const endpoint = `${basePath}/projectsV2/${project.number}/items`;
   return {
-    archivedReplacements: {
-      items: shapes.map(({ item }) => item),
-      issues: [...records, ...followed],
-      pullRequests: pullRequestRecords(shapes, { repository, read, endpoint }).filter(
-        ({ number }) => !known.has(number),
-      ),
-    },
+    items: shapes.map(({ item }) => item),
+    issues: added,
+    pullRequests: pullRequestRecords(shapes, { repository, read, endpoint }).filter(({ number }) => !known.has(number)),
   };
+}
+
+// The archived issues that a supersedes record names and that are closed. Such an original has no
+// issue record and nothing left to close, so the plan must not hold it as unread.
+function closedOriginals(archived, roots, repository) {
+  const named = new Set(roots.flatMap(({ body }) => namedOriginals(body, repository)));
+  return [...named].filter((number) => archived.get(number)?.state === "CLOSED").sort((a, b) => a - b);
+}
+
+// Returns the snapshot keys that the archived items add: `archivedReplacements` when an issue still
+// waits on an archived root, and `archivedClosedOriginals` when a record names an archived
+// closed issue. A snapshot with neither keeps its documented shape. `issues` and `pullRequests` are
+// the snapshot's own, so no record repeats.
+export function archivedKeys(context) {
+  const { read, project, repository, issues } = context;
+  const archived = archivedIssueItems(read, project.id, repository);
+  const found = readArchived(archived, context);
+  const keys = {};
+  if (found.shapes.length > 0) {
+    keys.archivedReplacements = replacementRecords(found, context);
+  }
+  const closed = closedOriginals(archived, [...issues, ...found.records], repository);
+  if (closed.length > 0) {
+    keys.archivedClosedOriginals = closed;
+  }
+  return keys;
 }
