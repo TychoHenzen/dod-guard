@@ -159,6 +159,8 @@ that start `Pending exact-head CI`, with or without a list dash, and writes each
 as `pending exact-head CI: <check>`, where `<check>` is the text after the colon.
 These entries follow the open row ids and the stale checkpoint note, in body
 order, and a line outside Verification or inside a code fence adds none.
+`handoff-proof.mjs refinement` reports each such line that sits outside
+Verification and outside a code fence, so it is moved before the build.
 `submit-draft-pr` runs each such check at the draft head and records the run on
 the check's line of the pull request description. Before a structured merge,
 `complete-pr` requires a run of each one that passed at the head it merges, so
