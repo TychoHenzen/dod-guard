@@ -42965,7 +42965,7 @@ function declaresMethod({ code, nameStart, name, typeNames: typeNames2 }) {
 }
 
 // skills/quality-refactor/scripts/lib/parse-csharp.mjs
-var DIRECTIVE = /^[ \t]*#[^\n]*/gm;
+var DIRECTIVE = /^[^\S\n]*#[^\n]*/gm;
 function declaredTypeNames(code) {
   return new Set([...code.matchAll(CS_TYPE)].map((m) => m[2]));
 }

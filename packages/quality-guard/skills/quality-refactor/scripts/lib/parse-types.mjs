@@ -1,9 +1,9 @@
 import { lineAt } from "./offsets.mjs";
-import { CS_TYPE } from "./parse-csharp-type.mjs";
+import { blankDirectives } from "./parse-csharp.mjs";
+import { CS_TYPE, startsDeclaration } from "./parse-csharp-type.mjs";
 
 const TYPE_KEYWORDS = {
   ts: /\b(?:abstract\s+)?(class|interface|enum|type)\s+([A-Za-z_$][\w$]*)/g,
-  cs: CS_TYPE,
   rs: /\b(struct|enum|trait|union)\s+([A-Za-z_]\w*)/g,
   go: /\btype\s+([A-Za-z_]\w*)\s+(struct|interface)\b/g,
   java: /\b(class|interface|enum|record)\s+([A-Za-z_]\w*)/g,
@@ -61,7 +61,7 @@ function typeKind(lang, isPy, match) {
 }
 const topLevel = (depth) => depth === 0;
 
-export function collectTypes({ code, lang, starts, pattern, keep = topLevel }) {
+function collectTypes({ code, lang, starts, pattern, keep = topLevel }) {
   const isPy = lang === "py";
   const depthAt = depthTracker(code);
   const found = [];
@@ -81,7 +81,23 @@ export function collectTypes({ code, lang, starts, pattern, keep = topLevel }) {
   return found;
 }
 
+/**
+ * C# types whose brace depth passes `atDepth`. A directive line is not part
+ * of any declaration, so it is blanked first: `#region class helpers` names
+ * no type and does not hide the one below it.
+ */
+export function collectCsTypes(code, starts, atDepth) {
+  const blanked = blankDirectives(code);
+  const keep = (depth, offset) =>
+    atDepth(depth) && startsDeclaration(blanked, offset);
+  const lang = "cs";
+  return collectTypes({ code: blanked, lang, starts, pattern: CS_TYPE, keep });
+}
+
 export function findTypes(code, lang, starts) {
+  if (lang === "cs") {
+    return collectCsTypes(code, starts, topLevel);
+  }
   const pattern = TYPE_KEYWORDS[lang];
   return pattern ? collectTypes({ code, lang, starts, pattern }) : [];
 }
