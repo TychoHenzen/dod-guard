@@ -75,19 +75,11 @@ function fakeTools(root) {
   }
 }
 
-// An inherited npm_config_local_prefix would point the child npm at this repository.
-function isolatedEnvironment() {
-  const entries = Object.entries(process.env).filter(([name]) => !npmVariable.test(name));
-  return { ...Object.fromEntries(entries), npm_config_offline: "true" };
-}
-
 export function run(root, script, ...args) {
-  return execFileSync(process.execPath, [script, ...args], {
-    cwd: root,
-    env: isolatedEnvironment(),
-    encoding: "utf-8",
-    stdio: "pipe",
-  });
+  // An inherited npm_config_local_prefix would point the child npm at this repository.
+  const inherited = Object.entries(process.env).filter(([name]) => !npmVariable.test(name));
+  const env = { ...Object.fromEntries(inherited), npm_config_offline: "true" };
+  return execFileSync(process.execPath, [script, ...args], { cwd: root, env, encoding: "utf-8", stdio: "pipe" });
 }
 
 /** A fresh fake repository after one `micro-mutations.mjs --all` run, removed when `t` ends. */
