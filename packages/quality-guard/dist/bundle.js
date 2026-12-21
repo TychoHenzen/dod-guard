@@ -41531,6 +41531,17 @@ function readRustChar(src, i) {
   return src[next + 1] === "'" ? next + 2 : null;
 }
 
+// skills/quality-refactor/scripts/lib/strip-directive.mjs
+var CS_DIRECTIVE = /(#[^\S\n]*\w*)(?:"[^"\n]*"|(?!\/\/)[^\n])*/y;
+function tryDirective(src, i, lang) {
+  if (lang !== "cs" || src[i] !== "#") return null;
+  if (src.slice(src.lastIndexOf("\n", i) + 1, i).trim() !== "") return null;
+  CS_DIRECTIVE.lastIndex = i;
+  const [line, head] = CS_DIRECTIVE.exec(src);
+  const text3 = head + " ".repeat(line.length - head.length);
+  return { end: i + line.length, isComment: false, text: text3 };
+}
+
 // skills/quality-refactor/scripts/lib/strip-exotic.mjs
 var EXOTIC_STRINGS = {
   py: (src, i) => {
@@ -41643,15 +41654,6 @@ function lineComment(src, i, lang) {
 }
 function tryComment(src, i, lang) {
   return blockComment(src, i, lang) ?? lineComment(src, i, lang);
-}
-var CS_DIRECTIVE = /(#[^\S\n]*\w*)(?:"[^"\n]*"|(?!\/\/)[^\n])*/y;
-function tryDirective(src, i, lang) {
-  if (lang !== "cs" || src[i] !== "#") return null;
-  if (src.slice(src.lastIndexOf("\n", i) + 1, i).trim() !== "") return null;
-  CS_DIRECTIVE.lastIndex = i;
-  const [line, head] = CS_DIRECTIVE.exec(src);
-  const text3 = head + " ".repeat(line.length - head.length);
-  return { end: i + line.length, isComment: false, text: text3 };
 }
 function isRustLifetimeQuote(lang, ch) {
   return lang === "rs" && ch === "'";
