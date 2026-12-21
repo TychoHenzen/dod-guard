@@ -7,6 +7,7 @@ import { markdownSection, markedLines, sectionBounds } from "./acceptance-criter
 // "Pending exact-head CI, outside the matrix: <check>". The colon that ends them is the first one
 // before a space, so a name such as `dod-guard:next-ticket` among those words does not.
 const PENDING_LINE = /^\s*(?:-\s+)?Pending exact-head CI\b.*?:\s+(\S.*)$/;
+const HEADING_MARK = "## ";
 
 // The text after the colon of one `Pending exact-head CI` line, or undefined for any other line.
 // complete-pr reads the pull request description's copies of the lines with it too.
@@ -27,8 +28,11 @@ function pendingCiEntries(body) {
 }
 
 function headingAbove(marked, at) {
-  const heading = marked.slice(0, at).findLast((line) => !line.fenced && line.text.startsWith("## "));
-  return heading ? `under ${heading.text.slice(3).trim()}` : "before the first ## heading";
+  const heading = marked.slice(0, at).findLast((line) => !line.fenced && line.text.startsWith(HEADING_MARK));
+  if (heading) {
+    return `under ${heading.text.slice(HEADING_MARK.length).trim()}`;
+  }
+  return "before the first ## heading";
 }
 
 // One entry per pending CI line that pendingCiChecks does not read, because it sits outside the

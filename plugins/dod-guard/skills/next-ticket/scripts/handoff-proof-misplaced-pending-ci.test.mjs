@@ -11,7 +11,9 @@ const refine = (body) => withTempFile("body.md", body, (file) => run("refinement
 // The body with these lines added at the top of the named section.
 const under = (body, heading, ...added) => {
   const parts = body.split(new RegExp(`^## ${heading}$`, "m"));
-  assert.equal(parts.length, 2);
+  if (parts.length !== 2) {
+    throw new Error(`the body needs one ## ${heading} heading`);
+  }
   return parts.join([`## ${heading}`, "", ...added].join("\n"));
 };
 
