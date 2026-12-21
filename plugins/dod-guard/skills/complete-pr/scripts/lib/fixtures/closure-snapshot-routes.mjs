@@ -3,7 +3,6 @@
 // closure-snapshot-pages.mjs.
 import { buildClosureSnapshot } from "../closure-snapshot.mjs";
 import {
-  archivedItemsReply,
   ENDPOINT,
   fakeRest,
   linkedProjectNode,
@@ -11,6 +10,7 @@ import {
   NOT_FOUND,
   SERVER_ERROR,
 } from "../closure-snapshot.test-support.mjs";
+import { archivedItemsReply } from "./closure-snapshot-archived-items.mjs";
 import { ARCHIVED_ROUTE_VARIANTS } from "./closure-snapshot-archived-routes.mjs";
 import {
   BASE_SHA,

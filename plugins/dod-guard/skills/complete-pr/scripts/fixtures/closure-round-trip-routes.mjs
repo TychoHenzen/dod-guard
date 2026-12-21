@@ -11,8 +11,8 @@ import {
   ENDPOINT,
   linkedProjectNode,
   linkedProjectsReply,
-  archivedItemsReply,
 } from "../lib/closure-snapshot.test-support.mjs";
+import { archivedItemsReply } from "../lib/fixtures/closure-snapshot-archived-items.mjs";
 import { emptyBranchRoutes } from "../lib/fixtures/closure-snapshot-routes.mjs";
 import {
   checkRunsReply,

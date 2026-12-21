@@ -7,6 +7,7 @@ import { issueFor, itemFor } from "../../../../lib/closure-index.mjs";
 import { isOpen } from "./closure-delivery.mjs";
 import { addHold, admitClose } from "./closure-holds.mjs";
 import { renderClosureEvidence } from "./closure-records.mjs";
+import { rootEvidence } from "./closure-replaced-evidence.mjs";
 
 function rootReasons(context, roots) {
   return roots.flatMap((root) => {
@@ -26,14 +27,18 @@ function unreadableReasons(context, original) {
     .map((root) => `root #${root} may also name #${original}: its supersedes record cannot be read`);
 }
 
+// An original with no record is held, unless it was closed and the Project then archived it.
+function unrecordedReasons(context, original) {
+  if (context.archivedClosed.has(original)) {
+    return null;
+  }
+  return [`issue #${original} readback missing`];
+}
+
 function originalHold(context, original, roots) {
   const issue = issueFor(context.index, original);
   if (!issue) {
-    // A closed original the Project has archived has no record and nothing left to close.
-    if (context.archivedClosed.has(original)) {
-      return null;
-    }
-    return [`issue #${original} readback missing`];
+    return unrecordedReasons(context, original);
   }
   if (!isOpen(issue)) {
     return null;
@@ -46,26 +51,6 @@ function originalHold(context, original, roots) {
     return [];
   }
   return [`Project item #${original} missing`];
-}
-
-function issueList(numbers) {
-  const named = numbers.map((number) => `#${number}`);
-  if (named.length === 1) {
-    return named[0];
-  }
-  return `${named.slice(0, -1).join(", ")} and ${named.at(-1)}`;
-}
-
-function rootEvidence(deliveries) {
-  const named = issueList(deliveries.map(({ root }) => root));
-  return [
-    ...deliveries.map(
-      ({ root, pullRequest, mergeCommit }) =>
-        `Superseded by #${root}, delivered by pull request #${pullRequest} at merge commit ${mergeCommit}.`,
-    ),
-    `The completion evidence on ${named} matches the live pull request readback, and the queue ` +
-      `decision for ${named} is complete.`,
-  ];
 }
 
 function planReplacedOriginal(context, original) {

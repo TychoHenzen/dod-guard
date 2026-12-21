@@ -23,7 +23,7 @@ import { branchesOf } from "./queue-branches.mjs";
 import { firstDecision, hold, parkedDecision, readyDecision, supersededDecision } from "./queue-readiness.mjs";
 import { sameRepository } from "./repository-identity.mjs";
 import { requiredChecksComplete } from "./required-checks-verdict.mjs";
-import { snapshotSupersedes } from "./supersedes-record.mjs";
+import { snapshotSupersedes } from "./supersedes-snapshot.mjs";
 
 const OPEN_PULL_REQUEST = "open implementation pull request remains active";
 const ACTIVE_CHECKPOINT = "active implementation checkpoint remains";

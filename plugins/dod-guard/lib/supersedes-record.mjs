@@ -1,7 +1,7 @@
 // Reads each replacement root's `supersedes` record. The closure plan and select-next both read
-// a snapshot's records through snapshotSupersedes, so they hold the same issues.
+// a snapshot's records through supersedes-snapshot.mjs, so they hold the same issues.
 import { markdownSection } from "./acceptance-criteria.mjs";
-import { indexSnapshot, issueFor } from "./closure-index.mjs";
+import { issueFor } from "./closure-index.mjs";
 import { jsonBlock, subsections } from "./record-readers.mjs";
 
 const ISSUE_REFERENCE = /^([\w.-]+\/[\w.-]+)#\d+$/;
@@ -83,24 +83,6 @@ function supersedesRecords(index) {
   return { roots, unreadable: unreadableRoots, errors };
 }
 
-// The records of a whole snapshot: the listed issues', and the archived replacement roots' from
-// `archivedReplacements`. A record that cannot be read is no error on an archived issue itself, so
-// `errors` names listed issues only.
-function snapshotSupersedes(snapshot, index) {
-  const listed = supersedesRecords(index);
-  const extra = snapshot?.archivedReplacements;
-  if (!extra) {
-    return listed;
-  }
-  const own = indexSnapshot({ ...snapshot, items: extra.items, issues: extra.issues, pullRequests: [] });
-  const archived = supersedesRecords(own);
-  return {
-    roots: new Map([...listed.roots, ...archived.roots]),
-    unreadable: new Map([...listed.unreadable, ...archived.unreadable]),
-    errors: listed.errors,
-  };
-}
-
 // The issues one body's readable record names.
 function namedOriginals(body, repository) {
   return parseSupersedes(body, repository).numbers ?? [];
@@ -116,4 +98,4 @@ function hasSupersedesRecord(body) {
   return subsections(markdownSection(body, "Implementation notes"), "supersedes").length > 0;
 }
 
-export { hasSupersedesRecord, namedOriginals, rootsNaming, snapshotSupersedes, supersedesRecords };
+export { hasSupersedesRecord, namedOriginals, rootsNaming, supersedesRecords };

@@ -2,6 +2,7 @@
 // the linked-Project reply. The GitHub object shapes the routes answer with live in
 // fixtures/rest-shapes.mjs. The *.test-support.mjs name keeps the test glob from running it as a test.
 import { isLinkedProjectRead, LINKED_PROJECT_READ } from "../../../../lib/linked-project-read.mjs";
+import { archivedItemsRoute } from "./fixtures/closure-snapshot-archived-items.mjs";
 import { failed, OWNER, ok, REPO } from "./fixtures/rest-shapes.mjs";
 import { ISSUE_PROJECT_ITEMS_READ, isIssueProjectItemsRead } from "./issue-project-items-query.mjs";
 import { ARCHIVED_ITEMS_READ, isArchivedItemsRead } from "./snapshot-archived-query.mjs";
@@ -72,26 +73,6 @@ function issueProjectItemsReply(nodes, { hasNextPage = false } = {}) {
   return ok({ data: { repository } });
 }
 
-// One Project item row as a node of the archived items read.
-function archivedNode({ id, content }) {
-  const { number, state, body, repository } = content;
-  const issue = { number, state: state.toUpperCase(), body, repository: { nameWithOwner: repository.full_name } };
-  return { fullDatabaseId: String(id), content: issue };
-}
-
-// The archived items read's answer for one page of Project item rows. A null cursor is the last page.
-function archivedItemsReply(rows, { endCursor = null } = {}) {
-  const pageInfo = { hasNextPage: endCursor !== null, endCursor };
-  const items = { pageInfo, nodes: rows.map(archivedNode) };
-  return ok({ data: { node: { items } } });
-}
-
-// Later pages of the archived items read are routed by their cursor.
-function archivedItemsRoute(args) {
-  const cursor = args.find((arg) => arg.startsWith("cursor="));
-  return [ENDPOINT.archivedItems, cursor].filter(Boolean).join(" ");
-}
-
 function endpointOf(args) {
   if (isArchivedItemsRead(args)) {
     return archivedItemsRoute(args);
@@ -137,7 +118,6 @@ function fakeRest(routes) {
 }
 
 export {
-  archivedItemsReply,
   ENDPOINT,
   fakeRest,
   ITEM_ID_BASE,

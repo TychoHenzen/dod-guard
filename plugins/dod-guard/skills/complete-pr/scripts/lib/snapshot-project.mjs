@@ -64,6 +64,6 @@ export function itemsEndpoint(basePath, number, fieldIds) {
 }
 
 // One item by its id, which answers for an archived item too, in the shape of a list row.
-export function itemEndpoint(basePath, number, itemId, fieldIds) {
+export function itemEndpoint({ basePath, number, itemId, fieldIds }) {
   return `${basePath}/projectsV2/${number}/items/${itemId}?fields=${fieldIds.join(",")}`;
 }

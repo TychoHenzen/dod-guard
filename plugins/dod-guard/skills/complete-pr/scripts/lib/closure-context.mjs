@@ -1,6 +1,7 @@
 // Builds the shared read context of a closure plan from a queue snapshot.
 import { indexSnapshot, preflightHolds } from "../../../../lib/closure-index.mjs";
-import { rootsNaming, snapshotSupersedes } from "../../../../lib/supersedes-record.mjs";
+import { rootsNaming } from "../../../../lib/supersedes-record.mjs";
+import { snapshotSupersedes } from "../../../../lib/supersedes-snapshot.mjs";
 import { archivedRoots } from "./closure-archived.mjs";
 import { createOnceDone } from "./closure-await-done.mjs";
 import { judgeDelivery } from "./closure-delivery.mjs";

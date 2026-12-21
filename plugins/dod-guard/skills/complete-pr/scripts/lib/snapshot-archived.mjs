@@ -1,6 +1,6 @@
-import { hasSupersedesRecord, namedOriginals } from "../../../../lib/supersedes-record.mjs";
 import { sameRepository } from "./project-reads.mjs";
 import { archivedIssueItems } from "./snapshot-archived-list.mjs";
+import { closedOriginals, isWaitedOn } from "./snapshot-archived-waiting.mjs";
 import { issueRecord } from "./snapshot-issues.mjs";
 import { shapeItem } from "./snapshot-items.mjs";
 import { itemEndpoint } from "./snapshot-project.mjs";
@@ -17,7 +17,7 @@ import { followSubIssues } from "./snapshot-subissues.mjs";
 
 // One archived item in the shape of an items list row.
 function readItem({ databaseId }, { basePath, project, fieldIds, read }) {
-  const endpoint = itemEndpoint(basePath, project.number, databaseId, fieldIds);
+  const endpoint = itemEndpoint({ basePath, number: project.number, itemId: databaseId, fieldIds });
   return shapeItem(readJson(read, endpoint, ["api", endpoint]), fieldIds, endpoint);
 }
 
@@ -26,19 +26,6 @@ function archivedChildren(record, archived, repository) {
     .filter((child) => sameRepository(child.repository, repository))
     .map((child) => archived.get(child.number))
     .filter((entry) => entry !== undefined);
-}
-
-// Whether any rule can still ask about this archived item's delivery: it carries a supersedes record
-// that names an issue which is listed or not closed and archived, or that cannot be read. A record
-// that names only closed, archived issues holds nothing, so its root is not worth its reads.
-function isWaitedOn({ body }, archived, { repository, issues }) {
-  if (!hasSupersedesRecord(body)) {
-    return false;
-  }
-  const named = namedOriginals(body, repository);
-  const listed = new Set(issues.map(({ number }) => number));
-  const settled = (number) => !listed.has(number) && archived.get(number)?.state === "CLOSED";
-  return named.length === 0 || !named.every(settled);
 }
 
 // Every archived root an issue still waits on, then each archived sub-issue of those roots and of
@@ -77,13 +64,6 @@ function replacementRecords({ shapes, records }, context) {
     issues: added,
     pullRequests: pullRequestRecords(shapes, { repository, read, endpoint }).filter(({ number }) => !known.has(number)),
   };
-}
-
-// The archived issues that a supersedes record names and that are closed. Such an original has no
-// issue record and nothing left to close, so the plan must not hold it as unread.
-function closedOriginals(archived, roots, repository) {
-  const named = new Set(roots.flatMap(({ body }) => namedOriginals(body, repository)));
-  return [...named].filter((number) => archived.get(number)?.state === "CLOSED").sort((a, b) => a - b);
 }
 
 // Returns the snapshot keys that the archived items add: `archivedReplacements` when an issue still
