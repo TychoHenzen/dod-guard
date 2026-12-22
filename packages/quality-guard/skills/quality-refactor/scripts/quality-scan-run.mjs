@@ -10,6 +10,10 @@ import {
   checkReachability,
   checkWildcardImports,
 } from "./lib/rules-project.mjs";
+import {
+  LAYER_RULES,
+  checkPackageLayers,
+} from "./lib/rules-package-layers.mjs";
 import { createCheckoutView } from "./lib/checkout-view.mjs";
 import { collectManifests } from "./lib/manifests.mjs";
 import { collectFiles, loadFiles } from "./lib/walk.mjs";
@@ -28,14 +32,23 @@ function scanEachFile({ files, config, view, settingsRoot }) {
   return { scans, violations };
 }
 
+// The layer rules walk the whole checkout, so a scan that names other rules
+// skips the walk.
+function layerFindings({ rules, ...context }) {
+  const wanted = !rules || LAYER_RULES.some((rule) => rules.includes(rule));
+  return wanted ? checkPackageLayers(context) : [];
+}
+
 // Rules that read across files, or the checkout around them.
-function checkProject({ view, files, scans, config, manifests }) {
+function checkProject(context) {
+  const { view, files, scans, config, manifests } = context;
   return [
     ...checkReachability({ files, scans, config, manifests }),
     ...checkWildcardImports({ files, scans, config }),
     ...checkCommentReferences({ view, files, scans, config }),
     ...checkDuplication(files, config),
     ...checkEnvironment(view, config),
+    ...layerFindings(context),
   ];
 }
 
@@ -55,7 +68,15 @@ export function scan(options, config) {
   const perFile = scanEachFile({ files, config, view, settingsRoot });
   const scans = perFile.scans;
   let violations = perFile.violations.concat(
-    checkProject({ view, files, scans, config, manifests }),
+    checkProject({
+      view,
+      files,
+      scans,
+      config,
+      manifests,
+      rules: options.rules,
+      excludes: options.excludes,
+    }),
   );
   if (options.rules)
     violations = violations.filter((violation) =>

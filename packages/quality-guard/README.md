@@ -131,6 +131,11 @@ A repository may wire its own correctness checks
 separately; build, test, workflow, lockfile, generated-file,
 bundle/package-integrity, and Biome-error checks remain authoritative.
 
+Declare `packageLayers` in `.quality-guard.json` to make the pull-request gate
+block a package dependency that points up, a loop, an unplaced package, or an
+npm import that skips `package.json`. The rule reference
+(`skills/quality-refactor/reference/rules.md`) gives the format.
+
 The server exposes three advisory tools: `quality_scan`, `quality_report`,
 and `quality_test_quality`. `quality_report` scores supported source files
 under the repository root and adds an unscored current-state architecture

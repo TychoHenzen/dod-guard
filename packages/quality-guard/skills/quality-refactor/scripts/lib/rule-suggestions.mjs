@@ -62,6 +62,21 @@ const RULE_SUGGESTIONS = {
   "test-only-export":
     "Delete the symbol and its tests together, or call it from production code " +
     "if the behavior is genuinely needed.",
+  "layer-direction":
+    "Reverse the dependency: declare an interface in the lower layer and " +
+    "implement it in the higher one, or move the shared code down. If the " +
+    "layers themselves are wrong, change packageLayers in its own pull request " +
+    "first.",
+  "layer-cycle":
+    "Move what both packages need into a third package below them, or merge " +
+    "two packages that always change together.",
+  "layer-undeclared":
+    "Add the package to the lowest layer of packageLayers in " +
+    ".quality-guard.json that sits above everything it depends on, or correct " +
+    "the name there.",
+  "package-bypass":
+    "Add the package to the dependencies in package.json and import it by " +
+    "name, or move the shared code into a package both may use.",
   "comment-bloat":
     "Keep the sentence that gives a reason a reader could not derive and move " +
     "the rest into a better name or an issue.",

@@ -7,7 +7,9 @@
 // the merge base and at HEAD. Both scans take their settings from the merge
 // base's tree: its .quality-guard.json (excludePaths, registeredAttributes) and
 // its line-width configs (Biome, .editorconfig, ruff). A pull request cannot
-// exclude its own findings or widen the line that judges its own code.
+// exclude its own findings or widen the line that judges its own code. The one
+// setting also read at HEAD is packageLayers, and only for packages the merge
+// base does not place, so a pull request can add a package and place it.
 // Usage: node quality-pr-gate.mjs --base=<ref> [--exclude=<fragment>]...
 //          [--block-on=low|medium|high] [--rule-block-on=<rule>:<severity>]...
 //          [--fix-medium-high=<n>] [--fix-low=<n>]
@@ -30,7 +32,11 @@ import {
 } from "./lib/pr-gate-scan.mjs";
 
 function judge({ options, cwd, files, base }, { out, err }) {
-  const settings = { excludes: options.excludes, settingsRoot: base.dir };
+  const settings = {
+    excludes: options.excludes,
+    settingsRoot: base.dir,
+    layersRoot: cwd,
+  };
   const head = scanViolations(cwd, settings);
   if (head.fileCount === 0) {
     err.write(

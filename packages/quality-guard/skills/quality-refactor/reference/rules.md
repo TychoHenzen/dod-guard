@@ -42,6 +42,10 @@ scanner remains advisory when a source pattern cannot prove intent.
 | `test-entrypoint` | `smells-and-heuristics/comments-and-environment.md` | Missing root test command is a reproducibility signal; the scanner does not infer a complete test workflow. |
 | `todo-marker` | `comments/good-comments.md`; `comments/bad-comments.md` | Bare deferred-work markers are review signals; linked, current work items may be retained. |
 | `stateless-method` | `classes/srp-and-class-size.md`; `emergence/pragmatic-size.md`; `dispositions.md` | Syntax-only candidate for a free function; ownership and framework intent are not inferred. Overrides, interface, `virtual` and `abstract` members are quiet, public C# methods of a type with a base list are quiet, and C# bare calls and writes of inherited members count as state. Bodiless TypeScript signatures are quiet; Python is unsupported. |
+| `layer-direction` | `packageLayers` in `.quality-guard.json` | High. A package depends on a package in a higher layer. Silent without the setting. |
+| `layer-cycle` | `packageLayers` in `.quality-guard.json` | High. Packages in one layer depend on each other in a loop. |
+| `layer-undeclared` | `packageLayers` in `.quality-guard.json` | High. The setting and the packages do not match, so a dependency would go unjudged. |
+| `package-bypass` | `packageLayers` in `.quality-guard.json` | High. npm source reaches a sibling package its `package.json` does not list. |
 | `assumption-marker` | `comments/good-comments.md`; `comments/intent-and-limits.md` | Retired from generic scanning: `ASSUMPTION` has no source/use contract, so it is quiet rather than a policy finding. |
 | `test-quality` | `smells-and-heuristics/test-strategy.md` | Separate report-only T1-T9 evidence path; manifests and coverage observations are diagnostic, never a commit gate. |
 
@@ -675,6 +679,65 @@ needs no modifier either (`bar: i32,`, with or without `pub`). In every
 class-based language here, a field inherited from a base type declared in
 another file is missed when the method only reads it. C# bare calls and writes
 of inherited members are covered above.
+
+---
+
+## `layer-direction`, `layer-cycle`, `layer-undeclared`, `package-bypass` - package layers
+
+**Detects:** package dependencies that break the layers a repository declares.
+List the layers in `.quality-guard.json`, bottom layer first:
+
+~~~json
+{
+  "packageLayers": [
+    { "name": "Foundations", "packages": ["App.Common"] },
+    { "name": "Domain", "packages": ["App.Rules", "App.Storage"] },
+    { "name": "Products", "packages": ["App.Desktop", "*.Tests"] }
+  ]
+}
+~~~
+
+A package may depend on its own layer and on every layer below it. A `*`
+matches any text, and an exact name wins over a pattern. Without the setting
+all four rules are silent, because layers computed from the graph would fit any
+graph that has no loop.
+
+| Rule | Reports |
+| --- | --- |
+| `layer-direction` | A dependency on a package in a higher layer. |
+| `layer-cycle` | A dependency inside one layer that leads back to its own package. A loop across layers always holds a `layer-direction` finding. |
+| `layer-undeclared` | A package in no layer, a dependency whose two ends the setting does not both place, a name in the setting that fits no package, or a .NET reference the scan cannot resolve. |
+| `package-bypass` | An npm import that reaches a sibling package by relative path, or by a name `package.json` does not list. |
+
+**Where the graph comes from:** the manifests, never the import text.
+
+- .NET: `ProjectReference` in `.csproj`, `.fsproj` and `.vbproj`. The package
+  name is the file name.
+- Cargo: `dependencies` and `build-dependencies`, also per target and through
+  `workspace = true`. `dev-dependencies` do not count, because Cargo allows a
+  loop through them.
+- npm: all four dependency fields of every named `package.json`. A
+  `package.json` that lists `workspaces` only groups packages and is skipped.
+
+**In the pull-request gate:** the merge base's declaration decides every
+dependency whose two packages it places, and HEAD's decides the rest. A pull
+request can therefore add a package and place it at once, but cannot move a
+package to excuse a dependency it adds. To change the layers, land the new
+declaration first. Violations that were already there do not block when a
+repository first declares its layers.
+
+**Fix:** reverse the dependency with an interface in the lower layer, or move
+the shared code down. For a loop, move what both packages need into a third
+package, or merge the two.
+
+**Not reported:** dependencies added in `Directory.Build.props`, source files
+linked from another project with `Compile Include`, Rust `#[path]` modules, and
+packages in other languages. A declared package in an unread language is
+reported as a name that fits no package.
+
+**What it does not prove:** that each package has one job. A package that
+everything uses may be a shared vocabulary or a junk drawer, and the graph looks
+the same.
 
 ---
 

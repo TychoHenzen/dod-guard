@@ -7,6 +7,7 @@ import {
 } from "./lib/exclusion-config.mjs";
 import { USAGE, parseArgs, validate } from "./quality-scan-options.mjs";
 import { run } from "./quality-scan-run.mjs";
+import process from "node:process";
 
 // Adds the repository's own settings to the options and returns null, or
 // returns the message of a settings file that cannot be used.
@@ -16,6 +17,11 @@ function applyRepoConfig(options) {
     const repo = loadRepoConfig(options.settingsRoot ?? options.root);
     options.excludes.push(...repo.excludePaths);
     options.registeredAttributes.push(...repo.registeredAttributes);
+    options.packageLayers = {
+      settled: repo.packageLayers,
+      proposed: loadRepoConfig(options.layersRoot ?? options.root)
+        .packageLayers,
+    };
     return null;
   } catch (error) {
     if (!(error instanceof ExclusionConfigError)) throw error;
@@ -39,8 +45,8 @@ function main(argv) {
     process.stderr.write(`${configProblem}\n`);
     return 3;
   }
-  const { registeredAttributes } = options;
-  return run(options, buildConfig({ registeredAttributes }));
+  const { registeredAttributes, packageLayers } = options;
+  return run(options, buildConfig({ registeredAttributes, packageLayers }));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))

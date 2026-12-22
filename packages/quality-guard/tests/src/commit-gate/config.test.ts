@@ -47,21 +47,13 @@ test("accepts named path groups and placement-related policy", () => {
   assert.deepEqual(config.fluentMarkers, ["builder"]);
 });
 
-test("validates configured dependency directions", () => {
-  const config = parseQualityConfig(
-    JSON.stringify({
-      pathGroups: {
-        policy: ["src/policy/**"],
-        infrastructure: ["src/drivers/**"],
-      },
-      dependencyDirections: [
-        { from: "policy", to: "infrastructure", allowed: false },
-      ],
-    }),
-  );
-  assert.deepEqual(config.dependencyDirections, [
-    { from: "policy", to: "infrastructure", allowed: false },
-  ]);
+test("reads the declared package layers in order", () => {
+  const packageLayers = [
+    { name: "Base", packages: ["core"] },
+    { name: "Apps", packages: ["app", "*.Tests"] },
+  ];
+  const config = parseQualityConfig(JSON.stringify({ packageLayers }));
+  assert.deepEqual(config.packageLayers, packageLayers);
 });
 
 test("rejects invalid and unknown config", () => {
@@ -69,8 +61,8 @@ test("rejects invalid and unknown config", () => {
     '{"unexpected": true}',
     '{"directTypeLimit": 0}',
     '{"pathGroups": {"policy": []}}',
-    '{"pathGroups": {"policy": ["src"]}, "dependencyDirections": ' +
-      '[{"from":"policy","to":"missing","allowed":false}]}',
+    '{"dependencyDirections": []}',
+    '{"packageLayers": [{"name":"Base","packages":[]}]}',
     '{"pathGroups": {"policy": ["src", "src"]}}',
     '{"history": {"limit": 2}}',
     '{"pathGroups":{"policy":["src"]},"lowLevelPathGroups":["missing"]}',

@@ -1,16 +1,10 @@
 import * as path from "node:path";
 import type { QualityConfig } from "./config.js";
 import type { DependencyEdge } from "./dependency-edge.js";
-import type { DependencyFinding } from "./dependency-finding.js";
 import {
   isProductionArchitecturePath,
   normalizeArchitecturePath,
 } from "./placement.js";
-
-export {
-  forbiddenFindings,
-  sortForbiddenFindings,
-} from "./dependency-graph-findings.js";
 
 function extensionless(filePath: string): string {
   return filePath.replace(/\.[^/.]+$/, "");

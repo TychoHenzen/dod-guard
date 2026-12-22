@@ -3,9 +3,9 @@ import { ConfigError } from "./config-error.js";
 import {
   keysOnly,
   parseAttributeNames,
-  parseDirections,
   parseGroups,
   parseHistory,
+  parseLayers,
   parseScalar,
   parseStrings,
   record,
@@ -14,7 +14,7 @@ import { excludePathList } from "./config-parse-paths.js";
 
 const CONFIG_KEYS = [
   "pathGroups",
-  "dependencyDirections",
+  "packageLayers",
   "directTypeLimit",
   "genericBuckets",
   "generatedPaths",
@@ -77,10 +77,7 @@ export function parseQualityConfig(source: string): QualityConfig {
   validateLowLevelPathGroups(pathGroups, optional.lowLevelPathGroups);
   return {
     pathGroups,
-    dependencyDirections: parseDirections(
-      input.dependencyDirections,
-      pathGroups,
-    ),
+    packageLayers: parseLayers(input.packageLayers),
     directTypeLimit: parseScalar(
       input.directTypeLimit,
       DEFAULT_CONFIG.directTypeLimit,

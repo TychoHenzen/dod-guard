@@ -25,6 +25,7 @@ test("a missing file adds no exclusion and no attribute", (t) => {
   assert.deepEqual(loadRepoConfig(rootWith(t)), {
     excludePaths: [],
     registeredAttributes: [],
+    packageLayers: [],
   });
 });
 
@@ -51,6 +52,7 @@ test("a file without the keys adds none", (t) => {
   assert.deepEqual(loadRepoConfig(rootWith(t, text)), {
     excludePaths: [],
     registeredAttributes: [],
+    packageLayers: [],
   });
 });
 

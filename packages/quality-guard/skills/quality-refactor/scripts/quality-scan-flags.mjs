@@ -20,6 +20,9 @@ export const FLAG_HANDLERS = {
   "settings-root": (options, value) => {
     options.settingsRoot = resolve(value);
   },
+  "layers-root": (options, value) => {
+    options.layersRoot = resolve(value);
+  },
   top: (options, value) => {
     options.top = Number.parseInt(value, 10) || 15;
   },

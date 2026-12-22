@@ -57,13 +57,17 @@ function spawnFailure(result) {
 // settingsRoot: the folder whose .quality-guard.json and line-width configs
 // judge the scan; the gate passes the merge base's export for both scans.
 // excludes: the gate's own --exclude flags, on top of that file's excludePaths.
-export function scanViolations(dir, { excludes, settingsRoot }) {
+// layersRoot: the checkout whose packageLayers places what the merge base's
+// does not. Both scans get HEAD's, so a pull request that declares the layers
+// sees the violations already there as existing.
+export function scanViolations(dir, { excludes, settingsRoot, layersRoot }) {
   const args = [
     SCAN,
     ".",
     "--format=json",
     `--root=${dir}`,
     `--settings-root=${settingsRoot}`,
+    `--layers-root=${layersRoot}`,
     ...excludes.map((x) => `--exclude=${x}`),
   ];
   const result = spawnSync(process.execPath, args, {
@@ -94,7 +98,11 @@ export function withMergeBase(options, cwd, use) {
   try {
     const repo = loadRepoConfig(dir);
     const excludes = [...options.excludes, ...repo.excludePaths];
-    const settings = { excludes: options.excludes, settingsRoot: dir };
+    const settings = {
+      excludes: options.excludes,
+      settingsRoot: dir,
+      layersRoot: cwd,
+    };
     const { violations } = scanViolations(dir, settings);
     return use({ mergeBase, dir, excludes, violations });
   } finally {

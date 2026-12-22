@@ -166,6 +166,14 @@ already applies to rules the repository turned on as errors.
   changed files it skipped. The commit gate's
   TypeScript reader must accept and reject the same file; the parity test
   holds them together.
+- `packageLayers` is the one setting the gate also reads at HEAD, through
+  `--layers-root`. The merge base's declaration decides every dependency whose
+  two packages it places (`lib/layer-placement.mjs`), and HEAD's decides the
+  rest. Read it only from the merge base and no pull request can add a package.
+  Read it only from HEAD and a pull request can move a package to excuse its own
+  dependency. Both scans get HEAD's declaration, so first declaring the layers
+  shows old violations as existing. The TypeScript reader imports the
+  scanner's parser for this key.
 - Inside a git repository the scan reads the checkout through one view, built
   once per scan (`lib/checkout-view.mjs`, from `lib/git-ignored.mjs`), that
   never returns an untracked file git ignores, because CI scans a fresh
