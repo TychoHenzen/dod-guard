@@ -29,8 +29,8 @@ function edgeProblem({ from, to, ends, level }) {
         `to layer "${ends.to.layer}"`,
     };
   }
-  if (ends.to.level < ends.from.level) { return ; }
-  if (reaches({ start: to, goal: from, edges: level })) {
+  const isLevel = ends.to.level === ends.from.level;
+  if (isLevel && reaches({ start: to, goal: from, edges: level })) {
     return {
       rule: "layer-cycle",
       message: `${subject}, which depends back on ${from.name}`,

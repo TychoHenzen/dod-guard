@@ -72,8 +72,8 @@ const RULE_SUGGESTIONS = {
     "merge two packages that always change together.",
   "layer-undeclared":
     "Add the package to the lowest layer of packageLayers in " +
-    ".quality-guard.json that sits above everything it depends on, or correct " +
-    "the name there.",
+    ".quality-guard.json that sits above everything it depends on, or " +
+    "correct the name there.",
   "package-bypass":
     "Add the package to the dependencies in package.json and import it by " +
     "name, or move the shared code into a package both may use.",
