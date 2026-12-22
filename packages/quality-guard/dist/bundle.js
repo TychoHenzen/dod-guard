@@ -40448,7 +40448,7 @@ function parsePackageLayers(value) {
   const valid = Array.isArray(value) && value.every((layer) => isLayer(layer) && isTextList(layer.packages));
   if (!valid) {
     throw new LayerDeclarationError(
-      'packageLayers must be an array of {"name": "...", "packages": ["..."]}, bottom layer first'
+      'packageLayers must be an array, bottom layer first, of {"name": "...", "packages": ["..."]}'
     );
   }
   assertUnique(

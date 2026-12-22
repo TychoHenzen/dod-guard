@@ -76,8 +76,10 @@ test("both readers reject a malformed setting", (t) => {
     '{"packageLayers":[{"name":"Base","packages":[]}]}',
     '{"packageLayers":[{"name":"","packages":["a"]}]}',
     '{"packageLayers":[{"name":"Base","package":["a"],"packages":["a"]}]}',
-    '{"packageLayers":[{"name":"A","packages":["a"]},{"name":"B","packages":["a"]}]}',
-    '{"packageLayers":[{"name":"A","packages":["a"]},{"name":"A","packages":["b"]}]}',
+    '{"packageLayers":[{"name":"A","packages":["a"]},' +
+      '{"name":"B","packages":["a"]}]}',
+    '{"packageLayers":[{"name":"A","packages":["a"]},' +
+      '{"name":"A","packages":["b"]}]}',
   ]) {
     assert.throws(() => parseQualityConfig(source), undefined, source);
     assert.throws(() => loadRepoConfig(rootWith(t, source)), undefined, source);

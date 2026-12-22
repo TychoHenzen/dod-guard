@@ -65,11 +65,11 @@ const RULE_SUGGESTIONS = {
   "layer-direction":
     "Reverse the dependency: declare an interface in the lower layer and " +
     "implement it in the higher one, or move the shared code down. If the " +
-    "layers themselves are wrong, change packageLayers in its own pull request " +
-    "first.",
+    "layers themselves are wrong, change packageLayers in its own pull " +
+    "request first.",
   "layer-cycle":
-    "Move what both packages need into a third package below them, or merge " +
-    "two packages that always change together.",
+    "Move what both packages need into a third package below them, or " +
+    "merge two packages that always change together.",
   "layer-undeclared":
     "Add the package to the lowest layer of packageLayers in " +
     ".quality-guard.json that sits above everything it depends on, or correct " +

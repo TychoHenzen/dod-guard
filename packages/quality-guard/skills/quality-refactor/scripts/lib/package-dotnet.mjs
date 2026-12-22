@@ -6,7 +6,7 @@ import { joinRel, lineAtOffset } from "./package-text.mjs";
 const REFERENCE = /<ProjectReference\s[^>]*?\bInclude\s*=\s*"([^"]+)"/g;
 const COMMENT = /<!--[\s\S]*?-->/g;
 const OWN_FOLDER =
-  /\$\((?:MSBuildThisFileDirectory|MSBuildProjectDirectory|ProjectDir)\)[\\/]?/gi;
+  /\$\((?:MSBuild(?:ThisFile|Project)Directory|ProjectDir)\)[\\/]?/gi;
 
 // Newlines stay, so a finding keeps its line.
 const withoutComments = (text) =>

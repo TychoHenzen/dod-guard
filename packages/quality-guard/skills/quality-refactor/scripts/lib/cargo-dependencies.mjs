@@ -3,7 +3,8 @@
 // ASSUMPTION: dev-dependencies do not count. Cargo allows a loop through them,
 // and they never reach what the crate ships.
 const TABLES = new Set(["dependencies", "build-dependencies"]);
-const INLINE_FIELD = /\b(path|package|workspace)\s*=\s*(?:"([^"]*)"|'([^']*)'|(\w+))/g;
+const INLINE_FIELD =
+  /\b(path|package|workspace)\s*=\s*(?:"([^"]*)"|'([^']*)'|(\w+))/g;
 
 export const unquoted = (value) => value.replace(/^["']|["']$/g, "");
 

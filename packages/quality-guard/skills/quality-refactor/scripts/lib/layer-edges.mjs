@@ -6,7 +6,9 @@ function reaches({ start, goal, edges }) {
   const seen = new Set([start]);
   for (const current of seen) {
     if (current === goal) { return true; }
-    for (const { from, to } of edges) { if (from === current) { seen.add(to); } }
+    edges
+      .filter(({ from }) => from === current)
+      .forEach(({ to }) => seen.add(to));
   }
   return false;
 }

@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { LayerDeclarationError, parsePackageLayers } from "./layer-declaration.mjs";
+import {
+  LayerDeclarationError,
+  parsePackageLayers,
+} from "./layer-declaration.mjs";
 
 export const CONFIG_FILE = ".quality-guard.json";
 

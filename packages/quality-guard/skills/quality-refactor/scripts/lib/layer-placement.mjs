@@ -35,16 +35,16 @@ export function createPlacement({ settled, proposed }) {
     const level = levelOf(layers, name);
     return level === -1 ? null : { level, layer: layers[level].name };
   };
+  const placeEdge = (from, to) =>
+    declarations
+      .map((layers) => ({ from: place(layers, from), to: place(layers, to) }))
+      .find((ends) => ends.from !== null && ends.to !== null);
   return {
     declared: declarations.some((layers) => layers.length > 0),
     names: current
       .flatMap((layer) => layer.packages)
       .filter((entry) => !isPattern(entry)),
     isPlaced: (name) => levelOf(current, name) !== -1,
-    placeEdge(from, to) {
-      return declarations
-        .map((layers) => ({ from: place(layers, from), to: place(layers, to) }))
-        .find((ends) => ends.from !== null && ends.to !== null);
-    },
+    placeEdge,
   };
 }

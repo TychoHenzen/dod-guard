@@ -52,6 +52,9 @@ function checkProject(context) {
   ];
 }
 
+const withRules = (violations, rules) =>
+  rules ? violations.filter(({ rule }) => rules.includes(rule)) : violations;
+
 export function scan(options, config) {
   const { root } = options;
   const targets = options.paths.map((path) => resolve(root, path));
@@ -66,23 +69,18 @@ export function scan(options, config) {
   const manifests = collectManifests(view, options.excludes);
   const settingsRoot = options.settingsRoot ?? root;
   const perFile = scanEachFile({ files, config, view, settingsRoot });
-  const scans = perFile.scans;
-  let violations = perFile.violations.concat(
+  const found = perFile.violations.concat(
     checkProject({
       view,
       files,
-      scans,
+      scans: perFile.scans,
       config,
       manifests,
       rules: options.rules,
       excludes: options.excludes,
     }),
   );
-  if (options.rules)
-    violations = violations.filter((violation) =>
-      options.rules.includes(violation.rule),
-    );
-  return { files, violations };
+  return { files, violations: withRules(found, options.rules) };
 }
 export function run(options, config) {
   const { files, violations } = scan(options, config);

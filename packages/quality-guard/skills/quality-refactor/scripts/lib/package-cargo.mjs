@@ -16,7 +16,9 @@ import { tomlEntries } from "./ruff-toml.mjs";
 
 function workspaceTables(parsed) {
   return parsed
-    .filter(({ entries }) => entries.some(({ path }) => path[0] === "workspace"))
+    .filter(({ entries }) =>
+      entries.some(({ path }) => path[0] === "workspace"),
+    )
     .map(({ dir, entries }) => ({
       dir,
       shared: dependencyFields(entries, belowWorkspaceTable),
