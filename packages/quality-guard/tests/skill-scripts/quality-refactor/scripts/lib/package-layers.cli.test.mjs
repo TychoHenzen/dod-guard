@@ -69,3 +69,36 @@ test("Cargo path, renamed, target and workspace dependencies count", (t) => {
     ],
   );
 });
+
+test("quotes and a condition do not hide a .NET reference", (t) => {
+  const found = layerFindings(t, {
+    [CONFIG]: layers(["A", "B"], ["App"]),
+    "A/A.csproj": "<ProjectReference Include='../App/App.csproj' />\n",
+    "B/B.csproj":
+      "<ProjectReference Condition=\"'$(V)' > '1'\" " +
+      'Include="../App/App.csproj" />\n',
+    "App/App.csproj": csproj(),
+  });
+  assert.equal(found.length, 2);
+  assert.ok(found.every((line) => line.includes("layer-direction")));
+});
+
+test("wildcard and shared .NET references are reported", (t) => {
+  const found = layerFindings(t, {
+    [CONFIG]: layers(["Core"]),
+    "Core/Core.csproj": csproj("../*/*.csproj"),
+    "Directory.Build.props": csproj("App/App.csproj"),
+  });
+  assert.equal(found.length, 2);
+  assert.match(found[0], /Core\.csproj:2 layer-undeclared/);
+  assert.match(found[1], /Directory\.Build\.props:2 layer-undeclared/);
+});
+
+test("a registry crate is not the local crate of the same name", (t) => {
+  const found = layerFindings(t, {
+    [CONFIG]: layers(["low"], ["log"]),
+    "low/Cargo.toml": '[package]\nname = "low"\n[dependencies]\nlog = "1"\n',
+    "log/Cargo.toml": '[package]\nname = "log"\n',
+  });
+  assert.deepEqual(found, []);
+});

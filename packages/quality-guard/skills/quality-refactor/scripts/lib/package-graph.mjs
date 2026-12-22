@@ -2,7 +2,12 @@
 // each other. Dependencies on outside packages are left out.
 
 import { isCargoManifest, readCargoPackages } from "./package-cargo.mjs";
-import { isDotnetManifest, readDotnetPackages } from "./package-dotnet.mjs";
+import {
+  isDotnetManifest,
+  isSharedBuildFile,
+  readDotnetPackages,
+  sharedReferences,
+} from "./package-dotnet.mjs";
 import { isNpmManifest, readNpmPackages } from "./package-npm.mjs";
 import { dirOf } from "./package-text.mjs";
 import { walkDir } from "./walk.mjs";
@@ -13,22 +18,30 @@ const READERS = [
   { accepts: isDotnetManifest, read: readDotnetPackages },
 ];
 
+const isRead = (fileName) =>
+  isSharedBuildFile(fileName) ||
+  READERS.some(({ accepts }) => accepts(fileName));
+
 function manifestsUnder(view, excludes) {
   const found = [];
   walkDir(view.root, { view, excludes }, (entry, full, rel) => {
-    if (!READERS.some(({ accepts }) => accepts(entry.name))) { return; }
-    const text = view.read(full);
-    if (text === null) { return; }
-    found.push({ fileName: entry.name, rel, dir: dirOf(rel), text });
+    const text = isRead(entry.name) ? view.read(full) : null;
+    if (text !== null) {
+      found.push({ fileName: entry.name, rel, dir: dirOf(rel), text });
+    }
   });
   return found;
 }
 
+/** The checkout's packages, and the references its shared build files add. */
 export function collectPackages(view, excludes) {
   const manifests = manifestsUnder(view, excludes);
-  return READERS.flatMap(({ accepts, read }) =>
-    read(manifests.filter(({ fileName }) => accepts(fileName))),
-  );
+  const named = (accepts) =>
+    manifests.filter(({ fileName }) => accepts(fileName));
+  return {
+    packages: READERS.flatMap(({ accepts, read }) => read(named(accepts))),
+    shared: sharedReferences(named(isSharedBuildFile)),
+  };
 }
 
 // Windows accepts a project path in any case, so project paths compare in

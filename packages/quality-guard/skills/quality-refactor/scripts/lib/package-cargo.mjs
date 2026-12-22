@@ -33,19 +33,21 @@ function source({ key, fields, dir }, workspaces) {
   return { fields: root?.shared.get(key) ?? {}, dir: root?.dir ?? dir };
 }
 
+// Cargo builds a local crate only from a path. A bare version comes from the
+// registry, even when a crate here has the same name.
 function linksOf({ dir, text, entries }, workspaces) {
   const found = dependencyFields(entries, belowTable);
   return Array.from(found, ([key, fields]) => {
     const from = source({ key, fields, dir }, workspaces);
-    const { path, package: name = key } = from.fields;
-    const line = lineMatching(
-      text,
-      new RegExp(`^[^#\\n]*(?<![\\w-])${literal(key)}["']?[ \\t]*[.=\\]]`, "m"),
-    );
-    return path === undefined
-      ? { name, line }
-      : { dir: joinRel(from.dir, path), line };
-  });
+    const pattern = `^[^#\\n]*(?<![\\w-])${literal(key)}["']?[ \\t]*[.=\\]]`;
+    return {
+      path: from.fields.path,
+      base: from.dir,
+      line: lineMatching(text, new RegExp(pattern, "m")),
+    };
+  })
+    .filter(({ path }) => path !== undefined)
+    .map(({ path, base, line }) => ({ dir: joinRel(base, path), line }));
 }
 
 function nameOf(entries) {

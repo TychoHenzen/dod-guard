@@ -706,7 +706,7 @@ graph that has no loop.
 | --- | --- |
 | `layer-direction` | A dependency on a package in a higher layer. |
 | `layer-cycle` | A dependency inside one layer that leads back to its own package. A loop across layers always holds a `layer-direction` finding. |
-| `layer-undeclared` | A package in no layer, a dependency whose two ends the setting does not both place, a name in the setting that fits no package, or a .NET reference the scan cannot resolve. |
+| `layer-undeclared` | A package in no layer, a dependency whose two ends the setting does not both place, a name in the setting that fits no package, a .NET reference with a wildcard or property the scan cannot resolve, or a `ProjectReference` in `Directory.Build.props` or `Directory.Build.targets`. |
 | `package-bypass` | An npm import that reaches a sibling package by relative path, or by a name `package.json` does not list. |
 
 **Where the graph comes from:** the manifests, never the import text.
@@ -714,7 +714,7 @@ graph that has no loop.
 - .NET: `ProjectReference` in `.csproj`, `.fsproj` and `.vbproj`. The package
   name is the file name.
 - Cargo: `dependencies` and `build-dependencies`, also per target and through
-  `workspace = true`. `dev-dependencies` do not count, because Cargo allows a
+  `workspace = true`, when they name a path. `dev-dependencies` do not count, because Cargo allows a
   loop through them.
 - npm: all four dependency fields of every named `package.json`. A
   `package.json` that lists `workspaces` only groups packages and is skipped.
@@ -730,9 +730,10 @@ repository first declares its layers.
 the shared code down. For a loop, move what both packages need into a third
 package, or merge the two.
 
-**Not reported:** dependencies added in `Directory.Build.props`, source files
-linked from another project with `Compile Include`, Rust `#[path]` modules, and
-packages in other languages. A declared package in an unread language is
+**Not reported:** source files linked from another project with
+`Compile Include`, references from an MSBuild file imported by name, crates
+replaced through `[patch]`, Rust `#[path]` modules, and packages in other
+languages. A declared package in an unread language is
 reported as a name that fits no package.
 
 **What it does not prove:** that each package has one job. A package that

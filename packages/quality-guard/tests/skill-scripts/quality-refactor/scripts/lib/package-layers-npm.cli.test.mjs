@@ -77,3 +77,13 @@ test("a repository without packageLayers gets no layer finding", (t) => {
   });
   assert.deepEqual(found, []);
 });
+
+test("a package.json that starts with a byte order mark is read", (t) => {
+  const found = layerFindings(t, {
+    [CONFIG]: layers(["low"], ["high"]),
+    "low/package.json": `\uFEFF${JSON.stringify(npmPackage("low", "high"))}`,
+    "high/package.json": npmPackage("high"),
+  });
+  assert.equal(found.length, 1);
+  assert.match(found[0], /layer-direction/);
+});

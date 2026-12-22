@@ -44,6 +44,16 @@ function unresolvedLinks(packages) {
   );
 }
 
+const sharedLinks = (shared) =>
+  shared.map(({ rel, line, include }) => ({
+    rel,
+    line,
+    rule: "layer-undeclared",
+    message:
+      `a shared build file adds a reference to ${include}; ` +
+      "declare it in each project that needs it",
+  }));
+
 // A name that fits no package is a typo or a language the scan cannot read, and
 // either one would leave a layer unchecked in silence.
 function unknownNames({ view, packages, placement }) {
@@ -73,11 +83,12 @@ function bypassFindings(context) {
 export function checkPackageLayers({ view, files, scans, config, excludes }) {
   const placement = createPlacement(config.packageLayers);
   if (!placement.declared) { return []; }
-  const packages = collectPackages(view, excludes);
+  const { packages, shared } = collectPackages(view, excludes);
   const out = [];
   for (const { rel, ...finding } of [
     ...unplacedPackages(packages, placement),
     ...unresolvedLinks(packages),
+    ...sharedLinks(shared),
     ...unknownNames({ view, packages, placement }),
     ...edgeFindings(packages, placement),
     ...bypassFindings({ files, scans, packages }),
