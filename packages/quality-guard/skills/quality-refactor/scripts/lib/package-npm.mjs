@@ -13,7 +13,8 @@ const FIELDS = [
 
 function parsed(text) {
   try {
-    return JSON.parse(text.replace(/^\uFEFF/, ""));
+    // trim also drops a byte order mark, which JSON.parse rejects.
+    return JSON.parse(text.trim());
   } catch {
     return null;
   }
