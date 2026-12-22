@@ -40397,12 +40397,12 @@ import * as path8 from "node:path";
 // src/commit-gate/config-defaults.ts
 var DEFAULT_CONFIG = {
   pathGroups: {},
-  dependencyDirections: [],
   directTypeLimit: 12,
   genericBuckets: ["utils", "common", "helpers", "shared", "misc"],
   generatedPaths: [],
   excludePaths: [],
   registeredAttributes: [],
+  packageLayers: [],
   testPaths: [],
   lowLevelPathGroups: [],
   fluentMarkers: ["builder", "fluent", "pipeline", "query"],
@@ -40416,6 +40416,51 @@ var ConfigError = class extends Error {
     this.name = "ConfigError";
   }
 };
+
+// skills/quality-refactor/scripts/lib/layer-declaration.mjs
+var LayerDeclarationError = class extends Error {
+};
+var isText = (value) => typeof value === "string" && value.trim() !== "";
+var isTextList = (value) => Array.isArray(value) && value.length > 0 && value.every(isText);
+function isLayer(value) {
+  if (value === null || typeof value !== "object") {
+    return false;
+  }
+  const keys = Object.keys(value).sort().join();
+  return keys === "name,packages" && isText(value.name);
+}
+function firstRepeat(values) {
+  return values.find((value, index) => values.indexOf(value) !== index);
+}
+function assertUnique(values, what) {
+  const repeated = firstRepeat(values);
+  if (repeated === void 0) {
+    return;
+  }
+  throw new LayerDeclarationError(
+    `packageLayers names the ${what} "${repeated}" twice`
+  );
+}
+function parsePackageLayers(value) {
+  if (value === void 0) {
+    return [];
+  }
+  const valid = Array.isArray(value) && value.every((layer) => isLayer(layer) && isTextList(layer.packages));
+  if (!valid) {
+    throw new LayerDeclarationError(
+      'packageLayers must be an array, bottom layer first, of {"name": "...", "packages": ["..."]}'
+    );
+  }
+  assertUnique(
+    value.map((layer) => layer.name),
+    "layer"
+  );
+  assertUnique(
+    value.flatMap((layer) => layer.packages),
+    "package"
+  );
+  return value.map(({ name, packages }) => ({ name, packages: [...packages] }));
+}
 
 // src/commit-gate/config-parse-paths.ts
 function pathList(value, location) {
@@ -40490,30 +40535,14 @@ function parseGroups(value) {
   }
   return result;
 }
-function parseDirection(item, index, groups) {
-  const location = `dependencyDirections[${index}]`;
-  const direction = record2(item, location);
-  keysOnly(direction, ["from", "to", "allowed"], location);
-  assertDirectionTypes(direction, location);
-  assertKnownGroups(direction, groups, location);
-  return { from: direction.from, to: direction.to, allowed: direction.allowed };
-}
-function assertDirectionTypes(direction, location) {
-  if (typeof direction.from !== "string" || typeof direction.to !== "string" || typeof direction.allowed !== "boolean") {
+function parseLayers(value) {
+  try {
+    return parsePackageLayers(value);
+  } catch (error62) {
     throw new ConfigError(
-      `${location} requires string from/to and boolean allowed`
+      error62 instanceof Error ? error62.message : String(error62)
     );
   }
-}
-function assertKnownGroups(direction, groups, location) {
-  if (!(direction.from in groups && direction.to in groups))
-    throw new ConfigError(`${location} references an unknown path group`);
-}
-function parseDirections(value, groups) {
-  if (value === void 0) return [];
-  if (!Array.isArray(value))
-    throw new ConfigError("dependencyDirections must be an array");
-  return value.map((item, index) => parseDirection(item, index, groups));
 }
 function parseScalar(value, fallback, location) {
   return value === void 0 ? fallback : positiveInteger(value, location);
@@ -40537,7 +40566,7 @@ function parseAttributeNames(value) {
 // src/commit-gate/config-build.ts
 var CONFIG_KEYS = [
   "pathGroups",
-  "dependencyDirections",
+  "packageLayers",
   "directTypeLimit",
   "genericBuckets",
   "generatedPaths",
@@ -40584,10 +40613,7 @@ function parseQualityConfig(source) {
   validateLowLevelPathGroups(pathGroups, optional2.lowLevelPathGroups);
   return {
     pathGroups,
-    dependencyDirections: parseDirections(
-      input2.dependencyDirections,
-      pathGroups
-    ),
+    packageLayers: parseLayers(input2.packageLayers),
     directTypeLimit: parseScalar(
       input2.directTypeLimit,
       DEFAULT_CONFIG.directTypeLimit,
@@ -40942,50 +40968,6 @@ function addTypes(result, file2) {
   result.set(directory, names);
 }
 
-// src/commit-gate/dependency-graph-findings.ts
-function groupFor(filePath, groups) {
-  return Object.entries(groups).filter(
-    ([, patterns]) => patterns.some((pattern) => matchesArchitecturePath(filePath, pattern))
-  ).map(([name]) => name).sort((left, right) => left.localeCompare(right));
-}
-function directionForbidden(config2, fromGroup, toGroup) {
-  return config2.dependencyDirections.some(
-    (rule) => rule.from === fromGroup && rule.to === toGroup && !rule.allowed
-  );
-}
-function forbiddenFindings(edges, config2) {
-  return edges.flatMap(
-    (edge) => groupFor(edge.from, config2.pathGroups).flatMap(
-      (fromGroup) => groupFor(edge.to, config2.pathGroups).flatMap(
-        (toGroup) => directionForbidden(config2, fromGroup, toGroup) ? [
-          {
-            kind: "forbidden-direction",
-            ...edge,
-            fromGroup,
-            toGroup
-          }
-        ] : []
-      )
-    )
-  );
-}
-function sortForbiddenFindings(findings) {
-  return findings.sort((left, right) => {
-    if (left.kind === "cycle" || right.kind === "cycle")
-      return JSON.stringify(left).localeCompare(JSON.stringify(right));
-    const leftKey = [left.from, left.to, left.fromGroup, left.toGroup].join(
-      "\0"
-    );
-    const rightKey = [
-      right.from,
-      right.to,
-      right.fromGroup,
-      right.toGroup
-    ].join("\0");
-    return leftKey.localeCompare(rightKey);
-  });
-}
-
 // src/commit-gate/dependency-graph.ts
 function extensionless(filePath) {
   return filePath.replace(/\.[^/.]+$/, "");
@@ -41016,17 +40998,11 @@ function graph(files, config2) {
 }
 
 // src/commit-gate/dependency-current.ts
-function analyzeCurrentDependencies(files, config2) {
-  const current = graph(files, config2);
-  return {
-    dependencies: sortForbiddenFindings(
-      forbiddenFindings([...current.values()].flat(), config2)
-    ),
-    cycles: findCycles(current).map((cycle) => ({
-      kind: "cycle",
-      cycle
-    }))
-  };
+function analyzeCurrentCycles(files, config2) {
+  return findCycles(graph(files, config2)).map((cycle) => ({
+    kind: "cycle",
+    cycle
+  }));
 }
 
 // src/commit-gate/design-smells/findings.ts
@@ -41247,7 +41223,6 @@ function analyzeCurrentPlacement(files, config2) {
 // src/commit-gate/current-architecture.ts
 function analyzeCurrentArchitecture(files, config2) {
   const paths = files.map((file2) => file2.path);
-  const dependency = analyzeCurrentDependencies(files, config2);
   const design = analyzeCurrentDesignSmells(files, config2);
   return {
     placement: placementFor(files, config2),
@@ -41256,8 +41231,7 @@ function analyzeCurrentArchitecture(files, config2) {
       affectedPaths: paths,
       config: config2
     }),
-    dependencies: dependency.dependencies,
-    cycles: dependency.cycles,
+    cycles: analyzeCurrentCycles(files, config2),
     encapsulation: encapsulationFor(files, paths, config2),
     configurableData: design.filter(
       (finding) => finding.kind === "configurable-data"

@@ -28,10 +28,17 @@ export const ALL_RULES = [
 
 // registeredAttributes: C# attribute names, beyond the built-in GlobalClass,
 // whose classes count as reachable (see rules-reachability-exports.mjs).
-export function buildConfig({ registeredAttributes = [] } = {}) {
-  const thresholds = structuredClone(DEFAULT_THRESHOLDS);
-  const presence = { ...PRESENCE_SEVERITY };
-  return { thresholds, presence, registeredAttributes: [...registeredAttributes] };
+// packageLayers: the two declarations createPlacement judges by.
+export function buildConfig({
+  registeredAttributes = [],
+  packageLayers = { settled: [], proposed: [] },
+} = {}) {
+  return {
+    thresholds: structuredClone(DEFAULT_THRESHOLDS),
+    presence: { ...PRESENCE_SEVERITY },
+    registeredAttributes: [...registeredAttributes],
+    packageLayers,
+  };
 }
 
 export function severityFor(config, rule, value) {

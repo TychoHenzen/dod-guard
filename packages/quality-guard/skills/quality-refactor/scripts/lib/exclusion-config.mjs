@@ -1,5 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  LayerDeclarationError,
+  parsePackageLayers,
+} from "./layer-declaration.mjs";
 
 export const CONFIG_FILE = ".quality-guard.json";
 
@@ -63,17 +67,30 @@ function attributeList(value) {
   return [...value];
 }
 
+function layerList(value) {
+  try {
+    return parsePackageLayers(value);
+  } catch (error) {
+    if (!(error instanceof LayerDeclarationError)) throw error;
+    throw new ExclusionConfigError(
+      `${CONFIG_FILE}: ${error.message}. Fix the file and rerun.`,
+    );
+  }
+}
+
 // The repository's settings: code that is not its own (excludePaths), and the
 // C# attributes whose classes something builds by reflection, so no static
-// reference reaches them (registeredAttributes).
+// reference reaches them (registeredAttributes), and the layers its packages
+// belong to (packageLayers).
 export function loadRepoConfig(root) {
   const text = readConfigText(join(root, CONFIG_FILE));
   if (text === null) {
-    return { excludePaths: [], registeredAttributes: [] };
+    return { excludePaths: [], registeredAttributes: [], packageLayers: [] };
   }
   const parsed = parseObject(text);
   return {
     excludePaths: excludeList(parsed.excludePaths),
     registeredAttributes: attributeList(parsed.registeredAttributes),
+    packageLayers: layerList(parsed.packageLayers),
   };
 }

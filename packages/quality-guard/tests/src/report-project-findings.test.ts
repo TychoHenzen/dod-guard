@@ -38,7 +38,6 @@ function buildRootEntrypointReport() {
     },
     {
       placement: [],
-      dependencies: [],
       cycles: [],
       encapsulation: [],
       errors: [],
@@ -105,7 +104,6 @@ test("reports findings outside the scanned files as project findings", () => {
     },
     {
       placement: [],
-      dependencies: [],
       cycles: [],
       encapsulation: [],
       errors: [],
@@ -138,7 +136,6 @@ test("validates severity on repository-root findings", () => {
         },
         {
           placement: [],
-          dependencies: [],
           cycles: [],
           encapsulation: [],
           errors: [],

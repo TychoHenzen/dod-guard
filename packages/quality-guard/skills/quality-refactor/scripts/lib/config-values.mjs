@@ -52,6 +52,10 @@ export const PRESENCE_SEVERITY = {
   "test-entrypoint": "medium",
   "todo-marker": "medium",
   "stateless-method": "medium",
+  "layer-direction": "high",
+  "layer-cycle": "high",
+  "layer-undeclared": "high",
+  "package-bypass": "high",
 };
 
 export const DUPLICATE_WINDOW = 6;

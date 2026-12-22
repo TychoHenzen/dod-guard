@@ -4,13 +4,12 @@ import { analyzeCurrentArchitecture } from "#commit-gate/current-architecture";
 import { parseQualityConfig } from "../../../src/commit-gate/config.js";
 
 test(
-  "audits current placement, boundaries, cycles, and encapsulation without " +
+  "audits current placement, cycles, and encapsulation without " +
     "a base tree",
   () => {
     const config = parseQualityConfig(
       JSON.stringify({
         pathGroups: { core: ["src/utils/**"], infra: ["src/infra/**"] },
-        dependencyDirections: [{ from: "core", to: "infra", allowed: false }],
       }),
     );
     const report = analyzeCurrentArchitecture(
@@ -46,7 +45,6 @@ test(
     );
 
     assert.equal(report.placement[0]?.kind, "generic-bucket");
-    assert.equal(report.dependencies[0]?.kind, "forbidden-direction");
     assert.deepEqual(report.cycles[0]?.cycle, [
       "src/infra/Store.ts",
       "src/utils/Service.ts",

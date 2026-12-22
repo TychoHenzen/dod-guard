@@ -23,6 +23,11 @@ export const USAGE = `quality-scan [paths...] [options]
                              instead of <root>; the gate and review-pr pass
                              the merge base's export, so a pull request cannot
                              change the limits that judge it
+  --layers-root=<dir>        read the proposed packageLayers from this folder
+                             (default: <root>). <settings-root> decides every
+                             dependency whose two packages it places, and this
+                             file decides the rest, so a pull request can place
+                             a package it adds
   --no-config                ignore .quality-guard.json (in <settings-root>
                              when given, else <root>)
   --top=N                    text mode: show N worst files (default 15)

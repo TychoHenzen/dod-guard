@@ -24,8 +24,9 @@ function rootWith(t, source) {
 // The commit gate (TypeScript) and the scanner (script) read one file, so they
 // must agree on every key both of them read.
 function tsSettings(source) {
-  const { excludePaths, registeredAttributes } = parseQualityConfig(source);
-  return { excludePaths, registeredAttributes };
+  const { excludePaths, registeredAttributes, packageLayers } =
+    parseQualityConfig(source);
+  return { excludePaths, registeredAttributes, packageLayers };
 }
 
 test("both readers return the same settings", (t) => {
@@ -46,10 +47,18 @@ test("both readers return the same settings", (t) => {
         registeredAttributes: ["Service", "AutoloadAttribute"],
       },
     ],
+    [
+      '{"packageLayers":[{"name":"Base","packages":["core","lib-*"]}]}',
+      {
+        excludePaths: [],
+        registeredAttributes: [],
+        packageLayers: [{ name: "Base", packages: ["core", "lib-*"] }],
+      },
+    ],
   ];
   for (const [source, expected] of cases) {
     const fromTs = tsSettings(source);
-    assert.deepEqual(fromTs, expected, source);
+    assert.deepEqual(fromTs, { packageLayers: [], ...expected }, source);
     assert.deepEqual(loadRepoConfig(rootWith(t, source)), fromTs, source);
   }
 });
@@ -62,6 +71,15 @@ test("both readers reject a malformed setting", (t) => {
     '{"registeredAttributes":"Service"}',
     '{"registeredAttributes":[""]}',
     '{"registeredAttributes":["Godot.Service"]}',
+    '{"packageLayers":{}}',
+    '{"packageLayers":[{"name":"Base"}]}',
+    '{"packageLayers":[{"name":"Base","packages":[]}]}',
+    '{"packageLayers":[{"name":"","packages":["a"]}]}',
+    '{"packageLayers":[{"name":"Base","package":["a"],"packages":["a"]}]}',
+    '{"packageLayers":[{"name":"A","packages":["a"]},' +
+      '{"name":"B","packages":["a"]}]}',
+    '{"packageLayers":[{"name":"A","packages":["a"]},' +
+      '{"name":"A","packages":["b"]}]}',
   ]) {
     assert.throws(() => parseQualityConfig(source), undefined, source);
     assert.throws(() => loadRepoConfig(rootWith(t, source)), undefined, source);
@@ -72,6 +90,7 @@ test("this repository's own setting loads in both readers", () => {
   const expected = {
     excludePaths: ["/packages/code-explorer/fixtures/"],
     registeredAttributes: [],
+    packageLayers: [],
   };
   assert.deepEqual(loadRepoConfig(REPO_ROOT), expected);
   assert.deepEqual(

@@ -2,6 +2,7 @@ import { ALL_RULES } from "./lib/config.mjs";
 import { isAttributeName } from "./lib/exclusion-config.mjs";
 import { USAGE } from "./quality-scan-usage.mjs";
 import { FLAG_HANDLERS } from "./quality-scan-flags.mjs";
+import process from "node:process";
 export { USAGE };
 function defaultOptions() {
   return {
@@ -13,12 +14,14 @@ function defaultOptions() {
     registeredAttributes: [],
     root: process.cwd(),
     settingsRoot: null,
+    layersRoot: null,
+    packageLayers: undefined,
     noConfig: false,
     top: 15,
   };
 }
 function parseFlag(options, arg) {
-  const [flag, value = ""] = arg.slice(2).split(/=(.*)/s);
+  const [flag, value = ""] = arg.slice(2).split(/[=](.*)/s);
   if (flag === "help") return { help: true };
   const handler = FLAG_HANDLERS[flag];
   if (!handler) return { error: `unknown option: --${flag}` };

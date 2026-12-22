@@ -10,6 +10,10 @@ import {
   checkReachability,
   checkWildcardImports,
 } from "./lib/rules-project.mjs";
+import {
+  LAYER_RULES,
+  checkPackageLayers,
+} from "./lib/rules-package-layers.mjs";
 import { createCheckoutView } from "./lib/checkout-view.mjs";
 import { collectManifests } from "./lib/manifests.mjs";
 import { collectFiles, loadFiles } from "./lib/walk.mjs";
@@ -28,16 +32,28 @@ function scanEachFile({ files, config, view, settingsRoot }) {
   return { scans, violations };
 }
 
+// The layer rules walk the whole checkout, so a scan that names other rules
+// skips the walk.
+function layerFindings({ rules, ...context }) {
+  const wanted = !rules || LAYER_RULES.some((rule) => rules.includes(rule));
+  return wanted ? checkPackageLayers(context) : [];
+}
+
 // Rules that read across files, or the checkout around them.
-function checkProject({ view, files, scans, config, manifests }) {
+function checkProject(context) {
+  const { view, files, scans, config, manifests } = context;
   return [
     ...checkReachability({ files, scans, config, manifests }),
     ...checkWildcardImports({ files, scans, config }),
     ...checkCommentReferences({ view, files, scans, config }),
     ...checkDuplication(files, config),
     ...checkEnvironment(view, config),
+    ...layerFindings(context),
   ];
 }
+
+const withRules = (violations, rules) =>
+  rules ? violations.filter(({ rule }) => rules.includes(rule)) : violations;
 
 export function scan(options, config) {
   const { root } = options;
@@ -53,15 +69,18 @@ export function scan(options, config) {
   const manifests = collectManifests(view, options.excludes);
   const settingsRoot = options.settingsRoot ?? root;
   const perFile = scanEachFile({ files, config, view, settingsRoot });
-  const scans = perFile.scans;
-  let violations = perFile.violations.concat(
-    checkProject({ view, files, scans, config, manifests }),
+  const found = perFile.violations.concat(
+    checkProject({
+      view,
+      files,
+      scans: perFile.scans,
+      config,
+      manifests,
+      rules: options.rules,
+      excludes: options.excludes,
+    }),
   );
-  if (options.rules)
-    violations = violations.filter((violation) =>
-      options.rules.includes(violation.rule),
-    );
-  return { files, violations };
+  return { files, violations: withRules(found, options.rules) };
 }
 export function run(options, config) {
   const { files, violations } = scan(options, config);

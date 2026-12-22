@@ -1,23 +1,14 @@
 import type { QualityConfig } from "./config.js";
 import { findCycles } from "./dependency-cycles.js";
-import {
-  forbiddenFindings,
-  graph,
-  sortForbiddenFindings,
-} from "./dependency-graph.js";
+import { graph } from "./dependency-graph.js";
 
-export function analyzeCurrentDependencies(
+/** Import loops between files. Package layers are the scanner's own rules. */
+export function analyzeCurrentCycles(
   files: Array<{ path: string; imports: string[] }>,
   config: QualityConfig,
 ) {
-  const current = graph(files, config);
-  return {
-    dependencies: sortForbiddenFindings(
-      forbiddenFindings([...current.values()].flat(), config),
-    ),
-    cycles: findCycles(current).map((cycle) => ({
-      kind: "cycle" as const,
-      cycle,
-    })),
-  };
+  return findCycles(graph(files, config)).map((cycle) => ({
+    kind: "cycle" as const,
+    cycle,
+  }));
 }

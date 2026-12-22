@@ -37,7 +37,6 @@ test("scores files and excludes architecture from score", () => {
     },
     {
       placement: [{ kind: "generic-bucket", directory: "src/utils" }],
-      dependencies: [],
       cycles: [],
       encapsulation: [],
       errors: [],
@@ -111,7 +110,6 @@ test("scores stop at zero and findings have deterministic order", () => {
     },
     {
       placement: [],
-      dependencies: [],
       cycles: [],
       encapsulation: [],
       errors: [],
@@ -146,7 +144,6 @@ test("rejects scanner findings outside the high/medium/low vocabulary", () => {
         },
         {
           placement: [],
-          dependencies: [],
           cycles: [],
           encapsulation: [],
           errors: [],

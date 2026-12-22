@@ -1,42 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { analyzeCurrentDependencies } from "#commit-gate/dependency-current";
+import { analyzeCurrentCycles } from "#commit-gate/dependency-current";
 import { parseQualityConfig } from "../../../src/commit-gate/config.js";
 
-test("reports a current forbidden dependency with normalized paths and import", () => {
-  const config = parseQualityConfig(
-    '{"pathGroups":{"policy":["src/policy/**"],"infrastructure":' +
-      '["src/drivers/**"]},"dependencyDirections":[{"from":"policy",' +
-      '"to":"infrastructure","allowed":false}]}',
-  );
-  const result = analyzeCurrentDependencies(
-    [
-      { path: "src/policy/rules.ts", imports: ["../drivers/clock"] },
-      { path: "src/drivers/clock.ts", imports: [] },
-    ],
-    config,
-  );
-  assert.deepEqual(result.dependencies, [
-    {
-      kind: "forbidden-direction",
-      from: "src/policy/rules.ts",
-      to: "src/drivers/clock.ts",
-      dependency: "../drivers/clock",
-      fromGroup: "policy",
-      toGroup: "infrastructure",
-    },
-  ]);
-});
 test("reports the complete normalized current cycle", () => {
   const config = parseQualityConfig("{}");
-  const result = analyzeCurrentDependencies(
+  const result = analyzeCurrentCycles(
     [
       { path: "src/a.ts", imports: ["./b"] },
       { path: "src/b.ts", imports: ["./a"] },
     ],
     config,
   );
-  assert.deepEqual(result.cycles, [
+  assert.deepEqual(result, [
     {
       kind: "cycle",
       cycle: ["src/a.ts", "src/b.ts", "src/a.ts"],
@@ -49,7 +25,7 @@ test("excludes test and generated modules", () => {
     '{"generatedPaths":["generated/**"],"testPaths":["test/**"]}',
   );
   assert.deepEqual(
-    analyzeCurrentDependencies(
+    analyzeCurrentCycles(
       [
         { path: "src/a.ts", imports: ["../generated/driver"] },
         { path: "generated/driver.ts", imports: ["../src/a"] },
@@ -57,6 +33,6 @@ test("excludes test and generated modules", () => {
       ],
       config,
     ),
-    { dependencies: [], cycles: [] },
+    [],
   );
 });

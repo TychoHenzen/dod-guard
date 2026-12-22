@@ -110,7 +110,6 @@ export function buildQualityReport(
   scan: ScanInput,
   architecture: {
     placement: unknown[];
-    dependencies: unknown[];
     cycles: unknown[];
     encapsulation: unknown[];
     configurableData?: unknown[];

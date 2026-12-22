@@ -1,7 +1,7 @@
 import type { ArchitectureFileFact } from "./architecture-file-fact.js";
 import { analyzeSimilarity } from "./architecture-similarity.js";
 import type { QualityConfig } from "./config.js";
-import { analyzeCurrentDependencies } from "./dependency-current.js";
+import { analyzeCurrentCycles } from "./dependency-current.js";
 import { analyzeCurrentDesignSmells } from "./design-smells/current-design-smells.js";
 import { analyzeEncapsulation } from "./encapsulation.js";
 import { analyzeCurrentPlacement } from "./placement-current.js";
@@ -12,7 +12,6 @@ export function analyzeCurrentArchitecture(
   config: QualityConfig,
 ) {
   const paths = files.map((file) => file.path);
-  const dependency = analyzeCurrentDependencies(files, config);
   const design = analyzeCurrentDesignSmells(files, config);
   return {
     placement: placementFor(files, config),
@@ -21,8 +20,7 @@ export function analyzeCurrentArchitecture(
       affectedPaths: paths,
       config,
     }),
-    dependencies: dependency.dependencies,
-    cycles: dependency.cycles,
+    cycles: analyzeCurrentCycles(files, config),
     encapsulation: encapsulationFor(files, paths, config),
     configurableData: design.filter(
       (finding) => finding.kind === "configurable-data",

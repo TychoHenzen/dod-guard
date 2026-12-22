@@ -30,6 +30,10 @@ const LINE_RULES = new Set([
   "todo-marker",
   "naming-encoding",
   "wildcard-import",
+  "layer-direction",
+  "layer-cycle",
+  "layer-undeclared",
+  "package-bypass",
 ]);
 
 // A rule in neither set, such as one quality-guard adds later, returns
