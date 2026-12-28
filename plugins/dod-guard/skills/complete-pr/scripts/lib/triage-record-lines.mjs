@@ -1,5 +1,6 @@
 // The lines of the "## Conflict triage" record for triage-record.mjs, which checks their counts and
 // sizes. Each value is folded onto one line, so one entry never spans two.
+import { generatedLines, isGenerated } from "./triage-record-generated.mjs";
 
 function oneLine(value) {
   return String(value ?? "")
@@ -53,6 +54,14 @@ function conflictLine(conflict, decision = {}) {
   return `- \`${oneLine(conflict.path)}\` (${oneLine(conflict.class)}): ${judged}, questions ${questions}`;
 }
 
+// One line for each judged path, then the one line the generated paths share.
+function conflictLines(conflicts, decisionByPath) {
+  const judged = conflicts
+    .filter((conflict) => !isGenerated(conflict))
+    .map((conflict) => conflictLine(conflict, decisionByPath.get(conflict.path)));
+  return [...judged, ...generatedLines(conflicts, decisionByPath)];
+}
+
 function answerLine(answer) {
   return `- ${oneLine(answer.id)}: ${oneLine(answer.fact)} (${oneLine(answer.citation)})`;
 }
@@ -71,7 +80,7 @@ export function recordLines(input) {
     ...listOrNone(bases, basisLine),
     "",
     "Conflicts:",
-    ...listOrNone(conflicts, (conflict) => conflictLine(conflict, decisionByPath.get(conflict.path))),
+    ...listOrNone(conflictLines(conflicts, decisionByPath), (line) => line),
     "",
     "Investigator answers used:",
     ...listOrNone(answers, answerLine),

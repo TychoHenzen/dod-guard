@@ -7,10 +7,12 @@ import { lineProblem } from "./handoff-limits.mjs";
 // 230 characters and 7 checks of about 120; these limits ask for each line to
 // cite path:line instead of quoting, as the other GitHub texts do.
 const TRIAGE_LIMITS = Object.freeze({
-  // Conflicted paths one triage takes, one line each. A merge with more stops
-  // when it starts, before any work, since git names the paths.
+  // Conflicted paths one triage judges, one line each. A merge with more stops
+  // when it starts, before any work, since git names the paths. A path with a
+  // declared generator is not judged, so it is not counted: its generator
+  // rebuilds it, and the record gives all of them one line.
   conflicts: 8,
-  // One conflicted path, checked when the merge starts for the same reason.
+  // One judged path, checked when the merge starts for the same reason.
   path: 160,
   // Distinct bases the judge states, each once.
   bases: 3,

@@ -20,9 +20,17 @@ const fullLine = (render) => filled(TRIAGE_LIMITS.line, render);
 const longPath = (at) => `${at}`.padEnd(TRIAGE_LIMITS.path, "p");
 const conflictLine = (at, questions) => `- \`${longPath(at)}\` (source): take-branch, basis B1, questions ${questions}`;
 
+// The generated paths share one line of the record whose size is fixed but for their count, and the
+// undecided form is the longer one. ASSUMPTION: no merge conflicts in more generated paths than this.
+const GENERATED_PATHS = 99_999;
+const generatedPath = (at) => `dist/out-${at}.js`;
+
 function conflictEntries() {
   return {
-    conflicts: many(TRIAGE_LIMITS.conflicts, (at) => ({ class: "source", code: "UU", path: longPath(at) })),
+    conflicts: [
+      ...many(TRIAGE_LIMITS.conflicts, (at) => ({ class: "source", code: "UU", path: longPath(at) })),
+      ...many(GENERATED_PATHS, (at) => ({ class: "generated", code: "UU", path: generatedPath(at) })),
+    ],
     decisions: many(TRIAGE_LIMITS.conflicts, (at) => ({
       basis: "B1",
       decision: "take-branch",

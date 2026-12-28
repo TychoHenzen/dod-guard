@@ -4,11 +4,14 @@
 // each conflicted path is one line, and lib/triage-limits.mjs bounds every
 // count and line. A record over a limit is refused with the problems, never cut.
 import { TRIAGE_LIMITS, triageLineProblems } from "../../../../lib/triage-limits.mjs";
+import { isGenerated } from "./triage-record-generated.mjs";
 import { recordLines } from "./triage-record-lines.mjs";
 
+// The generated paths share one line of the record, so only the judged ones count.
 function countProblems({ conflicts, bases, answers, verification }) {
+  const judged = conflicts.filter((conflict) => !isGenerated(conflict));
   return [
-    ["conflicted paths", conflicts, TRIAGE_LIMITS.conflicts],
+    ["judged conflicted paths", judged, TRIAGE_LIMITS.conflicts],
     ["bases", bases, TRIAGE_LIMITS.bases],
     ["investigator answers", answers, TRIAGE_LIMITS.answers],
     ["verification results", verification, TRIAGE_LIMITS.verification],
