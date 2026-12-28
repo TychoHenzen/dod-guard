@@ -140,8 +140,12 @@ neither holds text to merge.
    "decision": "combine", "basis": "B1", "questionIds": ["Q1"]}]}`. A
    decision whose basis names no stated basis, or a basis with empty text,
    counts as no basis.
-4. **Apply** (cheap tier, `dod-guard:stage-cheap`). Edit only the judged
-   source, test, and documentation paths, then stage them. A test expectation
+4. **Apply**. The owning thread first runs `apply-exact --state <file>
+   --decisions <file>`. Git stages and checks the exact blob for each
+   `take-branch` or `take-base` decision. Do not copy or edit those paths
+   by hand. If the file needs edits from both sides, judge it as `combine`.
+   Only `combine` paths go to the cheap-tier `dod-guard:stage-cheap` applier.
+   Edit and stage those judged paths individually, never with `git add -A`. A test expectation
    changes only when the decision cites a clear contract that shows it is
    stale, under the stale-test rule in `standards/working-defaults.md`.
    After the judged paths are staged, run each declared generator whose paths
@@ -173,7 +177,7 @@ Stop without a push when:
 - a path is modified on one side and deleted on the other;
 - a binary path conflicts;
 - a generated path has no declared generator;
-- more paths need judging than one record holds (8), or one of them is
+- more paths need judging than one record holds (12), or one of them is
   longer than 160 characters (`oversized_conflicts`, which `start` reports
   after it aborts its own merge); a declared generated path is not judged,
   so it does not count;

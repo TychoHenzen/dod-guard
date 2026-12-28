@@ -13,6 +13,7 @@ export const TRIAGE_GIT_SUBCOMMANDS = Object.freeze([
   "ls-remote",
   "merge",
   "push",
+  "restore",
   "rev-list",
   "rev-parse",
   "status",
@@ -38,6 +39,14 @@ const ALLOWED_FORMS = {
   merge: (rest) =>
     (rest.length === 3 && rest[0] === "--no-ff" && rest[1] === "--no-commit" && SHA.test(rest[2])) ||
     (rest.length === 1 && rest[0] === "--abort"),
+  restore: ([flag, source, index, worktree, separator, path, ...extra]) =>
+    flag === "--source" &&
+    SHA.test(source ?? "") &&
+    index === "--staged" &&
+    worktree === "--worktree" &&
+    separator === "--" &&
+    /^:\(literal\).+/s.test(path ?? "") &&
+    extra.length === 0,
   push: (rest) => rest.length === 2 && !rest[0].startsWith("-") && PUSH_REFSPEC.test(rest[1]),
   submodule: (rest) =>
     rest.length === SUBMODULE_UPDATE.length - 1 && rest.every((argument, at) => argument === SUBMODULE_UPDATE[at + 1]),

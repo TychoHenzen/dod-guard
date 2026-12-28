@@ -1,4 +1,5 @@
 import { commitMerge } from "./conflict-triage-commit.mjs";
+import { applyExactDecisions } from "./conflict-triage-exact.mjs";
 import { UsageError } from "./conflict-triage-flags.mjs";
 import { checkRegeneration } from "./conflict-triage-generators.mjs";
 import {
@@ -17,6 +18,8 @@ import { GitHubClient } from "./github-client.mjs";
 import { buildTriageRecord } from "./triage-record.mjs";
 
 const COMMANDS = {
+  "apply-exact": (git, flags, { state }) =>
+    applyExactDecisions(git, { ...state, ...readJudgement(outsideRepository(git, required(flags, "decisions"))) }),
   abort: (git, _flags, { state }) => ({ merge: abortOwnMerge(git, state.recordedBase) }),
   commit: (git, flags, { state, statePath }) => {
     const mergeSha = commitMerge(git, { ...state, amend: flags.amend === true, message: flags.message ?? "" });

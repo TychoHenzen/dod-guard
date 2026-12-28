@@ -15,6 +15,7 @@ import {
   writeFiles,
 } from "./conflict-triage.test-support.mjs";
 import { commitMerge } from "./conflict-triage-commit.mjs";
+import { applyExactDecisions } from "./conflict-triage-exact.mjs";
 import { checkRegeneration } from "./conflict-triage-generators.mjs";
 import { assertAllowedGitCommand, TRIAGE_GIT_SUBCOMMANDS, TriageStop } from "./conflict-triage-git.mjs";
 import { abortOwnMerge } from "./conflict-triage-own-merge.mjs";
@@ -136,7 +137,7 @@ test("stops on a binary conflict and aborts only its own merge", () => {
 // a merge too large for it stops before any stage and leaves no merge behind.
 test("stops a merge with more conflicted paths, or a longer path, than one record holds", () => {
   const sides = (paths) => (label) => Object.fromEntries(paths.map((path) => [path, `${label}\n`]));
-  const many = sides(Array.from({ length: 9 }, (_, at) => `src/file-${at}.txt`));
+  const many = sides(Array.from({ length: 13 }, (_, at) => `src/file-${at}.txt`));
   const long = sides([`src/${"a".repeat(153)}.txt`]);
   for (const side of [many, long]) {
     const scenario = createScenario({ base: side("base"), branch: side("branch"), master: side("master") });
@@ -552,8 +553,10 @@ test("runs only allowlisted git commands", async () => {
   };
   try {
     const started = startTriage(recording, scenario.input);
-    resolveCombined(scenario);
     const state = { ...started, bases: BASES, decisions: COMBINED };
+    applyExactDecisions(recording, state);
+    writeFiles(scenario.work, { "src/value.txt": "branch\nmaster\n" });
+    sh(scenario.work, ["add", "--", "src/value.txt"]);
     verifyResolution(recording, state);
     commitMerge(recording, { ...state, message: "merge" });
     commitMerge(recording, { ...state, amend: true });
@@ -565,7 +568,7 @@ test("runs only allowlisted git commands", async () => {
 });
 
 test("refuses destructive git commands", () => {
-  for (const forbidden of ["reset", "stash", "checkout", "rebase", "switch", "restore", "clean", "branch"]) {
+  for (const forbidden of ["reset", "stash", "checkout", "rebase", "switch", "clean", "branch"]) {
     assert.ok(!TRIAGE_GIT_SUBCOMMANDS.includes(forbidden), forbidden);
   }
   const sha = "a".repeat(40);
@@ -574,6 +577,8 @@ test("refuses destructive git commands", () => {
     ["stash"],
     ["checkout", "--", "src/value.txt"],
     ["rebase", "master"],
+    ["restore", "--worktree", "."],
+    ["restore", "--source", sha, "--staged", "--worktree", "--", "src/*"],
     ["push", "--force", "origin", `${sha}:refs/heads/${BRANCH}`],
     ["push", "origin", `+${sha}:refs/heads/${BRANCH}`],
     ["push", "--force-with-lease", `${sha}:refs/heads/${BRANCH}`],

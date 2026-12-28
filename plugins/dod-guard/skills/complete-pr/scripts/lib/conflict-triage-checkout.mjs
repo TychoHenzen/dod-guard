@@ -56,7 +56,7 @@ export function parentsMatch(parents, trustedHead, recordedBase) {
 }
 
 function readStages(git, path) {
-  return git(["ls-files", "-u", "-z", "--", path])
+  return git(["ls-files", "-u", "-z", "--", `:(literal)${path}`])
     .stdout.split("\0")
     .filter(Boolean)
     .map((line) => {
