@@ -1,7 +1,7 @@
 import { TRIAGE_LIMITS } from "../../../../lib/triage-limits.mjs";
 import { listConflicts, readMergeHead } from "./conflict-triage-checkout.mjs";
 import { classifyConflicts } from "./conflict-triage-classify.mjs";
-import { validateGenerators } from "./conflict-triage-generators.mjs";
+import { findGenerator, validateGenerators } from "./conflict-triage-generators.mjs";
 import { TriageStop } from "./conflict-triage-git.mjs";
 import { abortOwnMerge } from "./conflict-triage-own-merge.mjs";
 import { checkPreconditions } from "./conflict-triage-preconditions.mjs";
@@ -13,22 +13,26 @@ import { moveMergedSubmodules, readGitlinks } from "./conflict-triage-submodules
 
 const STOP_CLASSES = Object.freeze(["binary", "modify-delete", "unclassified", "undeclared-generated"]);
 const OVERSIZED_DECISION =
-  `Merge the default branch by hand; a triage takes ${TRIAGE_LIMITS.conflicts} paths ` +
-  `of ${TRIAGE_LIMITS.path} characters at most.`;
+  `Merge the default branch by hand; a triage judges ${TRIAGE_LIMITS.conflicts} paths ` +
+  `of ${TRIAGE_LIMITS.path} characters at most, beside the declared generated paths.`;
 
-// The record lists each conflicted path on one line and holds a fixed number of
-// them (lib/triage-limits.mjs), so a merge with more paths, or a longer one,
-// stops before any stage. Its paths go to the caller, never to the record.
-function oversizedStop(git, listed, { recordedBase, trustedHead }) {
-  const long = listed.filter((conflict) => conflict.path.length > TRIAGE_LIMITS.path).map((conflict) => conflict.path);
-  if (listed.length <= TRIAGE_LIMITS.conflicts && long.length === 0) {
+// The record lists each judged path on one line and holds a fixed number of
+// them (lib/triage-limits.mjs), so a merge with more of them, or a longer one,
+// stops before any stage. Its paths go to the caller, never to the record. A
+// path with a declared generator is left out of the count: nobody judges it,
+// its generator rebuilds it, and the record gives all of them one line.
+function oversizedStop(git, listed, { generators, recordedBase, trustedHead }) {
+  const judged = listed.filter((conflict) => findGenerator(conflict.path, generators) === null);
+  const long = judged.filter((conflict) => conflict.path.length > TRIAGE_LIMITS.path).map((conflict) => conflict.path);
+  if (judged.length <= TRIAGE_LIMITS.conflicts && long.length === 0) {
     return;
   }
   throw new TriageStop(
     "oversized_conflicts",
-    "The merge has more conflicted paths, or a longer one, than a triage takes.",
+    "The merge has more conflicted paths to judge, or a longer one, than a triage takes.",
     {
-      count: listed.length,
+      count: judged.length,
+      generated: listed.length - judged.length,
       decisionNeeded: OVERSIZED_DECISION,
       longPaths: long,
       merge: abortOwnMerge(git, recordedBase),
@@ -48,7 +52,7 @@ function classifyStartedMerge(git, { generators, recordedBase, trustedHead }) {
     });
   }
   const listed = listConflicts(git);
-  oversizedStop(git, listed, { recordedBase, trustedHead });
+  oversizedStop(git, listed, { generators, recordedBase, trustedHead });
   const conflicts = classifyConflicts(git, listed, generators);
   const blocked = conflicts.filter((conflict) => STOP_CLASSES.includes(conflict.class));
   if (blocked.length > 0) {

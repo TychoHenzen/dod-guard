@@ -53,6 +53,32 @@ function conflictLine(conflict, decision = {}) {
   return `- \`${oneLine(conflict.path)}\` (${oneLine(conflict.class)}): ${judged}, questions ${questions}`;
 }
 
+const isGenerated = (conflict) => conflict.class === "generated";
+
+// Nobody judges a declared generated path, so however many of them conflict,
+// the record gives them one line of a fixed size: their count, and whether
+// each one is set to be regenerated, the only decision such a path takes.
+function generatedDecision(generated, decisionByPath) {
+  if (generated.every((conflict) => decisionByPath.get(conflict.path)?.decision === "regenerate")) {
+    return "regenerate";
+  }
+  return "not decided";
+}
+
+function generatedLines(generated, decisionByPath) {
+  if (generated.length === 0) {
+    return [];
+  }
+  return [`- ${generated.length} generated path(s): ${generatedDecision(generated, decisionByPath)}`];
+}
+
+function conflictLines(conflicts, decisionByPath) {
+  const judged = conflicts
+    .filter((conflict) => !isGenerated(conflict))
+    .map((conflict) => conflictLine(conflict, decisionByPath.get(conflict.path)));
+  return [...judged, ...generatedLines(conflicts.filter(isGenerated), decisionByPath)];
+}
+
 function answerLine(answer) {
   return `- ${oneLine(answer.id)}: ${oneLine(answer.fact)} (${oneLine(answer.citation)})`;
 }
@@ -60,6 +86,8 @@ function answerLine(answer) {
 function verificationLine(entry) {
   return `- ${oneLine(entry.name)}: ${oneLine(entry.result)}`;
 }
+
+export { isGenerated };
 
 export function recordLines(input) {
   const { conflicts, bases, decisions, answers, verification } = input;
@@ -71,7 +99,7 @@ export function recordLines(input) {
     ...listOrNone(bases, basisLine),
     "",
     "Conflicts:",
-    ...listOrNone(conflicts, (conflict) => conflictLine(conflict, decisionByPath.get(conflict.path))),
+    ...listOrNone(conflictLines(conflicts, decisionByPath), (line) => line),
     "",
     "Investigator answers used:",
     ...listOrNone(answers, answerLine),

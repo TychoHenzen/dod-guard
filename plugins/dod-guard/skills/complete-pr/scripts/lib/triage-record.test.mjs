@@ -75,6 +75,42 @@ test("records a stop with its decision and no judgement", () => {
   }
 });
 
+test("gives the generated paths one line and counts only the judged paths", () => {
+  const generated = Array.from({ length: TRIAGE_LIMITS.conflicts + 1 }, (_, at) => `dist/out-${at}.js`);
+  const judged = (count) => Array.from({ length: count }, (_, at) => `src/value-${at}.txt`);
+  const record = (paths) =>
+    buildTriageRecord({
+      bases: [{ id: "B1", text: "AGENTS.md declares the generator" }],
+      conflicts: [
+        ...paths.map((path) => ({ class: "source", code: "UU", path })),
+        ...generated.map((path) => ({ class: "generated", code: "UU", path })),
+      ],
+      decisions: [
+        ...paths.map((path) => ({ basis: "B1", decision: "combine", path, questionIds: [] })),
+        ...generated.map((path) => ({ basis: "B1", decision: "regenerate", path, questionIds: [] })),
+      ],
+      recordedBase: BASE,
+      trustedHead: HEAD,
+    });
+  const lines = record(judged(1)).text.split("\n");
+  const from = lines.indexOf("Conflicts:");
+  assert.deepEqual(lines.slice(from + 1, lines.indexOf("", from)), [
+    "- `src/value-0.txt` (source): combine, basis B1, questions none",
+    `- ${generated.length} generated path(s): regenerate`,
+  ]);
+  const stopped = buildTriageRecord({
+    conflicts: generated.map((path) => ({ class: "generated", code: "UU", path })),
+    recordedBase: BASE,
+    trustedHead: HEAD,
+  });
+  assert.ok(stopped.text.includes(`- ${generated.length} generated path(s): not decided\n`));
+  const over = TRIAGE_LIMITS.conflicts + 1;
+  assert.deepEqual(record(judged(over)).problems, [
+    `the record has ${over} judged conflicted paths, over the ${TRIAGE_LIMITS.conflicts} it holds; ` +
+      "keep only what the decisions rest on",
+  ]);
+});
+
 test("refuses a record with a line or a count over its limit, and cuts nothing", () => {
   const { answers, line } = TRIAGE_LIMITS;
   const long = "x".repeat(line);

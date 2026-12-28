@@ -96,7 +96,9 @@ generator. Read the declarations from the repository's `AGENTS.md` or
 the list; pass `[]` when the repository declares no generator. Never infer a
 generator from a path name. A conflicted generated path is never hand-merged:
 its decision is `regenerate`. A conflicted path that announces it is generated
-but matches no declared generator stops the run.
+but matches no declared generator stops the run. A merge may conflict in any
+number of declared generated paths: they are left out of the 8 paths a triage
+judges, and the record gives them one line together.
 
 ## Stages
 
@@ -171,9 +173,10 @@ Stop without a push when:
 - a path is modified on one side and deleted on the other;
 - a binary path conflicts;
 - a generated path has no declared generator;
-- more paths conflict than one record holds (8), or a conflicted path is
+- more paths need judging than one record holds (8), or one of them is
   longer than 160 characters (`oversized_conflicts`, which `start` reports
-  after it aborts its own merge);
+  after it aborts its own merge); a declared generated path is not judged,
+  so it does not count;
 - a judged decision has no basis, or is `stop`;
 - verification fails a second time;
 - the pull request base SHA differs from the default branch tip (`base_stale`), or the clone has no tracking ref for it (`default_tip_unknown`);
@@ -231,8 +234,9 @@ replace it and never add a second: a second conflict merge's record replaces the
 first, whose merge commit stays in the branch history. A handoff rebuild copies
 the section and the `## Preflight checkpoint` unchanged, and refuses two triage
 sections. The section lists the base SHA, the merge SHA, the stop reason when
-there is one, each basis once, one line per conflicted path with its class,
-decision, basis id and question ids, the investigator answers used, and the
+there is one, each basis once, one line per judged path with its class,
+decision, basis id and question ids, one line for the generated paths
+together, the investigator answers used, and the
 verification results. Each count and line has a limit in `TRIAGE_LIMITS`
 (`lib/triage-limits.mjs`): 3 bases, 4 answers, 5 verification results, and 240
 characters per line. `record` refuses a record over any limit with exit 1 and
