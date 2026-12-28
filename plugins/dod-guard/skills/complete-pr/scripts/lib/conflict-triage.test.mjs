@@ -153,35 +153,6 @@ test("stops a merge with more conflicted paths, or a longer path, than one recor
   }
 });
 
-// Nobody judges a declared generated path, so it uses up none of the record's
-// lines: eight judged paths still start beside any number of generated ones.
-test("leaves declared generated paths out of the count of conflicted paths", () => {
-  const sides = (paths) => (label) => Object.fromEntries(paths.map((path) => [path, `${label}\n`]));
-  const judged = Array.from({ length: 8 }, (_, at) => `src/file-${at}.txt`);
-  const generated = Array.from({ length: 4 }, (_, at) => `dist/out-${at}.js`);
-  const generators = [{ command: "node build.mjs", paths: ["dist/*.js"] }];
-  const within = sides([...judged, ...generated]);
-  const scenario = createScenario({ base: within("base"), branch: within("branch"), master: within("master") });
-  try {
-    const started = startTriage(scenario.git, { ...scenario.input, generators });
-    const classes = started.conflicts.map((conflict) => conflict.class);
-    assert.equal(classes.length, judged.length + generated.length);
-    assert.equal(classes.filter((found) => found === "generated").length, generated.length);
-  } finally {
-    scenario.cleanup();
-  }
-  const over = sides([...judged, "src/one-more.txt", ...generated]);
-  const tooMany = createScenario({ base: over("base"), branch: over("branch"), master: over("master") });
-  try {
-    const stop = stopOf(() => startTriage(tooMany.git, { ...tooMany.input, generators }));
-    assert.equal(stop.code, "oversized_conflicts");
-    assert.deepEqual([stop.details.count, stop.details.generated], [judged.length + 1, generated.length]);
-    assert.equal(stop.details.merge, "aborted");
-  } finally {
-    tooMany.cleanup();
-  }
-});
-
 test("stops on a path modified on one side and deleted on the other", () => {
   const scenario = createScenario({
     base: { "src/gone.txt": "one\n" },

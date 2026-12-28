@@ -1,5 +1,6 @@
 // The lines of the "## Conflict triage" record for triage-record.mjs, which checks their counts and
 // sizes. Each value is folded onto one line, so one entry never spans two.
+import { generatedLines, isGenerated } from "./triage-record-generated.mjs";
 
 function oneLine(value) {
   return String(value ?? "")
@@ -53,30 +54,12 @@ function conflictLine(conflict, decision = {}) {
   return `- \`${oneLine(conflict.path)}\` (${oneLine(conflict.class)}): ${judged}, questions ${questions}`;
 }
 
-const isGenerated = (conflict) => conflict.class === "generated";
-
-// Nobody judges a declared generated path, so however many of them conflict,
-// the record gives them one line of a fixed size: their count, and whether
-// each one is set to be regenerated, the only decision such a path takes.
-function generatedDecision(generated, decisionByPath) {
-  if (generated.every((conflict) => decisionByPath.get(conflict.path)?.decision === "regenerate")) {
-    return "regenerate";
-  }
-  return "not decided";
-}
-
-function generatedLines(generated, decisionByPath) {
-  if (generated.length === 0) {
-    return [];
-  }
-  return [`- ${generated.length} generated path(s): ${generatedDecision(generated, decisionByPath)}`];
-}
-
+// One line for each judged path, then the one line the generated paths share.
 function conflictLines(conflicts, decisionByPath) {
   const judged = conflicts
     .filter((conflict) => !isGenerated(conflict))
     .map((conflict) => conflictLine(conflict, decisionByPath.get(conflict.path)));
-  return [...judged, ...generatedLines(conflicts.filter(isGenerated), decisionByPath)];
+  return [...judged, ...generatedLines(conflicts, decisionByPath)];
 }
 
 function answerLine(answer) {
@@ -86,8 +69,6 @@ function answerLine(answer) {
 function verificationLine(entry) {
   return `- ${oneLine(entry.name)}: ${oneLine(entry.result)}`;
 }
-
-export { isGenerated };
 
 export function recordLines(input) {
   const { conflicts, bases, decisions, answers, verification } = input;
