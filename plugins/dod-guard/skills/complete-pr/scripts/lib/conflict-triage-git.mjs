@@ -33,6 +33,14 @@ const FORBIDDEN_ARGUMENTS = new Set([
   "--no-verify",
 ]);
 
+const LITERAL_PREFIX = ":(literal)";
+
+function isLiteralFilePath(value = "") {
+  if (!value.startsWith(LITERAL_PREFIX)) return false;
+  const path = value.slice(LITERAL_PREFIX.length);
+  return !/^[a-z]:/i.test(path) && path.split(/[\\/]/).every((part) => part !== "" && part !== "." && part !== "..");
+}
+
 const ALLOWED_FORMS = {
   commit: (rest) =>
     (rest.length === 2 && rest[0] === "-m") || (rest.length === 2 && rest[0] === "--amend" && rest[1] === "--no-edit"),
@@ -45,7 +53,7 @@ const ALLOWED_FORMS = {
     index === "--staged" &&
     worktree === "--worktree" &&
     separator === "--" &&
-    /^:\(literal\).+/s.test(path ?? "") &&
+    isLiteralFilePath(path) &&
     extra.length === 0,
   push: (rest) => rest.length === 2 && !rest[0].startsWith("-") && PUSH_REFSPEC.test(rest[1]),
   submodule: (rest) =>
