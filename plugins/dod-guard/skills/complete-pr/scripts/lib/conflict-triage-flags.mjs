@@ -2,6 +2,7 @@
 export const USAGE = `Usage: node conflict-triage.mjs <command> --state <file> [options]
   start   --state <file> --repository <owner/repository> --pull <number> --trusted-head <sha>
           --generators <file>
+  apply-exact --state <file> --decisions <file>
   verify  --state <file> --decisions <file>
   regen-check --state <file> [--expect-clean]
   commit  --state <file> (--message <text> | --amend)

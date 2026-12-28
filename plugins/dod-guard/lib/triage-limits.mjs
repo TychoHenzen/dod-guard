@@ -11,7 +11,7 @@ const TRIAGE_LIMITS = Object.freeze({
   // when it starts, before any work, since git names the paths. A path with a
   // declared generator is not judged, so it is not counted: its generator
   // rebuilds it, and the record gives all of them one line.
-  conflicts: 8,
+  conflicts: 12,
   // One judged path, checked when the merge starts for the same reason.
   path: 160,
   // Distinct bases the judge states, each once.

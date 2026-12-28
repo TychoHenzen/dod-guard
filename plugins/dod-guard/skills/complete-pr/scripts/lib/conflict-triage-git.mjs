@@ -13,6 +13,7 @@ export const TRIAGE_GIT_SUBCOMMANDS = Object.freeze([
   "ls-remote",
   "merge",
   "push",
+  "restore",
   "rev-list",
   "rev-parse",
   "status",
@@ -32,12 +33,28 @@ const FORBIDDEN_ARGUMENTS = new Set([
   "--no-verify",
 ]);
 
+const LITERAL_PREFIX = ":(literal)";
+
+function isLiteralFilePath(value = "") {
+  if (!value.startsWith(LITERAL_PREFIX)) return false;
+  const path = value.slice(LITERAL_PREFIX.length);
+  return !/^[a-z]:/i.test(path) && path.split(/[\\/]/).every((part) => part !== "" && part !== "." && part !== "..");
+}
+
 const ALLOWED_FORMS = {
   commit: (rest) =>
     (rest.length === 2 && rest[0] === "-m") || (rest.length === 2 && rest[0] === "--amend" && rest[1] === "--no-edit"),
   merge: (rest) =>
     (rest.length === 3 && rest[0] === "--no-ff" && rest[1] === "--no-commit" && SHA.test(rest[2])) ||
     (rest.length === 1 && rest[0] === "--abort"),
+  restore: ([flag, source, index, worktree, separator, path, ...extra]) =>
+    flag === "--source" &&
+    SHA.test(source ?? "") &&
+    index === "--staged" &&
+    worktree === "--worktree" &&
+    separator === "--" &&
+    isLiteralFilePath(path) &&
+    extra.length === 0,
   push: (rest) => rest.length === 2 && !rest[0].startsWith("-") && PUSH_REFSPEC.test(rest[1]),
   submodule: (rest) =>
     rest.length === SUBMODULE_UPDATE.length - 1 && rest.every((argument, at) => argument === SUBMODULE_UPDATE[at + 1]),

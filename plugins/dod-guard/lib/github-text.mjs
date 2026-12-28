@@ -28,7 +28,7 @@ const CAPS = Object.freeze({
   // ASSUMPTION: the whole `## Implementation handoff` comment. Compact ones measured 3000 to 7000 on
   // 2026-11-27; this is the largest comment lib/handoff-limits.mjs allows (17927) rounded up, so a
   // comment within its limits is never refused as a whole (next-ticket/scripts/handoff-cap.test.mjs).
-  handoff: 18_000,
+  handoff: 19_000,
 });
 
 function capOf(kind) {
