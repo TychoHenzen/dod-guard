@@ -9,8 +9,8 @@ import {
   parentNumberOf,
   pullFor,
 } from "../../../../lib/closure-index.mjs";
-import { snapshotBodyOnlyError } from "./closure-body-only.mjs";
-import { parseBodyOnly } from "./closure-body-proof.mjs";
+import { bodyOnlyEvidence } from "./closure-body-live.mjs";
+import { readClosureRecords } from "./closure-body-record.mjs";
 import { isOpen } from "./closure-delivery.mjs";
 import { planned } from "./closure-holds.mjs";
 import { parseCompletionRecord, recordComments } from "./closure-records.mjs";
@@ -114,23 +114,12 @@ function claimedEvidence(context, number, { issue, seen, purpose }) {
   return { verified: missing.length === 0, missing };
 }
 
-function bodyOnlyEvidence(context, number, issue, record) {
-  const error = snapshotBodyOnlyError(context, number, record);
-  return error || issue.state_reason !== "completed" || isOpen(issue)
-    ? { verified: false, missing: [error ?? "body-only issue is not closed as completed"] }
-    : { verified: true };
-}
-
 function issueEvidence(context, number, { seen, purpose }) {
   const issue = issueFor(context.index, number);
-  const own = parseCompletionRecord(issue?.comments);
-  if (own.error) return { verified: false, missing: [own.error] };
-  const bodyOnly = parseBodyOnly(issue?.comments);
-  if (bodyOnly.error) return { verified: false, missing: [bodyOnly.error] };
-  if (own.record && bodyOnly.record)
-    return { verified: false, missing: ["conflicting ordinary and body-only completion records"] };
-  if (own.record) return recordEvidence(context, number, own.record);
-  if (bodyOnly.record) return bodyOnlyEvidence(context, number, issue, bodyOnly.record);
+  const records = readClosureRecords(issue?.comments);
+  if (records.error) return { verified: false, missing: [records.error] };
+  if (records.ordinary) return recordEvidence(context, number, records.ordinary);
+  if (records.bodyOnly) return bodyOnlyEvidence(context, number, { issue, record: records.bodyOnly });
   if (hasClosureEvidence(issue)) return claimedEvidence(context, number, { issue, seen, purpose });
   return { verified: false, missing: ["completion evidence missing"], unclaimed: true };
 }

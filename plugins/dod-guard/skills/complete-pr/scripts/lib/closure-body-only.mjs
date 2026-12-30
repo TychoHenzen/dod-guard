@@ -77,20 +77,27 @@ function closeOpenBodyOnly(context, number, { record, issue }) {
   };
 }
 
-function bodyOnlyClose(context, record) {
+function evidenceNumber(record) {
   const number = record?.issue;
   if (!Number.isInteger(number) || number <= 0) throw new Error("body-only evidence needs a positive issue number");
+  return number;
+}
+
+function closedBodyOnly(number, issue, existing) {
+  return issue.state_reason === "completed" && existing.record
+    ? { number }
+    : { error: "issue was closed outside this body-only completion", number };
+}
+
+function bodyOnlyClose(context, record) {
+  const number = evidenceNumber(record);
   const error = snapshotBodyOnlyError(context, number, record);
   if (error) return { error, number };
   const issue = issueFor(context.index, number);
   const existing = parseBodyOnly(issue.comments);
   const recordError = existingRecordError(issue, record, existing);
   if (recordError) return { error: recordError, number };
-  if (issue.state === "closed") {
-    return issue.state_reason === "completed" && existing.record
-      ? { number }
-      : { error: "issue was closed outside this body-only completion", number };
-  }
+  if (issue.state === "closed") return closedBodyOnly(number, issue, existing);
   return closeOpenBodyOnly(context, number, { record, issue });
 }
 

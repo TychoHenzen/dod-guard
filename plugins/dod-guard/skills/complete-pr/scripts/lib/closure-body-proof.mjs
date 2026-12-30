@@ -2,12 +2,7 @@
 import { createHash } from "node:crypto";
 import { acceptanceCriteria, markedLines, sectionBounds } from "../../../../lib/acceptance-criteria.mjs";
 import { recordRepository } from "../../../../lib/closure-index.mjs";
-import { recordPrefix } from "../../../../lib/comment-record.mjs";
-import { jsonBlock } from "../../../../lib/record-readers.mjs";
-import { RECORD_KINDS, recordComments } from "./closure-records.mjs";
 
-const MARKER = "<!-- dod-guard-body-only-closure -->";
-const PREFIX = `${recordPrefix(RECORD_KINDS.closure)}\n\n${MARKER}`;
 const bodyHash = (body) => createHash("sha256").update(body, "utf8").digest("hex");
 const text = (value) => typeof value === "string" && value.trim().length > 0;
 
@@ -75,34 +70,5 @@ function proofError(record, { repository, number, issue }) {
   return criteriaError(record, issue.body);
 }
 
-function hasExactPrefix(comment) {
-  return String(comment.body).replace(/\r\n/g, "\n").startsWith(`${PREFIX}\n`);
-}
-
-function parseBodyOnly(comments) {
-  const closures = recordComments(comments, "closure");
-  const marked = closures.filter((comment) => String(comment.body).includes(MARKER));
-  if (!marked.length) return { record: null };
-  if (closures.length !== 1 || !hasExactPrefix(marked[0])) {
-    return { error: "ambiguous body-only closure record" };
-  }
-  return parseBlock(marked[0]);
-}
-
-function parseBlock(comment) {
-  const block = jsonBlock(comment.body);
-  if (block.error || block.value?.kind !== "body-only") {
-    return { error: `body-only closure record ${block.error ?? "has wrong kind"}` };
-  }
-  return { record: block.value };
-}
-
-function renderBodyOnly(record) {
-  return `${PREFIX}\n\n\`\`\`json\n${JSON.stringify(record, null, 2)}\n\`\`\``;
-}
-
-function sameRecord(a, b) {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
-export { bodyHash, parseBodyOnly, proofError, renderBodyOnly, sameRecord };
+export { parseBodyOnly, renderBodyOnly, sameRecord } from "./closure-body-record.mjs";
+export { bodyHash, proofError };
