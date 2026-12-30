@@ -107,7 +107,7 @@ function recordEvidence(context, number, record) {
   return judged.status === "verified" ? { verified: true } : { verified: false, missing: prefixed(judged) };
 }
 
-function claimedEvidence(context, number, issue, { seen, purpose }) {
+function claimedEvidence(context, number, { issue, seen, purpose }) {
   const hierarchy = issue.state_reason === "not_planned" && purpose === "justified";
   const rule = hierarchy ? hierarchyReasons : parentReasons;
   const missing = rule(context, number, seen);
@@ -131,7 +131,7 @@ function issueEvidence(context, number, { seen, purpose }) {
     return { verified: false, missing: ["conflicting ordinary and body-only completion records"] };
   if (own.record) return recordEvidence(context, number, own.record);
   if (bodyOnly.record) return bodyOnlyEvidence(context, number, issue, bodyOnly.record);
-  if (hasClosureEvidence(issue)) return claimedEvidence(context, number, issue, { seen, purpose });
+  if (hasClosureEvidence(issue)) return claimedEvidence(context, number, { issue, seen, purpose });
   return { verified: false, missing: ["completion evidence missing"], unclaimed: true };
 }
 
