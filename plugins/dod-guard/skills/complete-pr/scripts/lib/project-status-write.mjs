@@ -77,4 +77,4 @@ function writeProjectStatuses({
   return { projectId, mutations };
 }
 
-export { writeProjectStatuses };
+export { resolveStatusTarget, writeProjectStatuses };

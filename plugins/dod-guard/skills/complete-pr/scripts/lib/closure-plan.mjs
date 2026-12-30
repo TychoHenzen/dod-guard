@@ -10,6 +10,7 @@ import { holdSummary, planned } from "./closure-holds.mjs";
 import { planHierarchy } from "./closure-plan-hierarchy.mjs";
 import { planReplacedOriginal, replacedOriginals } from "./closure-plan-originals.mjs";
 import { statusRepairs } from "./closure-plan-repairs.mjs";
+import { replacementProof } from "./closure-replacement-proof.mjs";
 import { walkParents } from "./closure-walk.mjs";
 
 function closedOrDone(context, number) {
@@ -53,7 +54,7 @@ function deliverySummaries(context) {
   // An archived root is judged for the original it holds, and the summary never reports it.
   const listed = [...context.roots.keys()].filter((root) => issueFor(context.index, root) !== null);
   return listed.map((root) => {
-    const { status, record, reasons } = context.delivery(root);
+    const { status, record, reasons } = replacementProof(context, root, new Set());
     return {
       root,
       status,

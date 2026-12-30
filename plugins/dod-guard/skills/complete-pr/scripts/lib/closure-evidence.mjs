@@ -12,6 +12,7 @@ import {
 import { isOpen } from "./closure-delivery.mjs";
 import { planned } from "./closure-holds.mjs";
 import { parseCompletionRecord, recordComments } from "./closure-records.mjs";
+import { proveRoots } from "./closure-replacement-proof.mjs";
 
 // ASSUMPTION: an unchecked criterion that names one of the issue's own
 // sub-issues as #N belongs to that sub-issue's delivery, so it does not hold
@@ -94,13 +95,9 @@ function hierarchyReasons(context, number, seen = new Set([number])) {
   return reasons;
 }
 
-function rootEvidence(context, roots) {
-  const judged = roots.map((root) => [root, context.delivery(root)]);
-  if (judged.every(([, value]) => value.status === "verified")) return { verified: true };
-  return {
-    verified: false,
-    missing: judged.flatMap(([root, value]) => prefixed(value).map((reason) => `root #${root} ${reason}`)),
-  };
+function rootEvidence(context, roots, seen) {
+  const { reasons } = proveRoots(context, roots, seen);
+  return reasons.length === 0 ? { verified: true } : { verified: false, missing: reasons };
 }
 
 function recordEvidence(context, number, record) {
@@ -135,7 +132,7 @@ function closureEvidence(context, number, { seen = new Set(), purpose = "justifi
   if (seen.has(number)) return { verified: false, missing: ["sub-issue relationship cycle"] };
   seen.add(number);
   const roots = context.rootsOf(number);
-  if (roots.length > 0) return rootEvidence(context, roots);
+  if (roots.length > 0) return rootEvidence(context, roots, seen);
   return issueEvidence(context, number, seen, purpose);
 }
 

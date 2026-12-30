@@ -21,7 +21,12 @@ function issueReply(state, args, endpoint) {
   const target = state.issues.get(Number(number));
   if (comments) return commentsReply(state, target, args);
   if (methodOf(args) === "PATCH") return issueWrite(state, target, args);
-  return ok({ number: target.number, state: target.state, state_reason: target.state_reason ?? null });
+  return ok({
+    number: target.number,
+    state: target.state,
+    state_reason: target.state_reason ?? null,
+    body: target.body,
+  });
 }
 
 function commentEdit(state, args, endpoint) {

@@ -1,5 +1,7 @@
 // Closes one planned issue: comment, close, readback. A replaced original also
 // re-reads every root first, so the close never rests on the snapshot alone.
+
+import { confirmSplits } from "./closure-confirm-split.mjs";
 import { closeIssue, gh, postComment, readComments, readIssue } from "./closure-github.mjs";
 import { parseCompletionRecord, recordComments } from "./closure-records.mjs";
 import { ClosureStop } from "./closure-stop.mjs";
@@ -7,7 +9,7 @@ import { ClosureStop } from "./closure-stop.mjs";
 const ROOT_KEYS = ["pullRequest", "mergeCommit", "trustedHeadSha"];
 
 function recordMatches(record, delivery) {
-  if (!record || record.pendingRows.length > 0) {
+  if (record?.requiredChecks !== "pass" || record.pendingRows.length > 0) {
     return false;
   }
   return ROOT_KEYS.every((key) => record[key] === delivery[key]);
@@ -57,6 +59,7 @@ function requireClosedAsPlanned(after, close) {
 function writeClose({ steps, ...api }, close) {
   const before = readState(api, close.issue);
   if (close.rule === "replaced-original") {
+    confirmSplits(api, close);
     for (const delivery of close.roots) {
       confirmRoot(api, close.issue, delivery);
     }

@@ -8,16 +8,7 @@ import { isOpen } from "./closure-delivery.mjs";
 import { addHold, admitClose } from "./closure-holds.mjs";
 import { renderClosureEvidence } from "./closure-records.mjs";
 import { rootEvidence } from "./closure-replaced-evidence.mjs";
-
-function rootReasons(context, roots) {
-  return roots.flatMap((root) => {
-    const judged = context.delivery(root);
-    if (judged.status === "verified") {
-      return [];
-    }
-    return judged.reasons.map((reason) => `root #${root} ${judged.status}: ${reason}`);
-  });
-}
+import { proveRoots } from "./closure-replacement-proof.mjs";
 
 // A root whose record cannot be read but spells this original's number may name it, and its
 // delivery cannot be judged against a record that does not read.
@@ -35,7 +26,7 @@ function unrecordedReasons(context, original) {
   return [`issue #${original} readback missing`];
 }
 
-function originalHold(context, original, roots) {
+function originalHold(context, original, reasonsFromRoots) {
   const issue = issueFor(context.index, original);
   if (!issue) {
     return unrecordedReasons(context, original);
@@ -43,7 +34,7 @@ function originalHold(context, original, roots) {
   if (!isOpen(issue)) {
     return null;
   }
-  const reasons = [...rootReasons(context, roots), ...unreadableReasons(context, original)];
+  const reasons = [...reasonsFromRoots, ...unreadableReasons(context, original)];
   if (reasons.length > 0) {
     return reasons;
   }
@@ -55,7 +46,8 @@ function originalHold(context, original, roots) {
 
 function planReplacedOriginal(context, original) {
   const roots = context.rootsOf(original);
-  const reasons = originalHold(context, original, roots);
+  const proof = proveRoots(context, roots, new Set([original]));
+  const reasons = originalHold(context, original, proof.reasons);
   if (reasons === null) {
     return;
   }
@@ -63,18 +55,23 @@ function planReplacedOriginal(context, original) {
     addHold(context, original, reasons);
     return;
   }
-  const deliveries = roots.map((root) => {
-    const { pullRequest, mergeCommit, trustedHeadSha } = context.delivery(root).record;
-    return { root, pullRequest, mergeCommit, trustedHeadSha };
-  });
-  admitClose(context, {
+  const { deliveries, splits } = proof;
+  const close = {
     issue: original,
     itemId: itemFor(context.index, original).id,
     stateReason: "completed",
     rule: "replaced-original",
     roots: deliveries,
-    comment: renderClosureEvidence({ issue: original, stateReason: "completed", evidence: rootEvidence(deliveries) }),
-  });
+    comment: renderClosureEvidence({
+      issue: original,
+      stateReason: "completed",
+      evidence: rootEvidence(deliveries, splits, roots),
+    }),
+  };
+  if (splits.length > 0) {
+    close.splits = splits;
+  }
+  admitClose(context, close);
 }
 
 // Each original once, in the order its first root names it.
