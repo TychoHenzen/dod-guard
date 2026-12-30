@@ -21,14 +21,21 @@ function readMatrixRows(path) {
   return read.rows;
 }
 
+function bodyOnlyOptions(options) {
+  if (!options.bodyOnly) return options;
+  const bodyOnly = readJsonFile(options.bodyOnly);
+  if (bodyOnly?.kind !== "body-only") throw new Error("body-only evidence file is not a body-only object");
+  return { ...options, bodyOnly };
+}
+
 function plan(args) {
   const options = snapshotOptions(args);
-  return options && planClosures(readJsonFile(args.snapshot), options);
+  return options && planClosures(readJsonFile(args.snapshot), bodyOnlyOptions(options));
 }
 
 function apply(args, runner = runGh) {
   const options = snapshotOptions(args);
-  return options && applyClosures(readJsonFile(args.snapshot), { runner, ...options });
+  return options && applyClosures(readJsonFile(args.snapshot), { runner, ...bodyOnlyOptions(options) });
 }
 
 function annotate(args) {

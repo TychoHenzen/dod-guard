@@ -9,9 +9,11 @@ import {
   parentNumberOf,
   pullFor,
 } from "../../../../lib/closure-index.mjs";
+import { bodyOnlyEvidence } from "./closure-body-live.mjs";
+import { hasClosureEvidence, readClosureRecords } from "./closure-body-record.mjs";
 import { isOpen } from "./closure-delivery.mjs";
 import { planned } from "./closure-holds.mjs";
-import { parseCompletionRecord, recordComments } from "./closure-records.mjs";
+import { parseCompletionRecord } from "./closure-records.mjs";
 import { proveRoots } from "./closure-replacement-proof.mjs";
 
 // ASSUMPTION: an unchecked criterion that names one of the issue's own
@@ -34,10 +36,6 @@ function recordGroup(context, number, record) {
   const parent = parentNumberOf(context.index, number);
   const parentRecord = parent === null ? null : parseCompletionRecord(issueFor(context.index, parent)?.comments).record;
   return parentRecord?.pullRequest === record.pullRequest ? parent : number;
-}
-
-function hasClosureEvidence(issue) {
-  return recordComments(issue?.comments, "closure").length > 0;
 }
 
 function childReason(context, child, seen) {
@@ -105,7 +103,7 @@ function recordEvidence(context, number, record) {
   return judged.status === "verified" ? { verified: true } : { verified: false, missing: prefixed(judged) };
 }
 
-function claimedEvidence(context, number, issue, seen, purpose) {
+function claimedEvidence(context, number, { issue, seen, purpose }) {
   const hierarchy = issue.state_reason === "not_planned" && purpose === "justified";
   const rule = hierarchy ? hierarchyReasons : parentReasons;
   const missing = rule(context, number, seen);
@@ -114,10 +112,11 @@ function claimedEvidence(context, number, issue, seen, purpose) {
 
 function issueEvidence(context, number, { seen, purpose }) {
   const issue = issueFor(context.index, number);
-  const own = parseCompletionRecord(issue?.comments);
-  if (own.error) return { verified: false, missing: [own.error] };
-  if (own.record) return recordEvidence(context, number, own.record);
-  if (hasClosureEvidence(issue)) return claimedEvidence(context, number, issue, seen, purpose);
+  const records = readClosureRecords(issue?.comments);
+  if (records.error) return { verified: false, missing: [records.error] };
+  if (records.ordinary) return recordEvidence(context, number, records.ordinary);
+  if (records.bodyOnly) return bodyOnlyEvidence(context, number, { issue, record: records.bodyOnly });
+  if (hasClosureEvidence(issue)) return claimedEvidence(context, number, { issue, seen, purpose });
   return { verified: false, missing: ["completion evidence missing"], unclaimed: true };
 }
 

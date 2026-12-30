@@ -7,6 +7,7 @@ import { createContext } from "./closure-context.mjs";
 import { isOpen } from "./closure-delivery.mjs";
 import { closureEvidence } from "./closure-evidence.mjs";
 import { holdSummary, planned } from "./closure-holds.mjs";
+import { planBodyOnly } from "./closure-plan-body-only.mjs";
 import { planHierarchy } from "./closure-plan-hierarchy.mjs";
 import { planReplacedOriginal, replacedOriginals } from "./closure-plan-originals.mjs";
 import { statusRepairs } from "./closure-plan-repairs.mjs";
@@ -67,8 +68,8 @@ function deliverySummaries(context) {
 
 // options.hierarchy names one issue that refinement asks to close as a pure
 // hierarchy record; without it the plan never closes an issue as not_planned.
-function planClosures(snapshot, { hierarchy = null } = {}) {
-  const context = createContext(snapshot);
+
+function planOrdinary(context, hierarchy) {
   for (const original of replacedOriginals(context)) {
     planReplacedOriginal(context, original);
   }
@@ -76,11 +77,17 @@ function planClosures(snapshot, { hierarchy = null } = {}) {
     planHierarchy(context, hierarchy);
   }
   walkParents(context);
+  return statusRepairs(context);
+}
+
+function planClosures(snapshot, { hierarchy = null, bodyOnly = null } = {}) {
+  const context = createContext(snapshot);
+  const repairs = bodyOnly === null ? planOrdinary(context, hierarchy) : planBodyOnly(context, bodyOnly);
   return {
     repository: context.index.repository,
     holdSummary: holdSummary(context.holds),
     closes: context.closes,
-    statusRepairs: statusRepairs(context),
+    statusRepairs: repairs,
     holds: context.holds,
     reports: unverifiedClosed(context),
     deliveries: deliverySummaries(context),

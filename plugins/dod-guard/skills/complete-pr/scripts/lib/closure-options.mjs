@@ -27,9 +27,15 @@ function hierarchyOption(value) {
   return isIssueNumber(number) ? number : false;
 }
 
+function explicitBodyOptions(hierarchy, bodyOnly) {
+  return given(bodyOnly) && hierarchy === null && { hierarchy, bodyOnly };
+}
+
 function snapshotOptions(args) {
   const hierarchy = hierarchyOption(args.hierarchy);
-  return given(args.snapshot) && hierarchy !== false && { hierarchy };
+  const bodyOnly = args["body-evidence"];
+  if (!given(args.snapshot) || hierarchy === false) return false;
+  return bodyOnly === undefined ? { hierarchy } : explicitBodyOptions(hierarchy, bodyOnly);
 }
 
 // A positive integer option such as --pull or --issue; false marks a value that is not one.

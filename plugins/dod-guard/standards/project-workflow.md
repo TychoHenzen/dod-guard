@@ -591,6 +591,35 @@ delivery of every root naming it is verified. A hierarchy close of an open
 issue with no sub-issues is held with "has no sub-issues", so a split issue is
 never closed as `not_planned` before its replacements deliver.
 
+### Explicit body-only completion
+
+A chore delivered entirely in an issue body may use `closure.mjs plan` and
+`apply` with `--body-evidence=<json>` and a fresh `--snapshot`. This is an
+explicit completion request for one issue, not an inference from its chore kind,
+its closed checkboxes, or an empty branch. Do not combine it with `--hierarchy`.
+The caller must confirm no active worker owns the issue and independently judge
+that the delivered issue body satisfies every acceptance criterion without any
+repository change; a code change still needs the ordinary delivery path.
+
+The evidence file contains `kind: "body-only"`, `repository`, `issue`,
+`bodySha256` (SHA-256 of the exact GitHub issue-body readback in UTF-8),
+`scopeExcerpt` (an exact part of the body establishing body-only scope), and
+`criteria`, one row in the issue checklist's original order. Each row has
+`criterion` (the exact checklist text), `reason` (the reviewer's concrete
+acceptance ruling), and `excerpts` (one or more exact passages from the actual
+delivered body, not the acceptance checklist). The caller must not invent or
+copy the requested criterion as its proof. The helper validates citation and
+identity; the reviewer judges whether the cited material actually delivers it.
+
+The helper refuses a missing or stale readback, incomplete criteria, inconsistent
+record, non-chore, blocked issue, sub-issue, parent, supersedes relationship or
+linked pull request. Only an open In Progress standalone issue is admitted.
+It writes a single closure evidence comment containing the body-only record,
+re-reads the exact body and record before closing as `completed`, and rechecks the
+closed issue and evidence before Project Done. A drift or failed close does not
+write Done. An interrupted write resumes against the same valid record; a later
+status repair rechecks the live body and record. No issue body is rewritten.
+
 ## Convergence record
 
 Before a structured PBI gets a draft PR, `submit-draft-pr` compares the
