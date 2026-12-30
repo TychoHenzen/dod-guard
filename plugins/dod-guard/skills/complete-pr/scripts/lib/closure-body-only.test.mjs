@@ -16,7 +16,12 @@ const NUMBER = 333;
 const SCOPE = "Keep a dated friction record entirely in this issue; no code changes.";
 const ENTRY = "Observed failure: slow launch; workaround: wait; durable fix: none; verify by test log.";
 const CRITERION = "Record the failure, workaround, durable fix and verification.";
-const BODY = `<!-- archon:spec kind=chore -->\n\n## Request\n${SCOPE}\n\n## Acceptance criteria\n- [ ] ${CRITERION}\n\n## Entries\n${ENTRY}`;
+const BODY = [
+  "<!-- archon:spec kind=chore -->",
+  `## Request\n${SCOPE}`,
+  `## Acceptance criteria\n- [ ] ${CRITERION}`,
+  `## Entries\n${ENTRY}`,
+].join("\n\n");
 function fixture() {
   const target = { ...issue(NUMBER, { body: BODY }), blockedBy: [] };
   const snapshot = {

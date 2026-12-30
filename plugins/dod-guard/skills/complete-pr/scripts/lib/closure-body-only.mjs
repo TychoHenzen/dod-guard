@@ -37,6 +37,34 @@ function snapshotBodyOnlyError(context, number, record) {
   return null;
 }
 
+function existingRecordError(issue, record, existing) {
+  if (existing.error || (existing.record && !sameRecord(existing.record, record))) {
+    return "body-only closure evidence changed";
+  }
+  if (recordComments(issue.comments, "closure").length && !existing.record) {
+    return "another closure record already exists";
+  }
+  return null;
+}
+
+function closeOpenBodyOnly(context, number, record, issue) {
+  const item = itemFor(context.index, number);
+  if (issue.state !== "open" || itemStatus(item) !== "In Progress") {
+    return { error: "body-only completion requires an open In Progress issue", number };
+  }
+  return {
+    number,
+    close: {
+      issue: number,
+      itemId: item.id,
+      stateReason: "completed",
+      rule: "body-only",
+      bodyOnly: record,
+      comment: renderBodyOnly(record),
+    },
+  };
+}
+
 function bodyOnlyClose(context, record) {
   const number = record?.issue;
   if (!Number.isInteger(number) || number <= 0) throw new Error("body-only evidence needs a positive issue number");
@@ -44,31 +72,14 @@ function bodyOnlyClose(context, record) {
   if (error) return { error, number };
   const issue = issueFor(context.index, number);
   const existing = parseBodyOnly(issue.comments);
-  if (existing.error || (existing.record && !sameRecord(existing.record, record))) {
-    return { error: "body-only closure evidence changed", number };
-  }
-  if (recordComments(issue.comments, "closure").length && !existing.record) {
-    return { error: "another closure record already exists", number };
-  }
+  const recordError = existingRecordError(issue, record, existing);
+  if (recordError) return { error: recordError, number };
   if (issue.state === "closed") {
     return issue.state_reason === "completed" && existing.record
       ? { number }
       : { error: "issue was closed outside this body-only completion", number };
   }
-  if (issue.state !== "open" || itemStatus(itemFor(context.index, number)) !== "In Progress") {
-    return { error: "body-only completion requires an open In Progress issue", number };
-  }
-  return {
-    number,
-    close: {
-      issue: number,
-      itemId: itemFor(context.index, number).id,
-      stateReason: "completed",
-      rule: "body-only",
-      bodyOnly: record,
-      comment: renderBodyOnly(record),
-    },
-  };
+  return closeOpenBodyOnly(context, number, record, issue);
 }
 
 export { bodyOnlyClose, snapshotBodyOnlyError };

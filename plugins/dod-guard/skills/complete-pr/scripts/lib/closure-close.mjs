@@ -35,14 +35,18 @@ function confirmRoot(api, issue, delivery) {
   throw new ClosureStop(`root #${root} no longer verifies (${reason})`, { issue, root });
 }
 
-function requireBodyOnly(api, { number, bodyOnly }, { issue, comments }, requireRecord = false) {
-  const error = proofError(bodyOnly, { repository: api.repository, number, issue });
+function recordChanged(bodyOnly, comments, requireRecord) {
   const existing = parseBodyOnly(comments);
   const ordinary = parseCompletionRecord(comments);
+  if (existing.error || (existing.record && !sameRecord(existing.record, bodyOnly))) return true;
+  if (!existing.record && (requireRecord || recordComments(comments, "closure").length > 0)) return true;
+  return ordinary.error || ordinary.record;
+}
+
+function requireBodyOnly(api, { number, bodyOnly }, { issue, comments }, requireRecord = false) {
+  const error = proofError(bodyOnly, { repository: api.repository, number, issue });
   const relationChanged = issue?.sub_issues_summary?.total !== 0 || issue?.issue_dependencies_summary?.blocked_by !== 0;
-  const recordMismatch = existing.error || (existing.record && !sameRecord(existing.record, bodyOnly));
-  const recordMissing = !existing.record && (requireRecord || recordComments(comments, "closure").length > 0);
-  if (error || relationChanged || recordMismatch || recordMissing || ordinary.error || ordinary.record) {
+  if (error || relationChanged || recordChanged(bodyOnly, comments, requireRecord)) {
     throw new ClosureStop(
       `issue #${number} no longer verifies body-only acceptance (${error ?? "evidence record changed"})`,
       { issue: number },
