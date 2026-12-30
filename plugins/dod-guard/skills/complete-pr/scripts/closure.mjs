@@ -8,8 +8,8 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "../../../lib/args.mjs";
 import { COMMANDS } from "./lib/closure-commands.mjs";
 
-const USAGE = `usage: closure.mjs plan --snapshot=<file.json> [--hierarchy=<issue>]
-       closure.mjs apply --snapshot=<file.json> [--hierarchy=<issue>]
+const USAGE = `usage: closure.mjs plan --snapshot=<file.json> [--hierarchy=<issue>] [--body-evidence=<file.json>]
+       closure.mjs apply --snapshot=<file.json> [--hierarchy=<issue>] [--body-evidence=<file.json>]
        closure.mjs record --repository=<owner/name> --result=<complete-pr.json>
                           --handoff-file=<handoff-comment.md> [--children=<n,...>]
        closure.mjs record-legacy --repository=<owner/name> --pull=<n> --issue=<n>
@@ -34,6 +34,10 @@ one-object summary; without it the snapshot prints to stdout.
 record reads the acceptance matrix from the json block under ## Acceptance
 matrix in the handoff comment file; --children= with no value means no extra
 children.
+--body-evidence names an independently reviewed body-only evidence JSON; plan and
+apply restrict the operation to one issue, require the exact live body/proof,
+and verify the issue closed as completed before setting Project Done. It is not
+a fallback for an empty branch. See standards/project-workflow.md.
 record-legacy records PR, head and merge only, for a closed ticket delivered before
 the structured handoff existed. It refuses any ticket that has a structured handoff,
 and any ticket or pull request that does not verify, and it writes nothing on a refusal.

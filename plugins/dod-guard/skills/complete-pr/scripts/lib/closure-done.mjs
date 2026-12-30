@@ -1,10 +1,12 @@
 // Sets the Project Done status on a closed issue. Done is written only onto
 // an issue that is still closed, because the snapshot may be stale.
 import { writeProjectStatuses } from "../project-status.mjs";
+import { confirmBodyOnlyClosed } from "./closure-close.mjs";
 import { readIssue } from "./closure-github.mjs";
 import { ClosureStop } from "./closure-stop.mjs";
 
-function writeDone({ runner, project, steps }, close) {
+function writeDone({ runner, project, steps, repository }, close) {
+  if (close.bodyOnly) confirmBodyOnlyClosed({ runner, repository }, close);
   writeProjectStatuses({
     owner: project.owner,
     projectNumber: project.number,

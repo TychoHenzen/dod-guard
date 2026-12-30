@@ -3,10 +3,11 @@
 // own module; this one orders them and adds the unverified-close and delivery reports.
 
 import { issueFor, itemFor, itemStatus } from "../../../../lib/closure-index.mjs";
+import { bodyOnlyClose } from "./closure-body-only.mjs";
 import { createContext } from "./closure-context.mjs";
 import { isOpen } from "./closure-delivery.mjs";
 import { closureEvidence } from "./closure-evidence.mjs";
-import { holdSummary, planned } from "./closure-holds.mjs";
+import { addHold, admitClose, holdSummary, planned } from "./closure-holds.mjs";
 import { planHierarchy } from "./closure-plan-hierarchy.mjs";
 import { planReplacedOriginal, replacedOriginals } from "./closure-plan-originals.mjs";
 import { statusRepairs } from "./closure-plan-repairs.mjs";
@@ -67,8 +68,24 @@ function deliverySummaries(context) {
 
 // options.hierarchy names one issue that refinement asks to close as a pure
 // hierarchy record; without it the plan never closes an issue as not_planned.
-function planClosures(snapshot, { hierarchy = null } = {}) {
+function planClosures(snapshot, { hierarchy = null, bodyOnly = null } = {}) {
   const context = createContext(snapshot);
+  if (bodyOnly !== null) {
+    const result = bodyOnlyClose(context, bodyOnly);
+    if (context.holds.some((hold) => hold.issue === null))
+      result.error = "body-only closure refused: global snapshot hold";
+    if (result.error) addHold(context, result.number, [result.error]);
+    else if (result.close) admitClose(context, result.close);
+    return {
+      repository: context.index.repository,
+      holdSummary: holdSummary(context.holds),
+      closes: context.closes,
+      statusRepairs: result.error ? [] : statusRepairs(context).filter((entry) => entry.issue === result.number),
+      holds: context.holds,
+      reports: unverifiedClosed(context),
+      deliveries: deliverySummaries(context),
+    };
+  }
   for (const original of replacedOriginals(context)) {
     planReplacedOriginal(context, original);
   }

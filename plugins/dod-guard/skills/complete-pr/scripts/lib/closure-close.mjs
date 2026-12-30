@@ -1,6 +1,7 @@
 // Closes one planned issue: comment, close, readback. A replaced original also
 // re-reads every root first, so the close never rests on the snapshot alone.
 
+import { parseBodyOnly, proofError, sameRecord } from "./closure-body-proof.mjs";
 import { confirmSplits } from "./closure-confirm-split.mjs";
 import { closeIssue, gh, postComment, readComments, readIssue } from "./closure-github.mjs";
 import { parseCompletionRecord, recordComments } from "./closure-records.mjs";
@@ -34,9 +35,26 @@ function confirmRoot(api, issue, delivery) {
   throw new ClosureStop(`root #${root} no longer verifies (${reason})`, { issue, root });
 }
 
-function readState(api, number) {
+function requireBodyOnly(api, { number, bodyOnly }, { issue, comments }, requireRecord = false) {
+  const error = proofError(bodyOnly, { repository: api.repository, number, issue });
+  const existing = parseBodyOnly(comments);
+  const ordinary = parseCompletionRecord(comments);
+  const relationChanged = issue?.sub_issues_summary?.total !== 0 || issue?.issue_dependencies_summary?.blocked_by !== 0;
+  const recordMismatch = existing.error || (existing.record && !sameRecord(existing.record, bodyOnly));
+  const recordMissing = !existing.record && (requireRecord || recordComments(comments, "closure").length > 0);
+  if (error || relationChanged || recordMismatch || recordMissing || ordinary.error || ordinary.record) {
+    throw new ClosureStop(
+      `issue #${number} no longer verifies body-only acceptance (${error ?? "evidence record changed"})`,
+      { issue: number },
+    );
+  }
+}
+
+function readState(api, number, bodyOnly = null, requireRecord = false) {
   const issue = readIssue(api, number);
-  const evidence = recordComments(readComments(api, number), "closure");
+  const comments = readComments(api, number);
+  if (bodyOnly) requireBodyOnly(api, { number, bodyOnly }, { issue, comments }, requireRecord);
+  const evidence = recordComments(comments, "closure");
   return { state: issue?.state ?? null, stateReason: issue?.state_reason ?? null, evidenceComments: evidence.length };
 }
 
@@ -57,7 +75,7 @@ function requireClosedAsPlanned(after, close) {
 }
 
 function writeClose({ steps, ...api }, close) {
-  const before = readState(api, close.issue);
+  const before = readState(api, close.issue, close.bodyOnly);
   if (close.rule === "replaced-original") {
     confirmSplits(api, close);
     for (const delivery of close.roots) {
@@ -71,12 +89,22 @@ function writeClose({ steps, ...api }, close) {
     steps.push({ issue: close.issue, step: "comment" });
   }
   if (before.state !== "closed") {
+    if (close.bodyOnly) {
+      const verified = readState(api, close.issue, close.bodyOnly, true);
+      if (verified.state !== "open")
+        throw new ClosureStop(`issue #${close.issue} state changed before close`, verified);
+    }
     closeIssue(api, close.issue, close.stateReason);
     steps.push({ issue: close.issue, step: "close" });
   }
-  const after = readState(api, close.issue);
+  const after = readState(api, close.issue, close.bodyOnly, Boolean(close.bodyOnly));
   steps.push({ issue: close.issue, step: "readback" });
   requireClosedAsPlanned(after, close);
 }
 
-export { writeClose };
+function confirmBodyOnlyClosed(api, close) {
+  const state = readState(api, close.issue, close.bodyOnly, true);
+  requireClosedAsPlanned(state, close);
+}
+
+export { confirmBodyOnlyClosed, writeClose };

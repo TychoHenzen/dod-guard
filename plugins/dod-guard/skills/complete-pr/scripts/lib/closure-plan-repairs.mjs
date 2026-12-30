@@ -2,6 +2,7 @@
 // planned Status write only; closure-apply.mjs performs it.
 
 import { issueFor, itemFor, itemStatus, statusUnreadable } from "../../../../lib/closure-index.mjs";
+import { parseBodyOnly } from "./closure-body-proof.mjs";
 import { isOpen } from "./closure-delivery.mjs";
 import { closureEvidence, recordGroup } from "./closure-evidence.mjs";
 import { admitWrite, planned } from "./closure-holds.mjs";
@@ -37,6 +38,13 @@ function recordedDeliveryAwaitsDone(context, number) {
 // whoever closed it. A completed close needs evidence this run can verify: a closure comment
 // this helper posted, or the issue's own completion record with its delivery verified.
 function repairKind(context, number, issue) {
+  const bodyOnly = parseBodyOnly(issue.comments);
+  if (bodyOnly.error) return null;
+  if (bodyOnly.record) {
+    return helperMadeVerifiedClose(context, number, issue)
+      ? { stateReason: "completed", bodyOnly: bodyOnly.record }
+      : null;
+  }
   if (issue.state_reason === "not_planned") return { stateReason: "not_planned" };
   if (helperMadeVerifiedClose(context, number, issue)) return {};
   if (issue.state_reason === "completed" && recordedDeliveryAwaitsDone(context, number)) {
