@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { COMMANDS } from "./closure-commands.mjs";
-import { NUMBER, fixture, runnerFor } from "./harness/closure-body-only-fixture.mjs";
+import { fixture, NUMBER, runnerFor } from "./harness/closure-body-only-fixture.mjs";
 import { fakeGitHub } from "./harness/closure-fake-github.mjs";
 
 test("explicit CLI evidence file rejects null and does not fall through to ordinary closures", (t) => {

@@ -1,7 +1,7 @@
 // Body-only closure record serialization and validation; no provider writes.
 import { recordPrefix } from "../../../../lib/comment-record.mjs";
 import { jsonBlock } from "../../../../lib/record-readers.mjs";
-import { RECORD_KINDS, parseCompletionRecord, recordComments } from "./closure-records.mjs";
+import { parseCompletionRecord, RECORD_KINDS, recordComments } from "./closure-records.mjs";
 
 const MARKER = "<!-- dod-guard-body-only-closure -->";
 const PREFIX = `${recordPrefix(RECORD_KINDS.closure)}\n\n${MARKER}`;

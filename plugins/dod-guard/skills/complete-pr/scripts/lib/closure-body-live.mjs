@@ -1,7 +1,7 @@
 // Live issue and record verification for explicitly reviewed body-only closure.
 import { snapshotBodyOnlyError } from "./closure-body-only.mjs";
-import { isOpen } from "./closure-delivery.mjs";
 import { parseBodyOnly, proofError, sameRecord } from "./closure-body-proof.mjs";
+import { isOpen } from "./closure-delivery.mjs";
 import { parseCompletionRecord, recordComments } from "./closure-records.mjs";
 import { ClosureStop } from "./closure-stop.mjs";
 

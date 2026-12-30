@@ -54,4 +54,4 @@ function runnerFor(github, after = () => {}) {
   };
 }
 
-export { NUMBER, BODY, ENTRY, CRITERION, fixture, runnerFor };
+export { BODY, CRITERION, ENTRY, fixture, NUMBER, runnerFor };

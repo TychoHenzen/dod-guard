@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { applyClosures } from "./closure-apply.mjs";
 import { planClosures } from "./closure-plan.mjs";
-import { BODY, CRITERION, ENTRY, NUMBER, fixture, runnerFor } from "./harness/closure-body-only-fixture.mjs";
+import { BODY, CRITERION, ENTRY, fixture, NUMBER, runnerFor } from "./harness/closure-body-only-fixture.mjs";
 import { REPOSITORY } from "./harness/closure-deliveries.mjs";
 import { item } from "./harness/closure-entries.mjs";
 import { mutating } from "./harness/closure-fake-calls.mjs";
