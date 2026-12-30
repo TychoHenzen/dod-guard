@@ -112,7 +112,7 @@ function claimedEvidence(context, number, issue, seen, purpose) {
   return { verified: missing.length === 0, missing };
 }
 
-function issueEvidence(context, number, seen, purpose) {
+function issueEvidence(context, number, { seen, purpose }) {
   const issue = issueFor(context.index, number);
   const own = parseCompletionRecord(issue?.comments);
   if (own.error) return { verified: false, missing: [own.error] };
@@ -133,7 +133,7 @@ function closureEvidence(context, number, { seen = new Set(), purpose = "justifi
   seen.add(number);
   const roots = context.rootsOf(number);
   if (roots.length > 0) return rootEvidence(context, roots, seen);
-  return issueEvidence(context, number, seen, purpose);
+  return issueEvidence(context, number, { seen, purpose });
 }
 
 export { closureEvidence, hierarchyReasons, parentReasons, recordGroup };
