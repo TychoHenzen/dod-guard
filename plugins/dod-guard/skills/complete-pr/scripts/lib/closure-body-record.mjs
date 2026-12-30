@@ -45,4 +45,18 @@ function readClosureRecords(comments) {
   return { ordinary: ordinary.record, bodyOnly: bodyOnly.record };
 }
 
-export { parseBodyOnly, readClosureRecords, renderBodyOnly, sameRecord };
+function existingRecordError(issue, record, existing) {
+  if (existing.error || (existing.record && !sameRecord(existing.record, record))) {
+    return "body-only closure evidence changed";
+  }
+  if (recordComments(issue.comments, "closure").length && !existing.record) {
+    return "another closure record already exists";
+  }
+  return null;
+}
+
+function hasClosureEvidence(issue) {
+  return recordComments(issue?.comments, "closure").length > 0;
+}
+
+export { existingRecordError, hasClosureEvidence, parseBodyOnly, readClosureRecords, renderBodyOnly, sameRecord };

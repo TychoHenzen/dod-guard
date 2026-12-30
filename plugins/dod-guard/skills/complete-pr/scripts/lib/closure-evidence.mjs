@@ -10,10 +10,10 @@ import {
   pullFor,
 } from "../../../../lib/closure-index.mjs";
 import { bodyOnlyEvidence } from "./closure-body-live.mjs";
-import { readClosureRecords } from "./closure-body-record.mjs";
+import { hasClosureEvidence, readClosureRecords } from "./closure-body-record.mjs";
 import { isOpen } from "./closure-delivery.mjs";
 import { planned } from "./closure-holds.mjs";
-import { parseCompletionRecord, recordComments } from "./closure-records.mjs";
+import { parseCompletionRecord } from "./closure-records.mjs";
 import { proveRoots } from "./closure-replacement-proof.mjs";
 
 // ASSUMPTION: an unchecked criterion that names one of the issue's own
@@ -36,10 +36,6 @@ function recordGroup(context, number, record) {
   const parent = parentNumberOf(context.index, number);
   const parentRecord = parent === null ? null : parseCompletionRecord(issueFor(context.index, parent)?.comments).record;
   return parentRecord?.pullRequest === record.pullRequest ? parent : number;
-}
-
-function hasClosureEvidence(issue) {
-  return recordComments(issue?.comments, "closure").length > 0;
 }
 
 function childReason(context, child, seen) {

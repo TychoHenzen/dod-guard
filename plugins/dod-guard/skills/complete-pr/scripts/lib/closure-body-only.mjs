@@ -7,8 +7,9 @@ import {
   itemStatus,
   parentNumberOf,
 } from "../../../../lib/closure-index.mjs";
-import { parseBodyOnly, proofError, renderBodyOnly, sameRecord } from "./closure-body-proof.mjs";
-import { parseCompletionRecord, recordComments } from "./closure-records.mjs";
+import { parseBodyOnly, proofError, renderBodyOnly } from "./closure-body-proof.mjs";
+import { existingRecordError } from "./closure-body-record.mjs";
+import { parseCompletionRecord } from "./closure-records.mjs";
 
 function readableUnlinkedItem(context, number) {
   const item = itemFor(context.index, number);
@@ -46,16 +47,6 @@ function blockerOrRecordError(issue) {
   }
   const ordinary = parseCompletionRecord(issue.comments);
   if (ordinary.error || ordinary.record) return "body-only closure conflicts with ordinary completion evidence";
-  return null;
-}
-
-function existingRecordError(issue, record, existing) {
-  if (existing.error || (existing.record && !sameRecord(existing.record, record))) {
-    return "body-only closure evidence changed";
-  }
-  if (recordComments(issue.comments, "closure").length && !existing.record) {
-    return "another closure record already exists";
-  }
   return null;
 }
 
