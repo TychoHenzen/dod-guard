@@ -35,8 +35,12 @@ function rowMatches(row, criterion, content) {
   );
 }
 
+function matchesIdentity(record, repository, number) {
+  return record?.kind === "body-only" && record.repository === repository && record.issue === number;
+}
+
 function identityError(record, { repository, number, issue }) {
-  if (record?.kind !== "body-only" || record.repository !== repository || record.issue !== number) {
+  if (!matchesIdentity(record, repository, number)) {
     return "body-only evidence identity mismatch";
   }
   const sameIssue = issue?.number === number && recordRepository(issue)?.toLowerCase() === repository.toLowerCase();
@@ -44,12 +48,16 @@ function identityError(record, { repository, number, issue }) {
   return null;
 }
 
+function coversCriteria(record, criteria) {
+  return Boolean(criteria.length && Array.isArray(record.criteria) && record.criteria.length === criteria.length);
+}
+
 function criteriaError(record, body) {
   const criteria = acceptanceCriteria(body);
   const content = contentOutsideCriteria(body);
   if (!exactExcerpt(record.scopeExcerpt, content))
     return "body-only scope excerpt not found outside the acceptance checklist";
-  if (!(criteria.length && Array.isArray(record.criteria)) || record.criteria.length !== criteria.length) {
+  if (!coversCriteria(record, criteria)) {
     return "body-only evidence does not cover every acceptance criterion";
   }
   return criteria.every((criterion, index) => rowMatches(record.criteria[index], criterion, content))
@@ -67,14 +75,22 @@ function proofError(record, { repository, number, issue }) {
   return criteriaError(record, issue.body);
 }
 
+function hasExactPrefix(comment) {
+  return String(comment.body).replace(/\r\n/g, "\n").startsWith(`${PREFIX}\n`);
+}
+
 function parseBodyOnly(comments) {
   const closures = recordComments(comments, "closure");
   const marked = closures.filter((comment) => String(comment.body).includes(MARKER));
   if (!marked.length) return { record: null };
-  if (closures.length !== 1 || !String(marked[0].body).replace(/\r\n/g, "\n").startsWith(`${PREFIX}\n`)) {
+  if (closures.length !== 1 || !hasExactPrefix(marked[0])) {
     return { error: "ambiguous body-only closure record" };
   }
-  const block = jsonBlock(marked[0].body);
+  return parseBlock(marked[0]);
+}
+
+function parseBlock(comment) {
+  const block = jsonBlock(comment.body);
   if (block.error || block.value?.kind !== "body-only") {
     return { error: `body-only closure record ${block.error ?? "has wrong kind"}` };
   }

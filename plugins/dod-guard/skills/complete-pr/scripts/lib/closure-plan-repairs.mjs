@@ -45,6 +45,10 @@ function repairKind(context, number, issue) {
       ? { stateReason: "completed", bodyOnly: bodyOnly.record }
       : null;
   }
+  return ordinaryRepairKind(context, number, issue);
+}
+
+function ordinaryRepairKind(context, number, issue) {
   if (issue.state_reason === "not_planned") return { stateReason: "not_planned" };
   if (helperMadeVerifiedClose(context, number, issue)) return {};
   if (issue.state_reason === "completed" && recordedDeliveryAwaitsDone(context, number)) {

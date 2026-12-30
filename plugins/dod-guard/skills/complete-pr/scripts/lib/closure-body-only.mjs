@@ -10,14 +10,22 @@ import {
 import { parseBodyOnly, proofError, renderBodyOnly, sameRecord } from "./closure-body-proof.mjs";
 import { parseCompletionRecord, recordComments } from "./closure-records.mjs";
 
-function topologyError(context, number) {
+function readableUnlinkedItem(context, number) {
   const item = itemFor(context.index, number);
   const pulls = fieldValue(item, "Linked pull requests");
-  if (!(item?.id && Array.isArray(pulls)) || pulls.length) {
+  return Boolean(item?.id && Array.isArray(pulls) && pulls.length === 0);
+}
+
+function standaloneLeaf(context, number) {
+  const leaf = childNumbers(context.index, number)?.length === 0 && parentNumberOf(context.index, number) === null;
+  return leaf && !context.rootsOf(number).length && !context.roots.has(number);
+}
+
+function topologyError(context, number) {
+  if (!readableUnlinkedItem(context, number)) {
     return "body-only closure requires one readable Project item and no linked pull requests";
   }
-  const leaf = childNumbers(context.index, number)?.length === 0 && parentNumberOf(context.index, number) === null;
-  if (!leaf || context.rootsOf(number).length || context.roots.has(number)) {
+  if (!standaloneLeaf(context, number)) {
     return "body-only closure requires a standalone leaf with no supersedes relationship";
   }
   return null;
@@ -29,6 +37,10 @@ function snapshotBodyOnlyError(context, number, record) {
   if (proof) return proof;
   const topology = topologyError(context, number);
   if (topology) return topology;
+  return blockerOrRecordError(issue);
+}
+
+function blockerOrRecordError(issue) {
   if (!Array.isArray(issue.blockedBy) || issue.blockedBy.length) {
     return "body-only closure requires a readable empty blocker list";
   }
@@ -47,7 +59,7 @@ function existingRecordError(issue, record, existing) {
   return null;
 }
 
-function closeOpenBodyOnly(context, number, record, issue) {
+function closeOpenBodyOnly(context, number, { record, issue }) {
   const item = itemFor(context.index, number);
   if (issue.state !== "open" || itemStatus(item) !== "In Progress") {
     return { error: "body-only completion requires an open In Progress issue", number };
@@ -79,7 +91,7 @@ function bodyOnlyClose(context, record) {
       ? { number }
       : { error: "issue was closed outside this body-only completion", number };
   }
-  return closeOpenBodyOnly(context, number, record, issue);
+  return closeOpenBodyOnly(context, number, { record, issue });
 }
 
 export { bodyOnlyClose, snapshotBodyOnlyError };

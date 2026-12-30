@@ -4,62 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { applyClosures } from "./closure-apply.mjs";
-import { bodyHash } from "./closure-body-proof.mjs";
 import { COMMANDS } from "./closure-commands.mjs";
 import { planClosures } from "./closure-plan.mjs";
-import { PROJECT, REPOSITORY } from "./harness/closure-deliveries.mjs";
-import { issue, item } from "./harness/closure-entries.mjs";
+import { BODY, CRITERION, ENTRY, NUMBER, fixture, runnerFor } from "./harness/closure-body-only-fixture.mjs";
+import { REPOSITORY } from "./harness/closure-deliveries.mjs";
+import { item } from "./harness/closure-entries.mjs";
 import { mutating } from "./harness/closure-fake-calls.mjs";
 import { fakeGitHub } from "./harness/closure-fake-github.mjs";
-
-const NUMBER = 333;
-const SCOPE = "Keep a dated friction record entirely in this issue; no code changes.";
-const ENTRY = "Observed failure: slow launch; workaround: wait; durable fix: none; verify by test log.";
-const CRITERION = "Record the failure, workaround, durable fix and verification.";
-const BODY = [
-  "<!-- archon:spec kind=chore -->",
-  `## Request\n${SCOPE}`,
-  `## Acceptance criteria\n- [ ] ${CRITERION}`,
-  `## Entries\n${ENTRY}`,
-].join("\n\n");
-function fixture() {
-  const target = { ...issue(NUMBER, { body: BODY }), blockedBy: [] };
-  const snapshot = {
-    repository: REPOSITORY,
-    defaultBranch: "master",
-    project: PROJECT,
-    items: [item(NUMBER, "In Progress")],
-    issues: [target],
-    pullRequests: [],
-  };
-  const evidence = {
-    kind: "body-only",
-    repository: REPOSITORY,
-    issue: NUMBER,
-    bodySha256: bodyHash(BODY),
-    scopeExcerpt: SCOPE,
-    criteria: [
-      { criterion: CRITERION, reason: "The dated record explicitly covers all requested fields.", excerpts: [ENTRY] },
-    ],
-  };
-  return { snapshot, evidence };
-}
-function runnerFor(github, after = () => {}) {
-  return (args) => {
-    const result = github.runner(args);
-    if (args[0] === "api" && args[1] === `repos/${REPOSITORY}/issues/${NUMBER}`) {
-      const object = JSON.parse(result.stdout);
-      result.stdout = JSON.stringify({
-        ...object,
-        repository: REPOSITORY,
-        sub_issues_summary: { total: 0 },
-        issue_dependencies_summary: { blocked_by: 0 },
-      });
-    }
-    after(args);
-    return result;
-  };
-}
 
 test("explicit body-only evidence closes, reads back, then sets Done", () => {
   const { snapshot, evidence } = fixture();

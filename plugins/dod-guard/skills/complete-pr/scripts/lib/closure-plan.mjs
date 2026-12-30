@@ -68,24 +68,19 @@ function deliverySummaries(context) {
 
 // options.hierarchy names one issue that refinement asks to close as a pure
 // hierarchy record; without it the plan never closes an issue as not_planned.
-function planClosures(snapshot, { hierarchy = null, bodyOnly = null } = {}) {
-  const context = createContext(snapshot);
-  if (bodyOnly !== null) {
-    const result = bodyOnlyClose(context, bodyOnly);
-    if (context.holds.some((hold) => hold.issue === null))
-      result.error = "body-only closure refused: global snapshot hold";
-    if (result.error) addHold(context, result.number, [result.error]);
-    else if (result.close) admitClose(context, result.close);
-    return {
-      repository: context.index.repository,
-      holdSummary: holdSummary(context.holds),
-      closes: context.closes,
-      statusRepairs: result.error ? [] : statusRepairs(context).filter((entry) => entry.issue === result.number),
-      holds: context.holds,
-      reports: unverifiedClosed(context),
-      deliveries: deliverySummaries(context),
-    };
+function planBodyOnly(context, evidence) {
+  const result = bodyOnlyClose(context, evidence);
+  if (context.holds.some((hold) => hold.issue === null))
+    result.error = "body-only closure refused: global snapshot hold";
+  if (result.error) {
+    addHold(context, result.number, [result.error]);
+    return [];
   }
+  if (result.close) admitClose(context, result.close);
+  return statusRepairs(context).filter((entry) => entry.issue === result.number);
+}
+
+function planOrdinary(context, hierarchy) {
   for (const original of replacedOriginals(context)) {
     planReplacedOriginal(context, original);
   }
@@ -93,11 +88,17 @@ function planClosures(snapshot, { hierarchy = null, bodyOnly = null } = {}) {
     planHierarchy(context, hierarchy);
   }
   walkParents(context);
+  return statusRepairs(context);
+}
+
+function planClosures(snapshot, { hierarchy = null, bodyOnly = null } = {}) {
+  const context = createContext(snapshot);
+  const repairs = bodyOnly === null ? planOrdinary(context, hierarchy) : planBodyOnly(context, bodyOnly);
   return {
     repository: context.index.repository,
     holdSummary: holdSummary(context.holds),
     closes: context.closes,
-    statusRepairs: statusRepairs(context),
+    statusRepairs: repairs,
     holds: context.holds,
     reports: unverifiedClosed(context),
     deliveries: deliverySummaries(context),
