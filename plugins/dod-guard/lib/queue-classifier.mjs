@@ -20,7 +20,14 @@ import {
 } from "./closure-index.mjs";
 import { collectingFrictionLog } from "./friction-log.mjs";
 import { branchesOf } from "./queue-branches.mjs";
-import { firstDecision, hold, parkedDecision, readyDecision, supersededDecision } from "./queue-readiness.mjs";
+import {
+  firstDecision,
+  hold,
+  parkedDecision,
+  readyDecision,
+  resumeUnlessBlocked,
+  supersededDecision,
+} from "./queue-readiness.mjs";
 import { sameRepository } from "./repository-identity.mjs";
 import { requiredChecksComplete } from "./required-checks-verdict.mjs";
 import { snapshotSupersedes } from "./supersedes-snapshot.mjs";
@@ -112,20 +119,20 @@ function pullRequestReasons(pullRequests) {
 
 // /next-ticket moves only the parent to In Progress; its children stay Todo
 // until /complete-pr finalizes them, so that drift is expected here.
-function resumableDecision(reasons, records) {
+function resumableDecision(reasons, records, context) {
   const statuses = new Set(records.map(({ projectStatus }) => projectStatus));
   const root = records.find(({ parentIssueNumber }) => parentIssueNumber === null);
   if (root?.projectStatus !== "In Progress") return null;
   if (![...statuses].every((status) => ["In Progress", "Todo"].includes(status))) return null;
   const expected = (reason) => RESUMABLE_REASONS.has(reason) || reason.startsWith("Project status drift: ");
   if (!reasons.every(expected)) return null;
-  return {
+  return resumeUnlessBlocked(records, context, {
     kind: "in-progress",
     eligible: true,
     status: "In Progress",
     openPullRequest: reasons.includes(OPEN_PULL_REQUEST),
     reasons: [],
-  };
+  });
 }
 
 const PARENT_GAP_ANCHORS = ["contradictory parent for issue #", "child issue #"];
@@ -224,7 +231,7 @@ function unmergedDecision(records, context, evidence) {
     () => closedIssueDecision(records, evidence.reasons, context),
     () => parkedDecision(records),
     () => supersededDecision(records, context),
-    () => resumableDecision(evidence.reasons, records),
+    () => resumableDecision(evidence.reasons, records, context),
     () => queueDecision(records, context, evidence),
   ]);
 }
