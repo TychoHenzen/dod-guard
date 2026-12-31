@@ -46,7 +46,8 @@ export class GitHubClient extends GitHubCiClient {
   }
 
   mergePullRequest(pullNumber, expectedHead, { method, title, body } = {}) {
-    return mergePullRequest({ repository: this.repository, pullNumber, expectedHead, method, title, body }, this.#commandRunner);
+    const target = { repository: this.repository, pullNumber, expectedHead, method, title, body };
+    return mergePullRequest(target, this.#commandRunner);
   }
 
   updateBranch(pullNumber, expectedHead) {

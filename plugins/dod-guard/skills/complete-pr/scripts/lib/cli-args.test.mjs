@@ -67,7 +67,15 @@ test("leaves --no-linked-issue off unless it is requested", () => {
 });
 
 test("accepts an explicit squash only for normal completion", () => {
-  const flags = ["--squash", "--squash-title", "Clean title", "--squash-body", "Clean body", "--exclude-ancestor", HEAD];
+  const flags = [
+    "--squash",
+    "--squash-title",
+    "Clean title",
+    "--squash-body",
+    "Clean body",
+    "--exclude-ancestor",
+    HEAD,
+  ];
   assert.equal(parseArguments([...PUSHED, "--ordinary", ...flags]).squash, true);
   assert.equal(parseArguments([...PUSHED, "--ordinary", "--squash"]), null);
   assert.equal(parseArguments([...BASE, "--recover-merged", "--ordinary", "--squash"]), null);

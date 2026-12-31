@@ -285,10 +285,22 @@ test("explicit squash pins the accepted head and includes only the approved clea
   const { calls, runner } = mergeRunner(jsonResponse({ merged: true, sha: "squash-sha" }));
   const clean = { title: "Clean guarded delivery", body: "Verified final changes." };
   mergePullRequest({ ...guardedPull, ...clean, method: "squash" }, runner);
-  assert.deepEqual(calls, [[
-    "api", "--method", "PUT", "repos/owner/repo/pulls/24/merge", "-f", "sha=head-1",
-    "-f", "merge_method=squash", "-f", `commit_title=${clean.title}`, "-f", `commit_message=${clean.body}`,
-  ]]);
+  assert.deepEqual(calls, [
+    [
+      "api",
+      "--method",
+      "PUT",
+      "repos/owner/repo/pulls/24/merge",
+      "-f",
+      "sha=head-1",
+      "-f",
+      "merge_method=squash",
+      "-f",
+      `commit_title=${clean.title}`,
+      "-f",
+      `commit_message=${clean.body}`,
+    ],
+  ]);
   const normal = mergeRunner(jsonResponse({ merged: true, sha: "merge-sha" }));
   mergePullRequest(guardedPull, normal.runner);
   assert.deepEqual(normal.calls[0].slice(-4), ["-f", "sha=head-1", "-f", "merge_method=merge"]);
@@ -296,7 +308,9 @@ test("explicit squash pins the accepted head and includes only the approved clea
 
 test("squash without explicit message or unsupported method makes no provider request", () => {
   const { calls, runner } = mergeRunner(jsonResponse({ merged: true }));
-  assert.throws(() => mergePullRequest({ ...guardedPull, method: "squash" }, runner), { code: "squash_message_missing" });
+  assert.throws(() => mergePullRequest({ ...guardedPull, method: "squash" }, runner), {
+    code: "squash_message_missing",
+  });
   assert.throws(() => mergePullRequest({ ...guardedPull, method: "rebase" }, runner), { code: "invalid_merge_method" });
   assert.equal(calls.length, 0);
 });

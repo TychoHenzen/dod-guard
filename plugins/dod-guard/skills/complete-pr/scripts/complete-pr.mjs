@@ -32,7 +32,16 @@ function run(invocation) {
     return recoverMergedPullRequest(client, { completion, dryRun, localGit, noLinkedIssue });
   }
   const { squash, squashTitle, squashBody, excludeAncestor } = invocation;
-  return completePullRequest(client, { completion, localGit, noLinkedIssue, pushedHead, squash, squashTitle, squashBody, excludeAncestor });
+  return completePullRequest(client, {
+    completion,
+    localGit,
+    noLinkedIssue,
+    pushedHead,
+    squash,
+    squashTitle,
+    squashBody,
+    excludeAncestor,
+  });
 }
 
 function reportFailure(error) {

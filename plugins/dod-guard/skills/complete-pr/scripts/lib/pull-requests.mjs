@@ -1,12 +1,8 @@
 // Pull requests of one repository: read, refs, ready, merge, and base update.
 import { CompletionError } from "./completion-error.mjs";
-import {
-  errorMessage,
-  ghJson,
-  githubResponseContractError,
-  githubResponseError,
-  isHttpNotFound,
-} from "./gh-runner.mjs";
+import { ghJson, githubResponseContractError, githubResponseError, isHttpNotFound } from "./gh-runner.mjs";
+
+import { mergeGuardedPull } from "./pull-merge.mjs";
 
 const PULL_REQUEST_REF_KINDS = new Set(["head", "merge"]);
 
@@ -17,31 +13,6 @@ const READY_MUTATION = [
   "}",
   "}",
 ].join(" ");
-
-// A guardedPull names one pull request and the head SHA the caller trusts: { repository, pullNumber, expectedHead }.
-function readMergeAfterFailure({ repository, pullNumber, expectedHead }, error, commandRunner) {
-  let pullRequest;
-  try {
-    pullRequest = readPullRequest(repository, pullNumber, commandRunner);
-  } catch (readError) {
-    throw new CompletionError(
-      "merge_ambiguous",
-      `Merge failed (${errorMessage(error)}); pull request readback failed (${errorMessage(readError)}).`,
-      { cause: readError },
-    );
-  }
-  if (pullRequest.state === "MERGED") {
-    if (pullRequest.headSha !== expectedHead) {
-      throw new CompletionError(
-        "unexpected_head_change",
-        `Pull request head changed from ${expectedHead} to ${pullRequest.headSha}.`,
-        { cause: error },
-      );
-    }
-    return { merged: true, sha: pullRequest.mergeCommitSha };
-  }
-  throw error;
-}
 
 function normalizePullRequestRefs(data, pullNumber, endpoint) {
   if (!Array.isArray(data)) {
@@ -164,42 +135,8 @@ export function markReady(repository, pullNumber, commandRunner) {
   }
 }
 
-function squashMessageFields({ title, body }, method) {
-  if (method !== "squash") return [];
-  if (!(title?.trim() && body?.trim())) throw new CompletionError("squash_message_missing", "Explicit squash message required.");
-  return ["-f", `commit_title=${title}`, "-f", `commit_message=${body}`];
-}
-
 export function mergePullRequest(guardedPull, commandRunner) {
-  const { repository, pullNumber, expectedHead, method = "merge" } = guardedPull;
-  if (!["merge", "squash"].includes(method)) throw new CompletionError("invalid_merge_method", "Unknown merge method.");
-  const message = squashMessageFields(guardedPull, method);
-  let data;
-  try {
-    ({ data } = ghJson(
-      [
-        "api",
-        "--method",
-        "PUT",
-        `repos/${repository}/pulls/${pullNumber}/merge`,
-        "-f",
-        `sha=${expectedHead}`,
-        "-f",
-        `merge_method=${method}`,
-        ...message,
-      ],
-      [0],
-      commandRunner,
-    ));
-  } catch (error) {
-    return readMergeAfterFailure(guardedPull, error, commandRunner);
-  }
-
-  if (data?.merged !== true) {
-    const message = data?.message ?? `Pull request #${pullNumber} was not merged.`;
-    throw new CompletionError("merge_failed", message);
-  }
-  return data;
+  return mergeGuardedPull(guardedPull, commandRunner, readPullRequest);
 }
 
 export function updateBranch({ repository, pullNumber, expectedHead }, commandRunner) {

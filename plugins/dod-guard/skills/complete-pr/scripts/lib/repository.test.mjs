@@ -5,7 +5,9 @@ import { enableRepositoryAutoMerge, readRepository } from "./repository.mjs";
 
 test("getRepository maps the repository settings", () => {
   const calls = [];
-  let stdout = '{"allow_auto_merge":true,"allow_squash_merge":true,"permissions":{"push":true},"default_branch":"main","full_name":"owner/repo"}';
+  let stdout =
+    '{"allow_auto_merge":true,"allow_squash_merge":true,"permissions":{"push":true},' +
+    '"default_branch":"main","full_name":"owner/repo"}';
   const runner = (args) => {
     calls.push(args);
     return okResponse(stdout);

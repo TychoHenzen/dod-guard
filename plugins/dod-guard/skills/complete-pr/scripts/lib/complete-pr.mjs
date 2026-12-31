@@ -3,6 +3,7 @@ import { createCiRecovery, ensureCiWorkflowRun } from "./ci-workflow-gate.mjs";
 import { requireClosingIssue } from "./closing-issue-gate.mjs";
 import { stop } from "./completion-error.mjs";
 import { syncBehindBranch, syncHeadMissingBaseCommits } from "./guarded-base-update.mjs";
+import { mergeAcceptedHead, requireSquashReadback } from "./guarded-squash.mjs";
 import { waitForHeadConvergence } from "./head-convergence.mjs";
 import {
   inspectRequiredChecks,
@@ -11,8 +12,8 @@ import {
   validateInitialState,
 } from "./merge-gates.mjs";
 import { prepareMerge } from "./merge-preparation.mjs";
-import { mergeSquash, requireSquashAllowed, requireSquashReadback } from "./guarded-squash.mjs";
 import { finishMergedPullRequest, requireCompletionRoute } from "./merged-completion.mjs";
+import { requireSquashAllowed } from "./squash-options.mjs";
 
 const DEFAULT_OPTIONS = {
   ciRunPollLimit: 12,
@@ -23,7 +24,6 @@ const DEFAULT_OPTIONS = {
   pollMs: 10_000,
   updatePollLimit: 12,
 };
-
 function requireOpenMergeable(pullRequest, pullNumber) {
   if (pullRequest.state !== "OPEN") {
     stop("pull_request_closed", `Pull request #${pullNumber} closed without merging.`);
@@ -32,7 +32,6 @@ function requireOpenMergeable(pullRequest, pullNumber) {
     stop("merge_conflict", `Pull request #${pullNumber} has merge conflicts.`);
   }
 }
-
 // Returns the head the next poll must trust.
 async function advanceOpenPullRequest(client, step) {
   const { checks, checksPassed, completion, pullRequest, trustedHead } = step;
@@ -52,15 +51,6 @@ async function advanceOpenPullRequest(client, step) {
   await mergeAcceptedHead(client, completion, trustedHead);
   return trustedHead;
 }
-
-async function mergeAcceptedHead(client, completion, trustedHead) {
-  const { defaultBranch, pullNumber, options } = completion;
-  if (!options.squash) return client.mergePullRequest(pullNumber, trustedHead);
-  // An accepted squash is never repeated while GitHub converges its PR readback.
-  if (completion.squashCommit) return client.wait(options.pollMs);
-  completion.squashCommit = await mergeSquash(client, { defaultBranch, trustedHead, pullNumber, options });
-}
-
 async function waitForMerge(client, completion) {
   const { acceptedHead, ciRecovery, defaultBranch, options, pullNumber } = completion;
   let trustedHead = acceptedHead;
@@ -83,7 +73,6 @@ async function waitForMerge(client, completion) {
 
   stop("merge_timeout", `Pull request #${pullNumber} did not merge within the bounded wait.`);
 }
-
 async function completePullRequest(client, overrides = {}) {
   const options = { ...DEFAULT_OPTIONS, ...overrides };
   requireCompletionRoute(options);

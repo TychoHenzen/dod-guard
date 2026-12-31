@@ -1,4 +1,6 @@
 // Parses the complete-pr command line into one request, or null when the usage is wrong.
+import { validSquash } from "./squash-options.mjs";
+
 const HEAD_PATTERN = /^[0-9a-f]{40}$/i;
 const CHILD_LIST = /^[1-9]\d*(?:,[1-9]\d*)*$/;
 const SWITCHES = {
@@ -62,10 +64,7 @@ function validMode(options) {
   return !options.dryRun && HEAD_PATTERN.test(options.pushedHead ?? "");
 }
 
-function validTarget(repository, pullNumber) {
-  return Boolean(repository) && Number.isInteger(pullNumber) && pullNumber > 0;
-}
-
+const validTarget = (repository, pullNumber) => Boolean(repository) && Number.isInteger(pullNumber) && pullNumber > 0;
 function routeCount(options) {
   return [options.handoffFile !== null, options.ordinary, options.noLinkedIssue].filter(Boolean).length;
 }
@@ -79,22 +78,11 @@ function validRoute(options) {
   return routeCount(options) === 1 && options.handoffFile !== "" && validChildren(options);
 }
 
-function validSquash(options) {
-  const { squash, excludeAncestor, squashTitle, squashBody } = options;
-  if (!squash) return [excludeAncestor, squashTitle, squashBody].every((value) => value === null);
-  return HEAD_PATTERN.test(excludeAncestor ?? "") && Boolean(squashTitle?.trim()) && Boolean(squashBody?.trim());
-}
-
 function validOptions(options) {
   return validMode(options) && options.repoDir !== "" && validRoute(options) && validSquash(options);
 }
 
-function childNumbers(text) {
-  if (text === null) {
-    return [];
-  }
-  return text.split(",").map(Number);
-}
+const childNumbers = (text) => (text === null ? [] : text.split(",").map(Number));
 
 function parseArguments(argv) {
   const [repository, pullNumberText, ...flags] = argv;
