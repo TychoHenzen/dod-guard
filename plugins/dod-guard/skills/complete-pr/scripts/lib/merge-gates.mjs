@@ -1,5 +1,6 @@
 // Gates that stop /complete-pr before it mutates or merges a pull request.
 import { stop } from "./completion-error.mjs";
+import { requireReviewCoverage } from "./review-coverage.mjs";
 
 const FAILED_CHECK_BUCKETS = new Set(["cancel", "fail"]);
 const PASSING_CHECK_BUCKETS = new Set(["pass", "skipping"]);
@@ -85,6 +86,7 @@ async function requireNoUnresolvedThreads(client, pullNumber) {
       ].join("\n"),
     );
   }
+  await requireReviewCoverage(client, pullNumber);
 }
 
 export {

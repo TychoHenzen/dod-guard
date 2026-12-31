@@ -1,0 +1,5 @@
+{
+  "repository": "TychoHenzen/archon-home",
+  "number": 344,
+  "body": "## Acceptance criteria\n- [ ] Native build and merge admission recognize a solely linked, same-repository open independent protected-validation PR only after verifying exact current head/base, sole closing issue and complete protected-file scope; leave it to independent guarded review/merge.\n- [ ] Numeric delivery branch precedence and normal dependency, hold, merge and protection behavior remain unchanged; stale, mixed, arbitrary, renamed or cross-repository PR evidence does not qualify.\n- [ ] Replay the actual #85 snapshot with exact evidence and validate both queue routes; ordinary workflows retain their numeric ownership rule.\n"
+}

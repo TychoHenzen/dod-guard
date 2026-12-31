@@ -6,7 +6,7 @@ import { commentBound } from "./comment-bound.mjs";
 import { judgedCandidates, scannerCandidates } from "./finding-ids.mjs";
 import { mergedFindings } from "./merge-groups.mjs";
 import { slotsByLens } from "./plan-slots.mjs";
-import { bodyBound, LISTED, reviewBody } from "./review-body.mjs";
+import { bodyBound, reviewBody } from "./review-body.mjs";
 import { buildReview } from "./review-findings.mjs";
 import { complete, findingsFixture, judgment } from "./review-pr.test-support.mjs";
 import { scannerFinding } from "./scanner-findings.mjs";
@@ -23,26 +23,14 @@ test("the largest body the template can make is under the review cap", () => {
 // any reviewer writes, with every count at its widest, does not pass it.
 test("no body is longer than the bound", () => {
   const widest = Number.MAX_SAFE_INTEGER;
-  const huge = { severity: "BLOCKER", file: "f".repeat(5000), line: widest, headline: "h".repeat(5000) };
   const counts = { BLOCKER: widest, MAJOR: widest, MINOR: widest };
-  const many = (count) => Array.from({ length: count }, () => huge);
   const unchanged = Array.from({ length: 500 }, () => ({
     file: "f".repeat(5000),
     rule: "r".repeat(5000),
     count: widest,
   }));
-  for (const deferred of [0, 1, LISTED - 1, LISTED, LISTED + 50]) {
-    const body = reviewBody({
-      headSha: HEAD,
-      recommendation: "REQUEST_CHANGES",
-      counts,
-      threads: widest,
-      deferred: many(deferred),
-      minor: many(500),
-      unchanged,
-    });
-    assert.ok(body.length <= bodyBound(), `${deferred} deferred: ${body.length} > ${bodyBound()}`);
-  }
+  const body = reviewBody({ headSha: HEAD, recommendation: "REQUEST_CHANGES", counts, threads: widest, unchanged });
+  assert.ok(body.length <= bodyBound(), `${body.length} > ${bodyBound()}`);
 });
 
 test("the largest inline comment, with its GH-<id>, is under the comment cap", () => {
@@ -158,18 +146,11 @@ function cardCleanerScale() {
   return buildReview({ headSha: HEAD, scan, diff, plan, pbi: PBI, subIssues: [], results, merge });
 }
 
-test("a 427-slot plan with every slot a finding stays within both caps", () => {
-  const review = cardCleanerScale();
-  const { body, comments } = review.payload;
-  assert.equal(review.counts.MAJOR, FILE_SLOTS * 2 + 60);
-  assert.ok(body.length <= CAPS.reviewBody, `body is ${body.length} characters`);
-  assert.equal(comments.length, 5);
-  for (const comment of comments) {
-    assert.ok(widestLabelled(comment.body).length <= commentBound(), `comment is ${comment.body.length} characters`);
-  }
-  assert.equal(body.split("\n").filter((line) => line.startsWith("- ")).length, LISTED);
-  assert.match(
-    body,
-    new RegExp(`\\.\\.\\.and ${review.deferred - LISTED} more findings, counted above and not listed\\.$`),
-  );
+test("a 427-slot review body and every complete original comment stay within their caps", () => {
+  const { payload, counts } = cardCleanerScale();
+  const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
+  assert.ok(total > 900);
+  assert.equal(payload.comments.length, total);
+  assert.ok(payload.body.length <= CAPS.reviewBody);
+  for (const comment of payload.comments) assert.ok(widestLabelled(comment.body).length <= commentBound());
 });

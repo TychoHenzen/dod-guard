@@ -32,9 +32,10 @@ test("a BLOCKER finding on a rename-only diff blocks, with its whole-file commen
   );
 });
 
-test("a MINOR finding on a rename-only diff needs no comment", () => {
+test("a MINOR finding on a rename-only diff receives a whole-file comment", () => {
   const { payload, fileComments, recommendation } = build("MINOR");
-  assert.equal(recommendation, "APPROVE");
+  assert.equal(recommendation, "REQUEST_CHANGES");
   assert.deepEqual(payload.comments, []);
-  assert.deepEqual(fileComments, []);
+  assert.equal(fileComments.length, 1);
+  assert.match(fileComments[0].body, /^\*\*MINOR\*\*/);
 });

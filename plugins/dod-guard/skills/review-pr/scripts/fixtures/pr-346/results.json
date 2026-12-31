@@ -1,0 +1,132 @@
+[
+  {
+    "reviewer": "review-pr-feature",
+    "rulings": [
+      {
+        "slot": "file:workflows/dod-guard/archon-pbi-build-queue/pbi-build-queue.yaml",
+        "status": "VERIFIED",
+        "evidence": "The workflow description directs linked independent protected validation-policy PRs to independent guarded review and merge rather than a duplicate numbered branch (lines 16-18)."
+      },
+      {
+        "slot": "file:workflows/dod-guard/archon-pbi/scripts/pick-queue.mjs",
+        "status": "VERIFIED",
+        "evidence": "The picker passes the optional policy PR number into the pull request read while preserving classification and normal queue decision flow (lines 130-142)."
+      },
+      {
+        "slot": "file:workflows/dod-guard/archon-pbi/scripts/policy-pull.test.mjs",
+        "status": "VERIFIED",
+        "evidence": "Tests cover the #85/#86 fixture, positive policy ownership, invalid identity and file evidence, both queue routes, and numeric delivery readiness (lines 15-27, 46-75, 91-121)."
+      },
+      {
+        "slot": "file:workflows/dod-guard/archon-pbi/scripts/route-next.mjs",
+        "status": "VERIFIED",
+        "evidence": "Queue selection uses readiness and independent-policy state; such roots are held and their explanation appears in the idle reason (lines 193-199, 217-227)."
+      },
+      {
+        "slot": "file:workflows/dod-guard/archon-pbi/scripts/route.mjs",
+        "status": "VERIFIED",
+        "evidence": "routeRoot stops independent-policy roots as held and otherwise follows normal queue routing (lines 228-233)."
+      },
+      {
+        "slot": "criterion:1",
+        "status": "VERIFIED",
+        "evidence": "Candidate and live PR checks require the linked same-repository open PR, exact current head/base and branch identity, a sole same-repository closing issue, and a complete trusted-file listing (policy-pull.mjs:23-54). Numeric delivery branches retain precedence (ready.mjs:39-53), and a qualifying policy PR is held for independent guarded review and merge."
+      }
+    ],
+    "findings": []
+  },
+  {
+    "reviewer": "review-pr-design",
+    "rulings": [
+      {
+        "slot": "file:workflows/dod-guard/archon-pbi/scripts/pack-provenance.mjs",
+        "status": "VERIFIED",
+        "evidence": "pack-provenance.mjs exports TRUSTED_FILES at line 3, and policy-pull.mjs applies that same list in policyOnly to every fully listed changed path before returning an independent-policy hold."
+      },
+      {
+        "slot": "file:workflows/dod-guard/archon-pbi/scripts/ready.mjs",
+        "status": "VERIFIED",
+        "evidence": "readiness checks independentPolicy only when deliveryBranches returns no numeric branch; when a numeric branch exists it continues through the pre-existing pull-readiness path."
+      },
+      {
+        "slot": "criterion:3",
+        "status": "FINDING",
+        "evidence": "policy-pull.test.mjs constructs a fixture with placeholder repeated SHAs and hand-authored Project and pull-request evidence; it does not replay the actual #85 snapshot and its exact evidence as the PBI requires."
+      }
+    ],
+    "findings": [
+      {
+        "slot": "criterion:3",
+        "severity": "MAJOR",
+        "file": "workflows/dod-guard/archon-pbi/scripts/policy-pull.test.mjs",
+        "line": 15,
+        "problem": "The route test builds a synthetic #85 snapshot instead of replaying the actual snapshot with exact evidence.",
+        "impact": "The required replay does not verify how either native queue handles the real #85 evidence, so the acceptance criterion remains unmet.",
+        "requirement": "The PBI requires replaying the actual #85 snapshot with exact evidence through both queue routes while preserving numeric ownership.",
+        "correction": "Add a replay using the actual #85 snapshot and exact linked PR evidence, then assert the build and merge routes and numeric ownership against it.",
+        "rootCause": "The test fixture was authored from simplified values rather than using the requested actual snapshot evidence.",
+        "evidence": "Lines 12-15 use repeated placeholder SHAs and construct the snapshot in the test; lines 47-70 pass that fixture through both queue route functions."
+      }
+    ]
+  },
+  {
+    "reviewer": "review-pr-reliability",
+    "rulings": [
+      {
+        "slot": "file:workflows/dod-guard/archon-pbi/scripts/ledger-issues.mjs",
+        "status": "VERIFIED",
+        "evidence": "rootState passes independent-policy readiness to queueOf and reports the held root as stuck with the supplied reason; closed roots remain done."
+      },
+      {
+        "slot": "file:workflows/dod-guard/archon-pbi/scripts/open-pulls.mjs",
+        "status": "VERIFIED",
+        "evidence": "The policy query reads exact identity, closing-issue and file evidence; readPolicy returns the current PR or an empty result, which readiness handles as changed identity."
+      },
+      {
+        "slot": "file:workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs",
+        "status": "VERIFIED",
+        "evidence": "Branch and SHA boundaries are explicit, live identity and policy-only evidence are checked, and tests cover stale identity and rejected candidate cases. The listed complexity and line-length items are assigned to the structural scanner, not repeated as reliability findings."
+      },
+      {
+        "slot": "file:workflows/dod-guard/archon-pbi/scripts/queue.mjs",
+        "status": "VERIFIED",
+        "evidence": "Classification adds policy candidates only for In Progress groups and passes them through readiness; the listed file-length, complexity, function-length and line-length items are assigned to the structural scanner."
+      },
+      {
+        "slot": "file:workflows/dod-guard/archon-pbi/scripts/route-queue.mjs",
+        "status": "VERIFIED",
+        "evidence": "Settled queue precedence is preserved; only an In Progress root with independent-policy readiness is routed to held, before the existing refinement and status rules."
+      },
+      {
+        "slot": "criterion:2",
+        "status": "VERIFIED",
+        "evidence": "The candidate and live checks reject stale, mixed, arbitrary, renamed and cross-repository evidence; tests cover those cases and confirm numeric issue branches retain normal readiness routing."
+      }
+    ],
+    "findings": []
+  },
+  {
+    "reviewer": "review-pr-hygiene",
+    "rulings": [
+      {
+        "slot": "file:workflows/dod-guard/archon-pbi-build-queue/pbi-build-queue.yaml",
+        "status": "FINDING",
+        "evidence": "The description calls the PR independently reviewed (line 16), but the policy hold checks PR identity and policy-only files, then returns `reviewed: false` and says to finish its guarded review and merge (policy-pull.mjs:60-69)."
+      }
+    ],
+    "findings": [
+      {
+        "slot": "file:workflows/dod-guard/archon-pbi-build-queue/pbi-build-queue.yaml",
+        "severity": "MINOR",
+        "file": "workflows/dod-guard/archon-pbi-build-queue/pbi-build-queue.yaml",
+        "line": 16,
+        "problem": "The description says the protected policy PR is independently reviewed, although the queue does not check that a review has happened.",
+        "impact": "The workflow description misstates which condition the queue verifies, making its behavior harder to understand and maintain.",
+        "requirement": "Keep workflow guidance aligned with the implementation.",
+        "correction": "Describe the PR as staying with its independent guarded review and merge, without claiming it is already reviewed.",
+        "rootCause": "The description treats independent review ownership as a verified review state.",
+        "evidence": "The policy hold checks identity and changed files, then returns `reviewed: false` and directs completion of review and merge (workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs:60-69)."
+      }
+    ]
+  }
+]

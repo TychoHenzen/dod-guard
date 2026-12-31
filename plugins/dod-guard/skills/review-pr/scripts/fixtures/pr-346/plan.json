@@ -1,0 +1,271 @@
+[
+  {
+    "slot": "file:workflows/dod-guard/archon-pbi-build-queue/pbi-build-queue.yaml",
+    "questions": [
+      {
+        "id": "Q1",
+        "lens": "review-pr-feature",
+        "question": "What does the build queue workflow instruct its owner to do when an independently reviewed protected-validation PR is linked?",
+        "files": [
+          "workflows/dod-guard/archon-pbi-build-queue/pbi-build-queue.yaml"
+        ],
+        "risk": "The workflow instruction could fail to preserve independent review ownership.",
+        "status": "verified"
+      },
+      {
+        "id": "Q17",
+        "lens": "review-pr-hygiene",
+        "question": "How does the workflow guidance keep its description of independent-policy ownership aligned with the implementation?",
+        "files": [
+          "workflows/dod-guard/archon-pbi-build-queue/pbi-build-queue.yaml",
+          "workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs"
+        ],
+        "risk": "Workflow documentation could drift from the behavior maintainers need to preserve.",
+        "status": "verified"
+      }
+    ]
+  },
+  {
+    "slot": "file:workflows/dod-guard/archon-pbi/scripts/ledger-issues.mjs",
+    "questions": [
+      {
+        "id": "Q2",
+        "lens": "review-pr-reliability",
+        "question": "How does rootState derive the held or stuck state and detail when readiness reports an independent policy PR?",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/ledger-issues.mjs"
+        ],
+        "risk": "Ledger output could misrepresent whether a root is held or actionable.",
+        "status": "verified"
+      }
+    ]
+  },
+  {
+    "slot": "file:workflows/dod-guard/archon-pbi/scripts/open-pulls.mjs",
+    "questions": [
+      {
+        "id": "Q3",
+        "lens": "review-pr-reliability",
+        "question": "How does the policy-specific pull request read obtain and return the current identity, closing-issue, and changed-file evidence?",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/open-pulls.mjs"
+        ],
+        "risk": "Incomplete or stale pull request evidence could affect ownership classification.",
+        "status": "verified"
+      }
+    ]
+  },
+  {
+    "slot": "file:workflows/dod-guard/archon-pbi/scripts/pack-provenance.mjs",
+    "questions": [
+      {
+        "id": "Q4",
+        "lens": "review-pr-design",
+        "question": "How is the trusted protected-file list exposed, and how is it used by the independent-policy ownership check?",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/pack-provenance.mjs",
+          "workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs"
+        ],
+        "risk": "Protected-file scope could diverge between provenance and ownership checks.",
+        "status": "verified"
+      }
+    ]
+  },
+  {
+    "slot": "file:workflows/dod-guard/archon-pbi/scripts/pick-queue.mjs",
+    "questions": [
+      {
+        "id": "Q5",
+        "lens": "review-pr-feature",
+        "question": "How does the queue picker pass independent-policy evidence into pull request reading while retaining ordinary queue selection behavior?",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/pick-queue.mjs"
+        ],
+        "risk": "Queue selection could bypass independent ownership checks or alter ordinary selection.",
+        "status": "verified"
+      }
+    ]
+  },
+  {
+    "slot": "file:workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs",
+    "questions": [
+      {
+        "id": "Q6",
+        "lens": "review-pr-reliability",
+        "question": "Which inputs do the changed branch and SHA matching accept or reject at their edges?",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs"
+        ],
+        "risk": "Boundary inputs could incorrectly qualify or reject an independent policy PR.",
+        "edge": true,
+        "status": "verified"
+      },
+      {
+        "id": "Q7",
+        "lens": "review-pr-reliability",
+        "question": "At the reviewed head, does each finding appear, is the path excluded, and does the rule apply? S3 L12 complexity: soleLinked() cyclomatic complexity 8; S4 L23 complexity: policyCandidate() cyclomatic complexity 14; S5 L37 complexity: exactIdentity() cyclomatic complexity 8; S6 L60 complexity: independentPolicy() cyclomatic complexity 6; S7 L69 line-length: line is 158 chars (width 120)",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs"
+        ],
+        "risk": "A high scanner finding could represent a current repository-gate violation.",
+        "scanner": [
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "status": "verified"
+      }
+    ]
+  },
+  {
+    "slot": "file:workflows/dod-guard/archon-pbi/scripts/policy-pull.test.mjs",
+    "questions": [
+      {
+        "id": "Q8",
+        "lens": "review-pr-feature",
+        "question": "Which actual snapshot, positive case, and invalid-evidence cases do these tests exercise for independent policy ownership?",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/policy-pull.test.mjs"
+        ],
+        "risk": "The added tests could fail to cover the requested snapshot and qualification boundaries.",
+        "status": "verified"
+      }
+    ]
+  },
+  {
+    "slot": "file:workflows/dod-guard/archon-pbi/scripts/queue.mjs",
+    "questions": [
+      {
+        "id": "Q9",
+        "lens": "review-pr-reliability",
+        "question": "At the reviewed head, does each finding appear, is the path excluded, and does the rule apply? S10 L1 file-length: file is 265 lines; S11 L181 complexity: classify() cyclomatic complexity 12; S12 L181 function-length: classify() is 53 lines; S13 L242 line-length: line is 122 chars (width 120)",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/queue.mjs"
+        ],
+        "risk": "A high scanner finding could represent a current repository-gate violation.",
+        "scanner": [
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "status": "verified"
+      }
+    ]
+  },
+  {
+    "slot": "file:workflows/dod-guard/archon-pbi/scripts/ready.mjs",
+    "questions": [
+      {
+        "id": "Q10",
+        "lens": "review-pr-design",
+        "question": "How does readiness obtain and propagate independent-policy evidence alongside existing readiness decisions?",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/ready.mjs",
+          "workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs"
+        ],
+        "risk": "Readiness integration could duplicate or disrupt existing decision responsibilities.",
+        "status": "verified"
+      }
+    ]
+  },
+  {
+    "slot": "file:workflows/dod-guard/archon-pbi/scripts/route-next.mjs",
+    "questions": [
+      {
+        "id": "Q11",
+        "lens": "review-pr-feature",
+        "question": "How does route-next use readiness and queue selection for independent-policy evidence, and what happens to ordinary numeric delivery routing?",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/route-next.mjs"
+        ],
+        "risk": "One queue route could start duplicate work or change ordinary numeric routing.",
+        "status": "verified"
+      }
+    ]
+  },
+  {
+    "slot": "file:workflows/dod-guard/archon-pbi/scripts/route-queue.mjs",
+    "questions": [
+      {
+        "id": "Q12",
+        "lens": "review-pr-reliability",
+        "question": "How does queueOf account for independent-policy readiness while preserving its prior queue precedence and held-state behavior?",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/route-queue.mjs"
+        ],
+        "risk": "Queue classification could change precedence or mishandle held roots.",
+        "status": "verified"
+      }
+    ]
+  },
+  {
+    "slot": "file:workflows/dod-guard/archon-pbi/scripts/route.mjs",
+    "questions": [
+      {
+        "id": "Q13",
+        "lens": "review-pr-feature",
+        "question": "How does routeRoot handle independent-policy readiness for build and merge, and what does it return for ordinary numeric ownership?",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/route.mjs"
+        ],
+        "risk": "Build or merge routing could fail to hold duplicate delivery or alter ordinary ownership.",
+        "status": "verified"
+      }
+    ]
+  },
+  {
+    "slot": "criterion:1",
+    "questions": [
+      {
+        "id": "Q14",
+        "lens": "review-pr-feature",
+        "question": "What evidence in the changed implementation shows that both native build and merge admission require exact current PR identity, a sole same-repository closing issue, and complete protected-file scope before preserving independent ownership?",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs",
+          "workflows/dod-guard/archon-pbi/scripts/open-pulls.mjs",
+          "workflows/dod-guard/archon-pbi/scripts/policy-pull.test.mjs"
+        ],
+        "risk": "A linked PR could receive independent ownership without every required live check.",
+        "status": "verified"
+      }
+    ]
+  },
+  {
+    "slot": "criterion:2",
+    "questions": [
+      {
+        "id": "Q15",
+        "lens": "review-pr-reliability",
+        "question": "What code and tests show the effect of numeric-branch precedence and stale, mixed, arbitrary, renamed, or cross-repository PR evidence on ownership and existing dependency, hold, merge, and protection behavior?",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs",
+          "workflows/dod-guard/archon-pbi/scripts/queue.mjs",
+          "workflows/dod-guard/archon-pbi/scripts/route.mjs",
+          "workflows/dod-guard/archon-pbi/scripts/policy-pull.test.mjs"
+        ],
+        "risk": "Invalid evidence or the new recognition rule could override existing numeric delivery safeguards.",
+        "status": "verified"
+      }
+    ]
+  },
+  {
+    "slot": "criterion:3",
+    "questions": [
+      {
+        "id": "Q16",
+        "lens": "review-pr-design",
+        "question": "What changed tests or route code demonstrate replay of the #85 snapshot through both native queue routes while retaining ordinary numeric ownership?",
+        "files": [
+          "workflows/dod-guard/archon-pbi/scripts/policy-pull.test.mjs",
+          "workflows/dod-guard/archon-pbi/scripts/route.mjs",
+          "workflows/dod-guard/archon-pbi/scripts/route-next.mjs"
+        ],
+        "risk": "Snapshot replay could miss a queue route or regress ordinary workflow ownership.",
+        "status": "verified"
+      }
+    ]
+  }
+]

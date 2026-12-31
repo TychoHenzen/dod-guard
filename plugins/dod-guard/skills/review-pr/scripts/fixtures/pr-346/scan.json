@@ -1,0 +1,187 @@
+{
+  "violations": [
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs",
+      "line": 23,
+      "rule": "complexity",
+      "severity": "high",
+      "message": "policyCandidate() cyclomatic complexity 14"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/queue.mjs",
+      "line": 181,
+      "rule": "complexity",
+      "severity": "high",
+      "message": "classify() cyclomatic complexity 12"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs",
+      "line": 69,
+      "rule": "line-length",
+      "severity": "high",
+      "message": "line is 158 chars (width 120)"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/queue.mjs",
+      "line": 242,
+      "rule": "line-length",
+      "severity": "high",
+      "message": "line is 122 chars (width 120)"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/ledger-issues.mjs",
+      "line": 1,
+      "rule": "file-length",
+      "severity": "medium",
+      "message": "file is 234 lines"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/pick-queue.mjs",
+      "line": 1,
+      "rule": "file-length",
+      "severity": "medium",
+      "message": "file is 143 lines",
+      "existing": true
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/policy-pull.test.mjs",
+      "line": 1,
+      "rule": "file-length",
+      "severity": "medium",
+      "message": "file is 122 lines"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/queue.mjs",
+      "line": 1,
+      "rule": "file-length",
+      "severity": "medium",
+      "message": "file is 265 lines"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/route-next.mjs",
+      "line": 1,
+      "rule": "file-length",
+      "severity": "medium",
+      "message": "file is 228 lines"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/route.mjs",
+      "line": 1,
+      "rule": "file-length",
+      "severity": "medium",
+      "message": "file is 234 lines"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/ledger-issues.mjs",
+      "line": 151,
+      "rule": "complexity",
+      "severity": "medium",
+      "message": "rootState() cyclomatic complexity 6"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/pick-queue.mjs",
+      "line": 48,
+      "rule": "complexity",
+      "severity": "medium",
+      "message": "pickQueue() cyclomatic complexity 7",
+      "existing": true
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs",
+      "line": 12,
+      "rule": "complexity",
+      "severity": "medium",
+      "message": "soleLinked() cyclomatic complexity 8"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs",
+      "line": 37,
+      "rule": "complexity",
+      "severity": "medium",
+      "message": "exactIdentity() cyclomatic complexity 8"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs",
+      "line": 60,
+      "rule": "complexity",
+      "severity": "medium",
+      "message": "independentPolicy() cyclomatic complexity 6"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/queue.mjs",
+      "line": 137,
+      "rule": "complexity",
+      "severity": "medium",
+      "message": "aheadOf() cyclomatic complexity 7",
+      "existing": true
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/route-queue.mjs",
+      "line": 64,
+      "rule": "complexity",
+      "severity": "medium",
+      "message": "queueOf() cyclomatic complexity 6"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/queue.mjs",
+      "line": 93,
+      "rule": "function-length",
+      "severity": "medium",
+      "message": "summarizer() is 36 lines",
+      "existing": true
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/queue.mjs",
+      "line": 181,
+      "rule": "function-length",
+      "severity": "medium",
+      "message": "classify() is 53 lines"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/policy-pull.test.mjs",
+      "line": 49,
+      "rule": "nesting-depth",
+      "severity": "medium",
+      "message": "gh() nests 4 levels deep"
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/queue.mjs",
+      "line": 181,
+      "rule": "nesting-depth",
+      "severity": "medium",
+      "message": "classify() nests 4 levels deep",
+      "existing": true
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/pack-provenance.mjs",
+      "line": 45,
+      "rule": "param-count",
+      "severity": "medium",
+      "message": "assertRemoteHead() takes 4 parameters",
+      "existing": true
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/queue.mjs",
+      "line": 45,
+      "rule": "param-count",
+      "severity": "medium",
+      "message": "onlyItsBranch() takes 4 parameters",
+      "existing": true
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/queue.mjs",
+      "line": 137,
+      "rule": "param-count",
+      "severity": "medium",
+      "message": "aheadOf() takes 5 parameters",
+      "existing": true
+    },
+    {
+      "file": "workflows/dod-guard/archon-pbi/scripts/ready.mjs",
+      "line": 39,
+      "rule": "param-count",
+      "severity": "medium",
+      "message": "readiness() takes 4 parameters"
+    }
+  ]
+}

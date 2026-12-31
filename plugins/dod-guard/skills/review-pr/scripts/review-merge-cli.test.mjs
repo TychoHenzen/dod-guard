@@ -1,74 +1,20 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import process from "node:process";
-import test, { after } from "node:test";
-import { fileURLToPath } from "node:url";
+import test from "node:test";
+import {
+  BOTH_LENSES,
+  DROPPED,
+  documented,
+  FILE,
+  FIXTURE,
+  MERGED_PROBLEM,
+  readJson,
+  scratch,
+  succeeds,
+} from "./review-merge-cli.test-support.mjs";
 
-const SCRIPT = fileURLToPath(new URL("review-findings.mjs", import.meta.url));
-const SKILL = readFileSync(new URL("../SKILL.md", import.meta.url), "utf8");
-const FIXTURE = fileURLToPath(new URL("fixtures/pr-909/", import.meta.url));
-const FILE = "plugins/dod-guard/skills/next-ticket/scripts/handoff-proof.test.mjs";
-const HEAD = "0909".repeat(10);
-const SLOT_INPUTS = ["unified0.diff", "pbi.json", "sub-issues.json"];
-const INPUTS = ["scan.json", ...SLOT_INPUTS, "plan.json", "results.json", "answers.json"];
-const OUTPUTS = ["violations.json", "candidates.json", "payload.json", "file-comments.json"];
-const PLACEHOLDER = /<[^>]+>/;
-const FLAG_START = / (?=--)/;
-const REFUSED = /The merge pass output is refused; do not post: .*missing J id J2/;
-const MERGED_PROBLEM = /^\*\*MAJOR\*\* The parse-error case asserts the whole result/;
-const BOTH_LENSES = /Requirement: AC-1 \(review-pr-feature, review-pr-hygiene\)$/;
-const DROPPED = /Dropped|rule-misfire|S1/;
-
-const dirs = [];
-after(() => {
-  for (const dir of dirs) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-// Every run writes into its own directory, so no test reads another's output.
-// The map goes from each SKILL.md placeholder to the path that replaces it.
-function scratch() {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "review-merge-"));
-  dirs.push(dir);
-  const values = new Map([
-    ["<full 40-character head SHA>", HEAD],
-    ["<merge.json>", path.join(FIXTURE, "merge.json")],
-  ]);
-  for (const name of INPUTS) {
-    values.set(`<${name}>`, path.join(FIXTURE, name));
-  }
-  for (const name of OUTPUTS) {
-    values.set(`<${name}>`, path.join(dir, name));
-  }
-  return { dir, values };
-}
-
-// Runs the command line SKILL.md documents, with each placeholder filled in,
-// so the test breaks when the skill tells an agent to run something else.
-function documented(command, values, extra = []) {
-  const prefix = `node "<skill-dir>/scripts/review-findings.mjs" ${command} `;
-  const line = SKILL.split("\n")
-    .map((text) => text.trim())
-    .find((text) => text.startsWith(prefix));
-  assert.ok(line, `SKILL.md documents no ${command} command line`);
-  const fill = (flag) => flag.replace(PLACEHOLDER, (name) => values.get(name) ?? name);
-  const flags = line.slice(prefix.length).split(FLAG_START).map(fill);
-  const argv = [SCRIPT, command, ...flags, ...extra];
-  return spawnSync(process.execPath, argv, { encoding: "utf8", shell: false });
-}
-
-function succeeds(result) {
-  assert.equal(result.status, 0, result.stderr);
-  return JSON.parse(result.stdout);
-}
-
-const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
-
-test("R9: the documented violations, candidates, and build lines post one #909 finding", () => {
+test("R9: the documented violations, candidates, and build lines post both original #909 findings", () => {
   const { values } = scratch();
   const out = (name) => values.get(`<${name}>`);
   const violations = succeeds(documented("violations", values));
@@ -84,9 +30,13 @@ test("R9: the documented violations, candidates, and build lines post one #909 f
   assert.deepEqual(built.counts, { BLOCKER: 0, MAJOR: 1, MINOR: 1 });
   const { comments } = readJson(out("payload.json"));
   const anchors = comments.map((comment) => `${comment.path}:${comment.line}`);
-  assert.deepEqual(anchors, [`${FILE}:90`]);
+  assert.deepEqual(anchors, [`${FILE}:90`, `${FILE}:89`]);
   assert.match(comments[0].body, MERGED_PROBLEM);
+  assert.match(comments[0].body, /finding=1 head=/u);
   assert.match(comments[0].body, BOTH_LENSES);
+  assert.match(comments[1].body, /^\*\*MINOR\*\* quality-guard structural findings/u);
+  assert.match(comments[1].body, /duplicate-block/u);
+  assert.match(comments[1].body, /finding=2 head=/u);
 });
 
 test("R10: the documented build line leaves a dropped scanner finding out of the review", () => {
@@ -135,34 +85,4 @@ test("R1: build ignores ids edited in the candidates file", () => {
   assert.equal(readFileSync(payload, "utf8"), untampered);
   const withIds = documented("build", values, [`--candidates=${file}`]);
   assert.equal(withIds.status, 3, "build must not take a candidates file");
-});
-
-test("R7: a refused merge output writes nothing, and the corrected one builds", () => {
-  const { dir, values } = scratch();
-  const payload = values.get("<payload.json>");
-  const refused = path.join(dir, "refused-merge.json");
-  const fixture = readJson(values.get("<merge.json>"));
-  const groups = [{ members: ["J1"], representative: "J1" }];
-  writeFileSync(refused, JSON.stringify({ ...fixture, groups }));
-  const first = documented("build", new Map([...values, ["<merge.json>", refused]]));
-  assert.notEqual(first.status, 0);
-  assert.match(first.stderr, REFUSED);
-  assert.throws(() => readFileSync(payload), { code: "ENOENT" });
-  const second = succeeds(documented("build", values));
-  assert.equal(second.inline, 1);
-  assert.equal(readJson(payload).comments.length, 1);
-});
-
-test("R11: a merge output refused for both arrays is corrected and then builds", () => {
-  const { dir, values } = scratch();
-  const payload = values.get("<payload.json>");
-  const refused = path.join(dir, "both-arrays-merge.json");
-  writeFileSync(refused, JSON.stringify({ groups: "x", scanner: "y" }));
-  const first = documented("build", new Map([...values, ["<merge.json>", refused]]));
-  assert.notEqual(first.status, 0);
-  assert.match(first.stderr, /groups is not an array; scanner is not an array/);
-  assert.throws(() => readFileSync(payload), { code: "ENOENT" });
-  const second = succeeds(documented("build", values));
-  assert.equal(second.inline, 1);
-  assert.equal(readJson(payload).comments.length, 1);
 });

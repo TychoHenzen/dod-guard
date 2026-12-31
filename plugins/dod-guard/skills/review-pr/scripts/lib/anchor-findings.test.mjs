@@ -37,11 +37,11 @@ test("the first anchor prefers an added line over a removed one", () => {
   assert.equal(firstAnchor({ added: new Map(), removed: new Map() }), null);
 });
 
-test("a blocking finding without a line refuses, and a MINOR one does not", () => {
+test("every finding without a comment anchor refuses", () => {
   const loose = { ...finding, anchored: null };
   const minor = { ...loose, severity: "MINOR" };
-  assert.deepEqual(requireAnchored([minor]), [minor]);
-  assert.throws(() => requireAnchored([loose, minor]), /1 BLOCKER or MAJOR finding\(s\): a\.mjs:600\. Nothing/);
+  assert.throws(() => requireAnchored([minor]), /1 finding\(s\)/);
+  assert.throws(() => requireAnchored([loose, minor]), /2 finding\(s\): a\.mjs:600, a\.mjs:600\. Nothing/);
 });
 
 test("the report names the side, because a left-side line number is a line of the base file", () => {

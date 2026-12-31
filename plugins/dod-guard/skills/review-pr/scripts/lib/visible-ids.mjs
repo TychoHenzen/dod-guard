@@ -6,6 +6,7 @@ const labelOf = (comment) => `GH-${comment.id}`;
 // GitHub's review endpoint takes no whole-file comment, so one is posted on its own after the review. It carries
 // this marker with the reviewed head, which is how label and report tie it to the review.
 const fileMarker = (headSha) => `<!-- dod-guard:review-pr file-thread head=${headSha} -->`;
+const findingMarker = (headSha, ordinal) => `<!-- dod-guard:review-pr finding=${ordinal} head=${headSha} -->`;
 
 // A top-level comment of this review: one of its own threads, or a whole-file comment marked with its head.
 function belongsToReview(comment, reviewId, headSha) {
@@ -32,4 +33,4 @@ function visibleIdEdits(reviewId, reviewComments, headSha) {
     .map((comment) => ({ id: comment.id, body: `${comment.body.trimEnd()}\n\n${labelOf(comment)}` }));
 }
 
-export { belongsToReview, fileMarker, visibleIdEdits, widestLabelled };
+export { belongsToReview, fileMarker, findingMarker, visibleIdEdits, widestLabelled };

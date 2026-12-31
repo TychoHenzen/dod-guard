@@ -4,7 +4,7 @@ import { mergedFindings } from "./merge-groups.mjs";
 import { REVIEWERS } from "./reviewer-results.mjs";
 import { scannerFinding } from "./scanner-findings.mjs";
 import { MESSAGE_SHOWN, RULE_SHOWN } from "./scanner-summary.mjs";
-import { widestLabelled } from "./visible-ids.mjs";
+import { findingMarker, widestLabelled } from "./visible-ids.mjs";
 
 // The largest inline comment a review can post, known before any reviewer
 // runs. Every text part of a comment is clipped, so samples with each part past
@@ -13,7 +13,8 @@ import { widestLabelled } from "./visible-ids.mjs";
 
 const WIDEST = String(Number.MAX_SAFE_INTEGER);
 const past = (limit) => "x".repeat(limit * 2);
-const measured = (body) => widestLabelled(body).replace(/\d+/gu, WIDEST).length;
+const measured = (body) =>
+  widestLabelled(`${body}\n\n${findingMarker("a".repeat(40), WIDEST)}`).replace(/\d+/gu, WIDEST).length;
 
 // Every lens on one merged finding, each field past its limit.
 function judgedFindings() {

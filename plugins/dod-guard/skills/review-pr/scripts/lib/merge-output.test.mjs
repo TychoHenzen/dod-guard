@@ -73,7 +73,7 @@ test("one defect two lenses worded differently posts once, at the highest severi
   );
   const { body } = atLine[0];
   assert.match(body, /^\*\*MAJOR\*\* The proof test checks only the exit code\n/);
-  assert.match(body, /\(review-pr-feature, review-pr-hygiene\)$/);
+  assert.match(body, /\(review-pr-feature, review-pr-hygiene\)/);
   assert.doesNotMatch(body, /promises a check/);
   assert.deepEqual(counts, { BLOCKER: 0, MAJOR: 2, MINOR: 0 });
 });
