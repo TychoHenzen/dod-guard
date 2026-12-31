@@ -1,5 +1,5 @@
-import { FixtureCiClient } from "./fixture-client-ci.mjs";
-import { nextValue } from "./fixture-client-options.mjs";
+import { FixtureCiClient } from "./fixture-client-ci.test-support.mjs";
+import { nextValue } from "./fixture-client-options.test-support.mjs";
 
 export class FixtureClient extends FixtureCiClient {
   getCommit(sha) {

@@ -1,7 +1,7 @@
 // Fixtures shared by the complete-pr orchestration tests.
 
-export { FixtureClient } from "./fixture-client.mjs";
-export { passingChecks, pendingChecks } from "./fixture-client-options.mjs";
+export { FixtureClient } from "./fixture-client.test-support.mjs";
+export { passingChecks, pendingChecks } from "./fixture-client-options.test-support.mjs";
 
 export const requiredCheckNames = ["build-test", "plugin-config", "static-analysis", "package-integrity"];
 export const mutationCallNames = ["markReady", "enableRepositoryAutoMerge", "dispatch", "mergePullRequest"];

@@ -1,5 +1,5 @@
-import { nextValue } from "./fixture-client-options.mjs";
-import { FixturePullClient } from "./fixture-client-pull.mjs";
+import { nextValue } from "./fixture-client-options.test-support.mjs";
+import { FixturePullClient } from "./fixture-client-pull.test-support.mjs";
 import { workflowRun } from "./github-client.test-support.mjs";
 
 export class FixtureCiClient extends FixturePullClient {

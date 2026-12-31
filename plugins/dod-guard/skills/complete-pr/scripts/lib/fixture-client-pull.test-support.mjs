@@ -1,4 +1,4 @@
-import { copyLists, nextValue, passThrough } from "./fixture-client-options.mjs";
+import { copyLists, nextValue, passThrough } from "./fixture-client-options.test-support.mjs";
 
 export class FixturePullClient {
   constructor(options = {}) {

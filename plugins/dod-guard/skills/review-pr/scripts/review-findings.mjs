@@ -4,14 +4,13 @@ import process from "node:process";
 import { parseArgs } from "../../../lib/args.mjs";
 import { readJsonFile, readTextFile } from "../../../lib/read-text.mjs";
 import { answers, batches, pending } from "./lib/batch-commands.mjs";
+import { build } from "./lib/build-command.mjs";
 import { candidates, pbiInputs, violations } from "./lib/candidate-commands.mjs";
 import { validArgs } from "./lib/command-args.mjs";
 import { briefs, statuses } from "./lib/judge-commands.mjs";
 import { checkPlan } from "./lib/plan-check.mjs";
 import { existingReview, postedFindings } from "./lib/posted-review.mjs";
-import { requireFreshAnswers } from "./lib/review-batches.mjs";
 import { reviewCoverage, verifyReviewCoverage } from "./lib/review-coverage.mjs";
-import { buildReview } from "./lib/review-findings.mjs";
 import { reviewSlots } from "./lib/review-slots.mjs";
 import { scan } from "./lib/scan-command.mjs";
 import { parseDiffLines } from "./lib/unified-diff.mjs";
@@ -32,17 +31,6 @@ function slotCounts(slots) {
   };
 }
 
-// A thread with no diff line is posted as its own whole-file comment, so a build that has one and no file to
-// hold it refuses before it writes anything, instead of dropping it.
-function requireFilesOut(args, fileComments) {
-  if (fileComments.length > 0 && !args["files-out"]) {
-    throw new Error(
-      `${fileComments.length} finding(s) need a whole-file comment, because the diff shows no line to hold a thread. ` +
-        "Nothing was posted; rerun build with --files-out=<file-comments.json>.",
-    );
-  }
-}
-
 const COMMANDS = {
   scan,
   existing: (args) => existingReview(flatJson(args.reviews)),
@@ -61,31 +49,7 @@ const COMMANDS = {
   violations,
   candidates,
   "check-plan": checkPlan,
-  build: (args) => {
-    requireFreshAnswers(readJsonFile(args.answers), readJsonFile(args.plan), args.head);
-    const review = buildReview({
-      headSha: args.head,
-      scan: readJsonFile(args.scan),
-      diff: readTextFile(args.diff),
-      results: readJsonFile(args.results),
-      plan: readJsonFile(args.plan),
-      merge: readJsonFile(args.merge),
-      ...pbiInputs(args),
-    });
-    requireFilesOut(args, review.fileComments);
-    writeFileSync(args.out, JSON.stringify(review.payload));
-    if (args["files-out"]) {
-      writeFileSync(args["files-out"], JSON.stringify(review.fileComments));
-    }
-    return {
-      recommendation: review.recommendation,
-      counts: review.counts,
-      inline: review.payload.comments.length,
-      wholeFile: review.fileComments.length,
-      bodyLength: review.payload.body.length,
-      payload: args.out,
-    };
-  },
+  build,
   label: (args) => {
     const edits = visibleIdEdits(Number(args["review-id"]), flatJson(args.comments), args.head);
     writeFileSync(args.out, JSON.stringify(edits));

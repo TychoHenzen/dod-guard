@@ -2,7 +2,7 @@
 // line it removes (side LEFT). A finding goes on its own file first, so a file the PR only trims still gets
 // a thread on that file and its GH-<id>. A diff that shows no line at all, such as a rename, takes the finding as
 // a comment on the whole file, which GitHub allows without a line.
-import { shownPath } from "./finding-text.mjs";
+import { anchorNote } from "./anchor-note.mjs";
 
 function nearestLine(lines, wanted) {
   return [...lines].reduce((best, line) => (Math.abs(line - wanted) < Math.abs(best - wanted) ? line : best));
@@ -37,23 +37,6 @@ function ownAnchor(finding, { added, removed }) {
   return null;
 }
 
-function relocated(chosen, finding) {
-  return chosen.side === "LEFT" || chosen.path !== finding.file || chosen.line !== finding.line;
-}
-
-function citedNote(finding, chosen) {
-  const cited = `\n\nCited location: \`${shownPath(finding.file)}:${finding.line}\``;
-  if (chosen.subject === "file") {
-    return chosen.path === finding.file
-      ? `${cited}. The diff shows no line of this file, so the comment sits on the whole file.`
-      : `${cited}, which is outside the files this PR changes, so the comment sits on the first changed file.`;
-  }
-  if (chosen.side === "LEFT" && chosen.path === finding.file) {
-    return `${cited}. This PR only removes lines from this file, so the comment sits on the nearest removed line.`;
-  }
-  return `${cited}, which is outside the lines this PR changes.`;
-}
-
 // A whole-file comment, on the finding's own file when the diff changes it, else on the first changed file.
 function fileAnchor(finding, targets) {
   const path = targets.includes(finding.file) ? finding.file : targets[0];
@@ -66,7 +49,7 @@ function anchor(finding, lines, fallback) {
   if (!chosen) {
     return { ...finding, anchored: null };
   }
-  const body = relocated(chosen, finding) ? finding.body + citedNote(finding, chosen) : finding.body;
+  const body = finding.body + anchorNote(finding, chosen);
   return { ...finding, anchored: chosen, body };
 }
 
