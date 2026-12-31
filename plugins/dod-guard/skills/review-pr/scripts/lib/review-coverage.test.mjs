@@ -19,7 +19,10 @@ const roots = Array.from({ length: 10 }, (_, index) => root(index + 1));
 test("the #346 original 3 major and 7 minor findings cannot be considered complete with 3 threads", () => {
   const legacy = review("Findings: 0 BLOCKER, 3 MAJOR, 7 MINOR. Threads to fix: 3.\n### Minor notes");
   assert.match(reviewCoverage([legacy]).reason, /unthreaded original findings/);
-  assert.equal(reviewCoverage([review("Findings: 0 BLOCKER, 3 MAJOR, 0 MINOR. Threads to fix: 3.")]).state, "legacy");
+  const fullyThreaded = reviewCoverage([review("Findings: 0 BLOCKER, 3 MAJOR, 0 MINOR. Threads to fix: 3.")]);
+  assert.equal(fullyThreaded.state, "verify-legacy");
+  assert.equal(verifyReviewCoverage(fullyThreaded, roots.slice(0, 3)).state, "legacy");
+  assert.equal(verifyReviewCoverage(fullyThreaded, roots.slice(0, 2)).state, "blocked");
   assert.equal(reviewCoverage([]).state, "none");
 });
 

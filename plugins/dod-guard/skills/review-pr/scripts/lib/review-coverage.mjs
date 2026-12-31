@@ -23,7 +23,12 @@ function legacyCoverage(review, counts) {
         "complete scoped corrective work using preserved original evidence; do not merge or review again.",
     );
   }
-  return { state: "legacy" };
+  if (!counts) return { state: "legacy" };
+  const [, headSha] = review.body.match(MARKER);
+  if (!Number.isSafeInteger(threads) || threads < 0 || !Number.isSafeInteger(review.id)) {
+    return blocked("Legacy review finding count is malformed.");
+  }
+  return { state: "verify-legacy", reviewId: review.id, headSha, expected: threads };
 }
 
 // Read this before fetching comments. `none` is a PR with no formal review;
@@ -79,7 +84,17 @@ function validRoot(comment, ordinal, expected, ids, ordinals) {
 }
 // The original review posts one root comment per numbered finding. Verify
 // exact identity/coverage, not just the number of currently open threads.
+function verifyLegacyCoverage(contract, comments) {
+  const roots = comments.filter((comment) => belongsToReview(comment, contract.reviewId, contract.headSha));
+  const ids = roots.map(({ id }) => id);
+  if (ids.length !== contract.expected || !ids.every(Number.isSafeInteger) || new Set(ids).size !== ids.length) {
+    return blocked(`Legacy review ${contract.reviewId} has ${ids.length} of ${contract.expected} original threads.`);
+  }
+  return { state: "legacy" };
+}
+
 export function verifyReviewCoverage(contract, comments) {
+  if (contract.state === "verify-legacy") return verifyLegacyCoverage(contract, comments);
   if (contract.state !== "verify") return contract;
   const { reviewId, headSha, expected } = contract;
   const roots = comments.filter((comment) => belongsToReview(comment, reviewId, headSha));
