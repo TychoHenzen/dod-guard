@@ -53,6 +53,7 @@ test("unresolved or omitted findings, missing review, failed checks or stale hea
   for (const [overrides, code] of [
     [{ reviewThreads: [[unresolvedThread()]] }, "unresolved-review-threads"],
     [{ reviewCoverage: [{ state: "blocked", reason: "missing original finding" }] }, "incomplete-review-findings"],
+    [{ reviewCoverage: [{ state: "legacy" }] }, "incomplete-review-findings"],
     [{ reviewCoverage: [{ state: "none" }] }, "missing_original_review"],
     [{ checks: [[{ bucket: "fail", name: "build-test", state: "FAILURE" }]] }, "required_check_failed"],
     [{ pulls: [pull({ headSha: EXCLUDED, baseSha: BASE, isDraft: false })] }, "unexpected_head_change"],
