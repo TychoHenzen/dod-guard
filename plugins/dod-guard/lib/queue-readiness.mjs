@@ -8,7 +8,7 @@ import { parseIssueBodyRecords } from "./issue-body-records.mjs";
 import { parkedRecords } from "./parked-record.mjs";
 import { branchReasons } from "./queue-branches.mjs";
 import { refineRequests } from "./refine-request-record.mjs";
-import { sameRepository } from "./repository-identity.mjs";
+import { blockerReasons } from "./queue-blockers.mjs";
 import { rootsNaming } from "./supersedes-record.mjs";
 
 function hold(reasons) {
@@ -23,20 +23,11 @@ function rootOf(records) {
   return records.find((record) => record.parentIssueNumber === null);
 }
 
-// A blocker holds the group unless it is closed or is the group's own work. A blocker whose state is not
-// "closed" counts as open, so an unreadable state never passes as unblocked. A queue candidate whose
-// blocker list was never read is held the way a missing sub-issue list is.
-function blockerReasons(records, context) {
-  const members = new Set(records.map(({ issueNumber }) => issueNumber));
-  const insideGroup = (blocker) =>
-    sameRepository(blocker?.repository, context.repository) && members.has(blocker?.number);
-  const closed = (blocker) => String(blocker?.state).toLowerCase() === "closed";
-  return records.flatMap(({ issueNumber, issue }) => {
-    if (!Array.isArray(issue.blockedBy)) return [`issue #${issueNumber} blocked_by relationship missing`];
-    return issue.blockedBy
-      .filter((blocker) => !(closed(blocker) || insideGroup(blocker)))
-      .map((blocker) => `issue #${issueNumber} is blocked by ${blocker?.repository}#${blocker?.number}`);
-  });
+// Reuse the blocker rule for unfinished In Progress work before it may resume.
+const blockerDecision = (records, context) => heldBy(blockerReasons(records, context));
+
+function resumeUnlessBlocked(records, context, delivery) {
+  return delivery.openPullRequest ? delivery : (blockerDecision(records, context) ?? delivery);
 }
 
 // A Todo root is picked up by /next-ticket, which stops on a body whose refinement records cannot be read.
@@ -99,10 +90,10 @@ function readyDecision(records, context, status) {
   return (
     firstDecision([
       () => heldBy(branchReasons(root, context), { unfinishedBranch: true }),
-      () => heldBy(blockerReasons(records, context)),
+      () => blockerDecision(records, context),
       () => refinementDecision(root, status, context),
     ]) ?? { kind: "eligible", eligible: true, status, reasons: [] }
   );
 }
 
-export { firstDecision, hold, parkedDecision, readyDecision, supersededDecision };
+export { firstDecision, hold, parkedDecision, readyDecision, resumeUnlessBlocked, supersededDecision };
