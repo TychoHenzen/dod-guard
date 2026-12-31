@@ -6,9 +6,13 @@ const SWITCHES = {
   "--no-linked-issue": "noLinkedIssue",
   "--ordinary": "ordinary",
   "--recover-merged": "recoverMerged",
+  "--squash": "squash",
 };
 const VALUE_FLAGS = {
   "--children": "children",
+  "--exclude-ancestor": "excludeAncestor",
+  "--squash-title": "squashTitle",
+  "--squash-body": "squashBody",
   "--handoff-file": "handoffFile",
   "--pushed-head": "pushedHead",
   "--repo-dir": "repoDir",
@@ -31,12 +35,16 @@ function parseFlags(flags) {
   const options = {
     children: null,
     dryRun: false,
+    excludeAncestor: null,
     handoffFile: null,
     noLinkedIssue: false,
     ordinary: false,
     pushedHead: null,
     recoverMerged: false,
     repoDir: null,
+    squash: false,
+    squashTitle: null,
+    squashBody: null,
   };
   const rest = [...flags];
   while (rest.length > 0) {
@@ -49,7 +57,7 @@ function parseFlags(flags) {
 
 function validMode(options) {
   if (options.recoverMerged) {
-    return options.pushedHead === null;
+    return options.pushedHead === null && !options.squash;
   }
   return !options.dryRun && HEAD_PATTERN.test(options.pushedHead ?? "");
 }
@@ -71,8 +79,14 @@ function validRoute(options) {
   return routeCount(options) === 1 && options.handoffFile !== "" && validChildren(options);
 }
 
+function validSquash(options) {
+  const { squash, excludeAncestor, squashTitle, squashBody } = options;
+  if (!squash) return [excludeAncestor, squashTitle, squashBody].every((value) => value === null);
+  return HEAD_PATTERN.test(excludeAncestor ?? "") && Boolean(squashTitle?.trim()) && Boolean(squashBody?.trim());
+}
+
 function validOptions(options) {
-  return validMode(options) && options.repoDir !== "" && validRoute(options);
+  return validMode(options) && options.repoDir !== "" && validRoute(options) && validSquash(options);
 }
 
 function childNumbers(text) {

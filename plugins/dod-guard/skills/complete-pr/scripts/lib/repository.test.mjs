@@ -5,7 +5,7 @@ import { enableRepositoryAutoMerge, readRepository } from "./repository.mjs";
 
 test("getRepository maps the repository settings", () => {
   const calls = [];
-  let stdout = '{"allow_auto_merge":true,"permissions":{"push":true},"default_branch":"main","full_name":"owner/repo"}';
+  let stdout = '{"allow_auto_merge":true,"allow_squash_merge":true,"permissions":{"push":true},"default_branch":"main","full_name":"owner/repo"}';
   const runner = (args) => {
     calls.push(args);
     return okResponse(stdout);
@@ -16,6 +16,7 @@ test("getRepository maps the repository settings", () => {
     canPush: true,
     defaultBranch: "main",
     nameWithOwner: "owner/repo",
+    squashMergeAllowed: true,
   });
   assert.deepEqual(calls[0], ["api", "repos/owner/repo"]);
 
@@ -25,6 +26,7 @@ test("getRepository maps the repository settings", () => {
     canPush: false,
     defaultBranch: "main",
     nameWithOwner: "owner/repo",
+    squashMergeAllowed: false,
   });
 });
 

@@ -164,8 +164,16 @@ export function markReady(repository, pullNumber, commandRunner) {
   }
 }
 
+function squashMessageFields({ title, body }, method) {
+  if (method !== "squash") return [];
+  if (!(title?.trim() && body?.trim())) throw new CompletionError("squash_message_missing", "Explicit squash message required.");
+  return ["-f", `commit_title=${title}`, "-f", `commit_message=${body}`];
+}
+
 export function mergePullRequest(guardedPull, commandRunner) {
-  const { repository, pullNumber, expectedHead } = guardedPull;
+  const { repository, pullNumber, expectedHead, method = "merge" } = guardedPull;
+  if (!["merge", "squash"].includes(method)) throw new CompletionError("invalid_merge_method", "Unknown merge method.");
+  const message = squashMessageFields(guardedPull, method);
   let data;
   try {
     ({ data } = ghJson(
@@ -177,7 +185,8 @@ export function mergePullRequest(guardedPull, commandRunner) {
         "-f",
         `sha=${expectedHead}`,
         "-f",
-        "merge_method=merge",
+        `merge_method=${method}`,
+        ...message,
       ],
       [0],
       commandRunner,

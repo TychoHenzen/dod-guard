@@ -73,7 +73,7 @@ async function readTrustedPullRequest(client, { defaultBranch, pullNumber, trust
 }
 
 // Stop before mutating a pull request that branch protection will refuse to merge while review threads are open.
-async function requireNoUnresolvedThreads(client, pullNumber) {
+async function requireNoUnresolvedThreads(client, pullNumber, requireFormal = false) {
   const threads = await client.getUnresolvedReviewThreads(pullNumber);
   if (threads.length > 0) {
     const lines = threads.map((thread) => `- ${thread.url} ${thread.path}`);
@@ -86,7 +86,7 @@ async function requireNoUnresolvedThreads(client, pullNumber) {
       ].join("\n"),
     );
   }
-  await requireReviewCoverage(client, pullNumber);
+  await requireReviewCoverage(client, pullNumber, requireFormal);
 }
 
 export {

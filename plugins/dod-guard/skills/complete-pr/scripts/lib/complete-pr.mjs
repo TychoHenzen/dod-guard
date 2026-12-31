@@ -11,6 +11,7 @@ import {
   validateInitialState,
 } from "./merge-gates.mjs";
 import { prepareMerge } from "./merge-preparation.mjs";
+import { mergeSquash, requireSquashAllowed, requireSquashReadback } from "./guarded-squash.mjs";
 import { finishMergedPullRequest, requireCompletionRoute } from "./merged-completion.mjs";
 
 const DEFAULT_OPTIONS = {
@@ -47,9 +48,17 @@ async function advanceOpenPullRequest(client, step) {
   // Only the structured route has these steps. Each stops the run rather than merge.
   await options.completion?.requirePendingCi?.({ headSha: trustedHead, pullNumber });
   await options.completion?.correctDescription?.({ checks, headSha: trustedHead, pullNumber });
-  await requireNoUnresolvedThreads(client, pullNumber);
-  await client.mergePullRequest(pullNumber, trustedHead);
+  await requireNoUnresolvedThreads(client, pullNumber, options.squash);
+  await mergeAcceptedHead(client, completion, trustedHead);
   return trustedHead;
+}
+
+async function mergeAcceptedHead(client, completion, trustedHead) {
+  const { defaultBranch, pullNumber, options } = completion;
+  if (!options.squash) return client.mergePullRequest(pullNumber, trustedHead);
+  // An accepted squash is never repeated while GitHub converges its PR readback.
+  if (completion.squashCommit) return client.wait(options.pollMs);
+  completion.squashCommit = await mergeSquash(client, { defaultBranch, trustedHead, pullNumber, options });
 }
 
 async function waitForMerge(client, completion) {
@@ -63,6 +72,7 @@ async function waitForMerge(client, completion) {
     const checksPassed = inspectRequiredChecks(checks);
 
     if (pullRequest.state === "MERGED") {
+      requireSquashReadback(completion, pullRequest);
       const merged = { acceptedHead, checksPassed, defaultBranch, options, pullNumber, pullRequest, trustedHead };
       return finishMergedPullRequest(client, merged);
     }
@@ -78,6 +88,7 @@ async function completePullRequest(client, overrides = {}) {
   const options = { ...DEFAULT_OPTIONS, ...overrides };
   requireCompletionRoute(options);
   const repository = await client.getRepository();
+  requireSquashAllowed(options, repository);
   const { defaultBranch } = repository;
   const initialPullRequest = await client.getPullRequest();
   validateInitialState(repository, initialPullRequest);
@@ -89,7 +100,7 @@ async function completePullRequest(client, overrides = {}) {
     repository,
   });
   const ciRecovery = createCiRecovery(options);
-  await requireNoUnresolvedThreads(client, pullRequest.number);
+  await requireNoUnresolvedThreads(client, pullRequest.number, options.squash);
 
   const acceptedHead = pullRequest.headSha;
   const pullNumber = pullRequest.number;

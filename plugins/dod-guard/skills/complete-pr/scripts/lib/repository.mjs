@@ -8,6 +8,7 @@ export function readRepository(repository, commandRunner) {
     canPush: data.permissions?.push === true,
     defaultBranch: data.default_branch,
     nameWithOwner: data.full_name,
+    squashMergeAllowed: data.allow_squash_merge === true,
   };
 }
 

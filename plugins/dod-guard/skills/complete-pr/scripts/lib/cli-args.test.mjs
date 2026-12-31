@@ -13,6 +13,7 @@ test("parses normal completion with a pushed head", () => {
   assert.deepEqual(parseArguments([...PUSHED, "--ordinary"]), {
     children: [],
     dryRun: false,
+    excludeAncestor: null,
     handoffFile: null,
     noLinkedIssue: false,
     ordinary: true,
@@ -21,6 +22,9 @@ test("parses normal completion with a pushed head", () => {
     recoverMerged: false,
     repoDir: null,
     repository: "owner/repo",
+    squash: false,
+    squashBody: null,
+    squashTitle: null,
   });
 });
 
@@ -60,6 +64,13 @@ test("accepts --no-linked-issue for normal completion and for merged recovery", 
 
 test("leaves --no-linked-issue off unless it is requested", () => {
   assert.equal(parseArguments([...BASE, "--recover-merged", "--ordinary"]).noLinkedIssue, false);
+});
+
+test("accepts an explicit squash only for normal completion", () => {
+  const flags = ["--squash", "--squash-title", "Clean title", "--squash-body", "Clean body", "--exclude-ancestor", HEAD];
+  assert.equal(parseArguments([...PUSHED, "--ordinary", ...flags]).squash, true);
+  assert.equal(parseArguments([...PUSHED, "--ordinary", "--squash"]), null);
+  assert.equal(parseArguments([...BASE, "--recover-merged", "--ordinary", "--squash"]), null);
 });
 
 const rejected = [

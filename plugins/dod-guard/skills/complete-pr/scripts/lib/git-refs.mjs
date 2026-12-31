@@ -37,7 +37,10 @@ export function deleteBranchRef(repository, branchName, commandRunner) {
 
 export function readCommit(repository, sha, commandRunner) {
   const { data } = ghJson(["api", `repos/${repository}/commits/${sha}`], [0], commandRunner);
-  return { parents: data.parents.map((parent) => parent.sha), sha: data.sha };
+  const treeSha = data.commit?.tree?.sha;
+  const message = data.commit?.message;
+  return { parents: data.parents.map((parent) => parent.sha), sha: data.sha,
+    ...(treeSha && { treeSha }), ...(typeof message === "string" && { message }) };
 }
 
 // Counts the commits of baseSha that headSha lacks. One commit per page keeps the response small;
