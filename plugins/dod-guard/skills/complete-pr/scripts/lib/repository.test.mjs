@@ -28,8 +28,10 @@ test("getRepository maps the repository settings", () => {
     canPush: false,
     defaultBranch: "main",
     nameWithOwner: "owner/repo",
-    squashMergeAllowed: false,
   });
+
+  stdout = '{"allow_squash_merge":false,"default_branch":"main","full_name":"owner/repo"}';
+  assert.equal(readRepository("owner/repo", runner).squashMergeAllowed, false);
 });
 
 test("enableRepositoryAutoMerge patches allow_auto_merge", () => {
