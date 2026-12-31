@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { requireNoUnresolvedThreads } from "../../../complete-pr/scripts/lib/merge-gates.mjs";
 import { planLegacyReconciliation } from "./legacy-reconciliation-plan.mjs";
 import { reviewCoverage, verifyReviewCoverage } from "./review-coverage.mjs";
 import { findingMarker } from "./visible-ids.mjs";
@@ -79,4 +80,17 @@ test("fail closed on changed archive, absent finding, edited or duplicate roots,
   }
   assert.equal(verifyReviewCoverage(contract, [root, attached, { ...attached, id: 300 }]).state, "blocked");
   assert.equal(reviewCoverage([review, review]).state, "blocked");
+});
+
+test("attached original roots do not settle an unfixed legacy finding", async () => {
+  const client = {
+    getReviewCoverage: () => verifyReviewCoverage(contract, [root, attached]),
+    getUnresolvedReviewThreads: () => [
+      { id: "open-original-minor", path: "a.js", url: "https://github.com/owner/repo/pull/1#discussion_r200" },
+    ],
+  };
+  assert.equal(client.getReviewCoverage().state, "complete");
+  await assert.rejects(requireNoUnresolvedThreads(client, 1), { code: "unresolved-review-threads" });
+  client.getUnresolvedReviewThreads = () => [];
+  await requireNoUnresolvedThreads(client, 1);
 });
