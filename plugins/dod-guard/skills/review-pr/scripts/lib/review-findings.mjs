@@ -72,6 +72,13 @@ function fileComments(blocking, headSha) {
   });
 }
 
+function numberedThreads(checked, threads, headSha) {
+  return anchoredThreads(checked, threads).map((thread, index) => ({
+    ...thread,
+    body: `${thread.body.trimEnd()}\n\n${findingMarker(headSha, index + 1)}`,
+  }));
+}
+
 function buildReview(input) {
   const checked = checkedInputs(input);
   const findings = reviewFindings(checked, input.merge);
@@ -86,10 +93,7 @@ function buildReview(input) {
     threads: threads.length,
     unchanged: checked.unchanged,
   });
-  const placed = anchoredThreads(checked, threads).map((thread, index) => ({
-    ...thread,
-    body: `${thread.body.trimEnd()}\n\n${findingMarker(input.headSha, index + 1)}`,
-  }));
+  const placed = numberedThreads(checked, threads, input.headSha);
   const payload = {
     commit_id: input.headSha,
     event: "COMMENT",
