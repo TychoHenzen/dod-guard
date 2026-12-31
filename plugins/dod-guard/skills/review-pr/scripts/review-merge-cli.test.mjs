@@ -154,7 +154,10 @@ test("R7: a refused merge output writes nothing, and the corrected one builds", 
   assert.throws(() => readFileSync(payload), { code: "ENOENT" });
   const second = succeeds(documented("build", values));
   assert.equal(second.inline, 2);
-  assert.deepEqual(readJson(payload).comments.map(({ body }) => body.match(/finding=(\d+) head=/u)?.[1]), ["1", "2"]);
+  assert.deepEqual(
+    readJson(payload).comments.map(({ body }) => body.match(/finding=(\d+) head=/u)?.[1]),
+    ["1", "2"],
+  );
 });
 
 test("R11: a merge output refused for both arrays is corrected and then builds", () => {
@@ -168,5 +171,8 @@ test("R11: a merge output refused for both arrays is corrected and then builds",
   assert.throws(() => readFileSync(payload), { code: "ENOENT" });
   const second = succeeds(documented("build", values));
   assert.equal(second.inline, 2);
-  assert.deepEqual(readJson(payload).comments.map(({ body }) => body.match(/finding=(\d+) head=/u)?.[1]), ["1", "2"]);
+  assert.deepEqual(
+    readJson(payload).comments.map(({ body }) => body.match(/finding=(\d+) head=/u)?.[1]),
+    ["1", "2"],
+  );
 });
