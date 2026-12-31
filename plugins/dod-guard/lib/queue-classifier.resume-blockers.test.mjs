@@ -13,6 +13,7 @@ test("an In Progress delivery without an open PR respects a newly added blocker"
   const result = classify(input);
   assert.deepEqual(groupOf(result, 94).decision.reasons, ["issue #94 is blocked by " + REPOSITORY + "#249"]);
   assert.equal(groupOf(result, 94).decision.kind, "hold");
+  assert.equal(result.selected.rootIssueNumber, 253);
 });
 
 test("an unfinished In Progress delivery resumes after its external blocker closes", () => {
