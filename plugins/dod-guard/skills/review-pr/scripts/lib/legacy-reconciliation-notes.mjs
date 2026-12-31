@@ -21,6 +21,9 @@ function sectionNotes(lines, heading) {
   const notes = content.slice(1);
   return notes.length && notes.every((line) => PATTERNS[heading].test(line)) ? notes : null;
 }
+function validHeading(heading, seen) {
+  return Object.hasOwn(PATTERNS, heading) && !seen.has(heading) && !(heading === DEFERRED && seen.has(MINOR));
+}
 function noteSections(body) {
   const main = body.split("\n<details>")[0];
   const chunks = main.split(/\n(?=### )/u).slice(1);
@@ -28,8 +31,7 @@ function noteSections(body) {
     sections = [];
   for (const chunk of chunks) {
     const [heading, ...lines] = chunk.split("\n");
-    if (!Object.hasOwn(PATTERNS, heading) || seen.has(heading)) return null;
-    if (heading === DEFERRED && seen.has(MINOR)) return null;
+    if (!validHeading(heading, seen)) return null;
     seen.add(heading);
     const notes = sectionNotes(lines, heading);
     if (!notes) return null;
@@ -47,7 +49,8 @@ export function notesFor(body, severities, threaded) {
 export function noteMatches(note, finding) {
   const severity = finding.severity;
   const lead = severity === "MAJOR" ? "MAJOR " : "";
-  const expected = `- ${lead}\`${shownPath(finding.sourcePath)}:${finding.sourceLine}\` ${clip(finding.headline, HEADLINE_SHOWN)}`;
+  const location = `\`${shownPath(finding.sourcePath)}:${finding.sourceLine}\``;
+  const expected = `- ${lead}${location} ${clip(finding.headline, HEADLINE_SHOWN)}`;
   return [
     severity === noteSeverity(note),
     note === expected,

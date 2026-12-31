@@ -63,15 +63,19 @@ function postFor(contract, { index, note, finding }) {
     body: postBody,
   };
 }
+function uniqueNote(note, omitted, selected) {
+  const matching = omitted.filter((finding) => noteMatches(note, finding));
+  return matching.length === 1 && !selected.has(matching[0]) ? matching[0] : null;
+}
 function makePosts(contract, omitted) {
   if (!omitted || omitted.length !== contract.notes.length) return null;
   const selected = new Set(),
     posts = [];
   for (const [index, note] of contract.notes.entries()) {
-    const matching = omitted.filter((finding) => noteMatches(note, finding));
-    if (matching.length !== 1 || selected.has(matching[0])) return null;
-    selected.add(matching[0]);
-    posts.push(postFor(contract, { index, note, finding: matching[0] }));
+    const finding = uniqueNote(note, omitted, selected);
+    if (!finding) return null;
+    selected.add(finding);
+    posts.push(postFor(contract, { index, note, finding }));
   }
   return posts;
 }
