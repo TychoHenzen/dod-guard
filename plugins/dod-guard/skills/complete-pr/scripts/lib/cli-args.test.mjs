@@ -13,6 +13,7 @@ test("parses normal completion with a pushed head", () => {
   assert.deepEqual(parseArguments([...PUSHED, "--ordinary"]), {
     children: [],
     dryRun: false,
+    excludeAncestor: null,
     handoffFile: null,
     noLinkedIssue: false,
     ordinary: true,
@@ -21,6 +22,9 @@ test("parses normal completion with a pushed head", () => {
     recoverMerged: false,
     repoDir: null,
     repository: "owner/repo",
+    squash: false,
+    squashBody: null,
+    squashTitle: null,
   });
 });
 

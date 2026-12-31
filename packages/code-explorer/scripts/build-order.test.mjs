@@ -11,11 +11,32 @@ const browserBundle = resolve(packageRoot, "dist/browser/client.js");
 const npmCli = process.env.npm_execpath;
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 
+function childEnvironment() {
+  const environment = { ...process.env };
+  if (process.platform !== "win32") return environment;
+
+  const pathKey = Object.keys(environment).find((key) => key.toLowerCase() === "path");
+  if (!pathKey) return environment;
+
+  const seen = new Set();
+  environment[pathKey] = environment[pathKey]
+    .split(";")
+    .filter((entry) => {
+      const normalized = entry.toLowerCase();
+      if (seen.has(normalized)) return false;
+      seen.add(normalized);
+      return true;
+    })
+    .join(";");
+  return environment;
+}
+
 function run(script) {
   execFileSync(npmCli ? process.env.npm_node_execpath : npm, npmCli
     ? [npmCli, "run", script]
     : ["run", script], {
     cwd: packageRoot,
+    env: childEnvironment(),
     stdio: "inherit",
   });
 }

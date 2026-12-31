@@ -14,7 +14,7 @@ const USAGE = [
   "--pushed-head <verified-head-sha> | [--recover-merged [--dry-run]]",
   "(--handoff-file <handoff.md> [--children <n,...>] | --ordinary | --no-linked-issue)",
   // biome-ignore lint/security/noSecrets: This is a usage string, not a secret.
-  "[--repo-dir <checkout>]\n",
+  "[--repo-dir <checkout>] [--squash --squash-title <title> --squash-body <body> --exclude-ancestor <sha>]\n",
 ].join(" ");
 
 // The checkout guard runs first, so a wrong directory stops before any GitHub request.
@@ -31,7 +31,17 @@ function run(invocation) {
   if (recoverMerged) {
     return recoverMergedPullRequest(client, { completion, dryRun, localGit, noLinkedIssue });
   }
-  return completePullRequest(client, { completion, localGit, noLinkedIssue, pushedHead });
+  const { squash, squashTitle, squashBody, excludeAncestor } = invocation;
+  return completePullRequest(client, {
+    completion,
+    localGit,
+    noLinkedIssue,
+    pushedHead,
+    squash,
+    squashTitle,
+    squashBody,
+    excludeAncestor,
+  });
 }
 
 function reportFailure(error) {

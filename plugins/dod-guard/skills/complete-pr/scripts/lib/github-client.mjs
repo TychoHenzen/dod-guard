@@ -45,8 +45,9 @@ export class GitHubClient extends GitHubCiClient {
     enableRepositoryAutoMerge(this.repository, this.#commandRunner);
   }
 
-  mergePullRequest(pullNumber, expectedHead) {
-    return mergePullRequest({ repository: this.repository, pullNumber, expectedHead }, this.#commandRunner);
+  mergePullRequest(pullNumber, expectedHead, { method, title, body } = {}) {
+    const target = { repository: this.repository, pullNumber, expectedHead, method, title, body };
+    return mergePullRequest(target, this.#commandRunner);
   }
 
   updateBranch(pullNumber, expectedHead) {

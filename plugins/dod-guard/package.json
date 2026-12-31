@@ -1,6 +1,6 @@
 {
   "name": "@tychohenzen/dod-guard-opencode",
-  "version": "6.1.4",
+  "version": "6.1.5",
   "description": "OpenCode adapter for the dod-guard skills and agents.",
   "type": "module",
   "exports": {

@@ -1,4 +1,6 @@
 // Parses the complete-pr command line into one request, or null when the usage is wrong.
+import { validSquash } from "./squash-options.mjs";
+
 const HEAD_PATTERN = /^[0-9a-f]{40}$/i;
 const CHILD_LIST = /^[1-9]\d*(?:,[1-9]\d*)*$/;
 const SWITCHES = {
@@ -6,9 +8,13 @@ const SWITCHES = {
   "--no-linked-issue": "noLinkedIssue",
   "--ordinary": "ordinary",
   "--recover-merged": "recoverMerged",
+  "--squash": "squash",
 };
 const VALUE_FLAGS = {
   "--children": "children",
+  "--exclude-ancestor": "excludeAncestor",
+  "--squash-title": "squashTitle",
+  "--squash-body": "squashBody",
   "--handoff-file": "handoffFile",
   "--pushed-head": "pushedHead",
   "--repo-dir": "repoDir",
@@ -31,12 +37,16 @@ function parseFlags(flags) {
   const options = {
     children: null,
     dryRun: false,
+    excludeAncestor: null,
     handoffFile: null,
     noLinkedIssue: false,
     ordinary: false,
     pushedHead: null,
     recoverMerged: false,
     repoDir: null,
+    squash: false,
+    squashTitle: null,
+    squashBody: null,
   };
   const rest = [...flags];
   while (rest.length > 0) {
@@ -49,15 +59,12 @@ function parseFlags(flags) {
 
 function validMode(options) {
   if (options.recoverMerged) {
-    return options.pushedHead === null;
+    return options.pushedHead === null && !options.squash;
   }
   return !options.dryRun && HEAD_PATTERN.test(options.pushedHead ?? "");
 }
 
-function validTarget(repository, pullNumber) {
-  return Boolean(repository) && Number.isInteger(pullNumber) && pullNumber > 0;
-}
-
+const validTarget = (repository, pullNumber) => Boolean(repository) && Number.isInteger(pullNumber) && pullNumber > 0;
 function routeCount(options) {
   return [options.handoffFile !== null, options.ordinary, options.noLinkedIssue].filter(Boolean).length;
 }
@@ -72,15 +79,10 @@ function validRoute(options) {
 }
 
 function validOptions(options) {
-  return validMode(options) && options.repoDir !== "" && validRoute(options);
+  return validMode(options) && options.repoDir !== "" && validRoute(options) && validSquash(options);
 }
 
-function childNumbers(text) {
-  if (text === null) {
-    return [];
-  }
-  return text.split(",").map(Number);
-}
+const childNumbers = (text) => (text === null ? [] : text.split(",").map(Number));
 
 function parseArguments(argv) {
   const [repository, pullNumberText, ...flags] = argv;

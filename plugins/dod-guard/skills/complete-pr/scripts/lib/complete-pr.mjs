@@ -3,6 +3,7 @@ import { createCiRecovery, ensureCiWorkflowRun } from "./ci-workflow-gate.mjs";
 import { requireClosingIssue } from "./closing-issue-gate.mjs";
 import { stop } from "./completion-error.mjs";
 import { syncBehindBranch, syncHeadMissingBaseCommits } from "./guarded-base-update.mjs";
+import { mergeAcceptedHead, requireSquashReadback } from "./guarded-squash.mjs";
 import { waitForHeadConvergence } from "./head-convergence.mjs";
 import {
   inspectRequiredChecks,
@@ -12,6 +13,7 @@ import {
 } from "./merge-gates.mjs";
 import { prepareMerge } from "./merge-preparation.mjs";
 import { finishMergedPullRequest, requireCompletionRoute } from "./merged-completion.mjs";
+import { requireSquashAllowed } from "./squash-options.mjs";
 
 const DEFAULT_OPTIONS = {
   ciRunPollLimit: 12,
@@ -22,7 +24,6 @@ const DEFAULT_OPTIONS = {
   pollMs: 10_000,
   updatePollLimit: 12,
 };
-
 function requireOpenMergeable(pullRequest, pullNumber) {
   if (pullRequest.state !== "OPEN") {
     stop("pull_request_closed", `Pull request #${pullNumber} closed without merging.`);
@@ -31,7 +32,6 @@ function requireOpenMergeable(pullRequest, pullNumber) {
     stop("merge_conflict", `Pull request #${pullNumber} has merge conflicts.`);
   }
 }
-
 // Returns the head the next poll must trust.
 async function advanceOpenPullRequest(client, step) {
   const { checks, checksPassed, completion, pullRequest, trustedHead } = step;
@@ -47,11 +47,10 @@ async function advanceOpenPullRequest(client, step) {
   // Only the structured route has these steps. Each stops the run rather than merge.
   await options.completion?.requirePendingCi?.({ headSha: trustedHead, pullNumber });
   await options.completion?.correctDescription?.({ checks, headSha: trustedHead, pullNumber });
-  await requireNoUnresolvedThreads(client, pullNumber);
-  await client.mergePullRequest(pullNumber, trustedHead);
+  await requireNoUnresolvedThreads(client, pullNumber, options.squash);
+  await mergeAcceptedHead(client, completion, trustedHead);
   return trustedHead;
 }
-
 async function waitForMerge(client, completion) {
   const { acceptedHead, ciRecovery, defaultBranch, options, pullNumber } = completion;
   let trustedHead = acceptedHead;
@@ -63,6 +62,7 @@ async function waitForMerge(client, completion) {
     const checksPassed = inspectRequiredChecks(checks);
 
     if (pullRequest.state === "MERGED") {
+      requireSquashReadback(completion, pullRequest);
       const merged = { acceptedHead, checksPassed, defaultBranch, options, pullNumber, pullRequest, trustedHead };
       return finishMergedPullRequest(client, merged);
     }
@@ -73,11 +73,11 @@ async function waitForMerge(client, completion) {
 
   stop("merge_timeout", `Pull request #${pullNumber} did not merge within the bounded wait.`);
 }
-
 async function completePullRequest(client, overrides = {}) {
   const options = { ...DEFAULT_OPTIONS, ...overrides };
   requireCompletionRoute(options);
   const repository = await client.getRepository();
+  requireSquashAllowed(options, repository);
   const { defaultBranch } = repository;
   const initialPullRequest = await client.getPullRequest();
   validateInitialState(repository, initialPullRequest);
@@ -89,7 +89,7 @@ async function completePullRequest(client, overrides = {}) {
     repository,
   });
   const ciRecovery = createCiRecovery(options);
-  await requireNoUnresolvedThreads(client, pullRequest.number);
+  await requireNoUnresolvedThreads(client, pullRequest.number, options.squash);
 
   const acceptedHead = pullRequest.headSha;
   const pullNumber = pullRequest.number;
