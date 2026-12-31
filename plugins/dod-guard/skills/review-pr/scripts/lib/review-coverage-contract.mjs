@@ -54,8 +54,17 @@ function allCoverage(review, counts, all) {
   return { state: "verify", reviewId: review.id, headSha, expected };
 }
 
+function declaredCounts(body) {
+  const lines = body.match(/^Findings:.*$/gm) ?? [];
+  if (lines.length > 1) return { error: "The formal review declares more than one Findings count line." };
+  if (lines.length === 0) return { counts: undefined };
+  const counts = lines[0].match(COUNTS);
+  return counts ? { counts } : { error: "The formal review Findings count line is malformed." };
+}
+
 function contractFor(review) {
-  const counts = review.body.match(COUNTS);
+  const { counts, error } = declaredCounts(review.body);
+  if (error) return blocked(error);
   const all = [...review.body.matchAll(ALL)];
   if (all.length === 0) {
     return review.body.includes("dod-guard:review-pr all-findings=")

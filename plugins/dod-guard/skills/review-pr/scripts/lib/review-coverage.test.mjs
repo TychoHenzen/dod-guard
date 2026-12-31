@@ -44,3 +44,14 @@ test("inconsistent or repeated review markers fail closed without a second revie
   assert.equal(reviewCoverage([review(`<!-- dod-guard:review-pr all-findings=3 -->\n${counts}`)]).state, "blocked");
   assert.equal(reviewCoverage([review(`<!-- dod-guard:review-pr all-findings=bad -->\n${counts}`)]).state, "blocked");
 });
+
+test("duplicate or malformed Findings count lines cannot declare complete original coverage", () => {
+  const all = "<!-- dod-guard:review-pr all-findings=10 -->";
+  const conflicting = "Findings: 0 BLOCKER, 3 MAJOR, 8 MINOR. Threads to fix: 11.";
+  assert.match(reviewCoverage([review(all + "\n" + counts + "\n" + conflicting)]).reason, /more than one/);
+  assert.match(reviewCoverage([review(all + "\n" + counts + "\n" + counts)]).reason, /more than one/);
+  assert.match(reviewCoverage([review(counts + "\n" + conflicting)]).reason, /more than one/);
+  assert.match(reviewCoverage([review("Findings: malformed")]).reason, /malformed/);
+  assert.equal(reviewCoverage([completeReview]).state, "verify");
+  assert.equal(reviewCoverage([review("Legacy review with no declared counts")]).state, "legacy");
+});

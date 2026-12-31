@@ -9,18 +9,6 @@ const numbered = (count, overrides) =>
   );
 const threadProblems = (payload) => payload.comments.map((comment) => comment.body.split("\n")[0]);
 
-test("all ten original #346 findings receive distinct threads, including seven minor", () => {
-  const findings = [...numbered(3, {}), ...numbered(7, { severity: "MINOR" })];
-  const { payload, recommendation, counts, deferred } = review([{ reviewer: "review-pr-design", findings }]);
-  assert.equal(recommendation, "REQUEST_CHANGES");
-  assert.deepEqual(counts, { BLOCKER: 0, MAJOR: 3, MINOR: 7 });
-  assert.equal(deferred, 0);
-  assert.equal(payload.comments.length, 10);
-  assert.match(payload.body, /all-findings=10/);
-  assert.doesNotMatch(payload.body, /Minor notes|Deferred findings/);
-  payload.comments.forEach((comment, index) => assert.match(comment.body, new RegExp(`finding=${index + 1} head=`)));
-});
-
 test("more than fifteen findings are all actionable, without body truncation", () => {
   const { payload, deferred } = review([{ reviewer: "review-pr-design", findings: numbered(21, {}) }]);
   assert.equal(payload.comments.length, 21);

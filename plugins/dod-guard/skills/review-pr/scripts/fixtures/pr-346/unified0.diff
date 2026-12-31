@@ -1,0 +1,354 @@
+diff --git a/workflows/dod-guard/archon-pbi-build-queue/pbi-build-queue.yaml b/workflows/dod-guard/archon-pbi-build-queue/pbi-build-queue.yaml
+index 2295e8a..c7d2c95 100644
+--- a/workflows/dod-guard/archon-pbi-build-queue/pbi-build-queue.yaml
++++ b/workflows/dod-guard/archon-pbi-build-queue/pbi-build-queue.yaml
+@@ -16 +16,4 @@ description: |
+-  Progress one. Each step runs one owner as a fresh session on its model-routing
++  Progress one. An independently reviewed protected validation-policy PR
++  linked to an Odd Assembly issue stays with its independent guarded review
++  and merge rather than starting a duplicate numbered branch.
++  Each step runs one owner as a fresh session on its model-routing
+diff --git a/workflows/dod-guard/archon-pbi/scripts/ledger-issues.mjs b/workflows/dod-guard/archon-pbi/scripts/ledger-issues.mjs
+index 50038ae..58ebd18 100644
+--- a/workflows/dod-guard/archon-pbi/scripts/ledger-issues.mjs
++++ b/workflows/dod-guard/archon-pbi/scripts/ledger-issues.mjs
+@@ -158 +158,2 @@ function rootState(group, context) {
+-  const at = queueOf(group, readiness.get(issue)?.ready === true);
++  const verdict = readiness.get(issue);
++  const at = queueOf(group, verdict?.ready === true, verdict?.independentPolicy);
+@@ -164,0 +166,3 @@ function rootState(group, context) {
++  if (at === "held" && verdict?.independentPolicy) {
++    return { state: "stuck", queue: null, detail: verdict.reason };
++  }
+@@ -199 +203 @@ function holdBehind(states, groups) {
+-function rootRow(group, state, { issues, pullRequests }) {
++function rootRow(group, state, { issues, pullRequests, readiness }) {
+@@ -205 +209,2 @@ function rootRow(group, state, { issues, pullRequests }) {
+-    pull: openPullOf(pullRequests, group.rootIssueNumber),
++    pull: readiness.get(group.rootIssueNumber)?.independentPolicy
++      ? readiness.get(group.rootIssueNumber).pullRequest : openPullOf(pullRequests, group.rootIssueNumber),
+diff --git a/workflows/dod-guard/archon-pbi/scripts/open-pulls.mjs b/workflows/dod-guard/archon-pbi/scripts/open-pulls.mjs
+index 31bf640..ccb245a 100644
+--- a/workflows/dod-guard/archon-pbi/scripts/open-pulls.mjs
++++ b/workflows/dod-guard/archon-pbi/scripts/open-pulls.mjs
+@@ -55,0 +56,23 @@ function readAll(gh, repository) {
++// Only a candidate independent policy PR needs this extra query. Read exact
++// head/base, sole closing issue and all paths (at most six policy files).
++export const POLICY_PULL_QUERY = `
++query($owner: String!, $name: String!, $number: Int!) {
++  repository(owner: $owner, name: $name) {
++    pullRequest(number: $number) {
++      number state headRefName headRefOid baseRefName baseRefOid isCrossRepository
++      headRepository { nameWithOwner }
++      closingIssuesReferences(first: 2) { totalCount nodes { number repository { nameWithOwner } } }
++      files(first: 7) { totalCount nodes { path changeType } }
++    }
++  }
++}`;
++
++function readPolicy(gh, { owner, name }, number) {
++  const args = ["api", "graphql", "-f", `query=${POLICY_PULL_QUERY}`,
++    "-f", `owner=${owner}`, "-f", `name=${name}`, "-F", `number=${number}`];
++  const result = gh("gh", args, { encoding: "utf8" });
++  if (result.status !== 0) throw new Error(`gh could not read policy pull #${number}: ${result.stderr.trim()}`);
++  const pull = JSON.parse(result.stdout).data?.repository?.pullRequest;
++  return pull ? [pull] : [];
++}
++
+@@ -65 +88,2 @@ export function ghPulls(repository, gh = readGh) {
+-  return (branch) => {
++  return (branch, policyNumber) => {
++    if (policyNumber) return readPolicy(gh, { owner, name }, policyNumber);
+diff --git a/workflows/dod-guard/archon-pbi/scripts/pack-provenance.mjs b/workflows/dod-guard/archon-pbi/scripts/pack-provenance.mjs
+index 6065861..ceaf1e5 100644
+--- a/workflows/dod-guard/archon-pbi/scripts/pack-provenance.mjs
++++ b/workflows/dod-guard/archon-pbi/scripts/pack-provenance.mjs
+@@ -3 +3 @@ import { git } from "./refs.mjs";
+-const TRUSTED_FILES = [
++export const TRUSTED_FILES = [
+diff --git a/workflows/dod-guard/archon-pbi/scripts/pick-queue.mjs b/workflows/dod-guard/archon-pbi/scripts/pick-queue.mjs
+index 90e3f6a..0b9e4b8 100644
+--- a/workflows/dod-guard/archon-pbi/scripts/pick-queue.mjs
++++ b/workflows/dod-guard/archon-pbi/scripts/pick-queue.mjs
+@@ -131 +131 @@ function fromWhole(options, seams, { at, today, looked, store }) {
+-  const timed = (branch) => {
++  const timed = (branch, policyNumber) => {
+@@ -133 +133 @@ function fromWhole(options, seams, { at, today, looked, store }) {
+-    return readPulls(branch);
++    return readPulls(branch, policyNumber);
+diff --git a/workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs b/workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs
+new file mode 100644
+index 0000000..dc16164
+--- /dev/null
++++ b/workflows/dod-guard/archon-pbi/scripts/policy-pull.mjs
+@@ -0,0 +1,71 @@
++// Independent, protected validation-policy PRs cannot pass the ordinary
++// numbered candidate publisher. They stay with their independent reviewer;
++// they do not justify starting a duplicate implementation branch.
++import { PROJECT_CHANGED, ProjectChanged } from "../../archon-shared/scripts/project-changed.mjs";
++import { TRUSTED_FILES } from "./pack-provenance.mjs";
++
++const ODD = "tychohenzen/odd-assembly";
++const POLICY_BRANCH = /^codex\/(?!\d+-)[a-z][a-z0-9-]*$/u;
++const SHA = /^[a-f0-9]{40}$/u;
++const odd = (name) => String(name ?? "").toLowerCase() === ODD;
++
++function soleLinked(items, issue) {
++  const members = items.filter(item => item.contentType === "Issue" &&
++    item.content?.number === issue && odd(item.content?.repository));
++  if (members.length !== 1) return null;
++  const linked = (members[0].fields ?? []).filter(field => field.name === "Linked pull requests");
++  const refs = linked[0]?.value;
++  return linked.length === 1 && Array.isArray(refs) && refs.length === 1 && odd(refs[0].repository) ? refs[0] : null;
++}
++
++// A candidate from the classifier's Project snapshot, not yet a policy
++// hold: exact live closing-issue and file evidence is checked separately.
++export function policyCandidate(taken, issue) {
++  if (!odd(taken.repository) || taken.defaultBranch !== "main") return null;
++  const linked = soleLinked(taken.items, issue);
++  if (!linked) return null;
++  const pulls = taken.pullRequests.filter(pull => pull.number === linked.number && odd(pull.repository));
++  if (pulls.length !== 1) return null;
++  const { number, head, base, state } = pulls[0];
++  const branch = head?.ref ?? "";
++  if (state !== "open" || !odd(head?.repository) || !POLICY_BRANCH.test(branch) ||
++      !SHA.test(head.sha) || base?.ref !== "main" || !SHA.test(base.sha)) return null;
++  if (!taken.branches.some(item => item.name === branch && item.openPullRequest === true)) return null;
++  return { number, branch, head: head.sha, base: base.sha };
++}
++
++function exactIdentity(pull, candidate) {
++  return pull?.number === candidate.number && pull.state === "OPEN" &&
++    pull.isCrossRepository === false && odd(pull.headRepository?.nameWithOwner) &&
++    pull.headRefName === candidate.branch && pull.headRefOid === candidate.head &&
++    pull.baseRefName === "main" && pull.baseRefOid === candidate.base;
++}
++
++function closesOnly(pull, issue) {
++  const refs = pull.closingIssuesReferences;
++  return refs?.totalCount === 1 && refs.nodes?.length === 1 &&
++    refs.nodes[0].number === issue && odd(refs.nodes[0].repository?.nameWithOwner);
++}
++
++function policyOnly({ files }) {
++  const entries = files?.nodes;
++  return Boolean(entries?.length && files.totalCount === entries.length &&
++    entries.every(({ path, changeType }) => TRUSTED_FILES.includes(path) &&
++      ["ADDED", "DELETED", "MODIFIED"].includes(changeType)));
++}
++
++// The exact PR must still match the snapshot. A moved head or unavailable
++// identity is a changed read, never a reason to run a duplicate build.
++// Other branches may proceed only through their normal numeric workflow.
++export function independentPolicy(issue, candidate, readPulls) {
++  if (!candidate) return null;
++  const [pull, ...rest] = readPulls(candidate.branch, candidate.number);
++  if (rest.length || !exactIdentity(pull, candidate)) {
++    throw new ProjectChanged(`${PROJECT_CHANGED}: independent candidate #${candidate.number} changed identity`);
++  }
++  if (!closesOnly(pull, issue) || !policyOnly(pull)) return null;
++  return {
++    ready: false, reviewed: false, independentPolicy: true, pullRequest: candidate.number,
++    reason: `#${candidate.number} is an independent protected validation-policy PR; finish its guarded review and merge, not a duplicate build for #${issue}`,
++  };
++}
+diff --git a/workflows/dod-guard/archon-pbi/scripts/policy-pull.test.mjs b/workflows/dod-guard/archon-pbi/scripts/policy-pull.test.mjs
+new file mode 100644
+index 0000000..e551225
+--- /dev/null
++++ b/workflows/dod-guard/archon-pbi/scripts/policy-pull.test.mjs
+@@ -0,0 +1,122 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import { issueStates } from "./ledger-issues.mjs";
++import { ghPulls } from "./open-pulls.mjs";
++import { independentPolicy, policyCandidate } from "./policy-pull.mjs";
++import { classify, readinessOf } from "./queue.mjs";
++import { readiness } from "./ready.mjs";
++import { pickRoot, routeRoot } from "./route.mjs";
++import { issue, item } from "./testing/fake-project.mjs";
++
++const REPO = "TychoHenzen/odd-assembly";
++const HEAD = "a".repeat(40);
++const BASE = "b".repeat(40);
++const BRANCH = "codex/ci-bound-game-test-waits";
++const snapshot = {
++  repository: REPO, defaultBranch: "main",
++  items: [{
++    ...item(85, "In Progress", [{ repository: REPO, number: 86 }]),
++    repository: REPO, content: { repository: REPO, number: 85 },
++  }],
++  issues: [{ ...issue(85), repository: REPO, body: "<!-- archon:spec kind=feature -->" }],
++  branches: [{ name: BRANCH, openPullRequest: true }],
++  pullRequests: [{
++    number: 86, repository: REPO, state: "open",
++    head: { repository: REPO, ref: BRANCH, sha: HEAD }, base: { ref: "main", sha: BASE },
++  }],
++};
++const pull = {
++  number: 86, state: "OPEN", headRefName: BRANCH, headRefOid: HEAD,
++  isCrossRepository: false, headRepository: { nameWithOwner: REPO },
++  baseRefName: "main", baseRefOid: BASE,
++  closingIssuesReferences: { totalCount: 1, nodes: [{ number: 85, repository: { nameWithOwner: REPO } }] },
++  files: { totalCount: 2, nodes: [
++    { path: "scripts/common.ps1", changeType: "MODIFIED" },
++    { path: "scripts/test-server.ps1", changeType: "MODIFIED" },
++  ] },
++};
++const candidate = policyCandidate(snapshot, 85);
++const verify = (value) => independentPolicy(85, candidate, () => [value]);
++const changed = (change) => {
++  const copy = structuredClone(snapshot);
++  change(copy);
++  return policyCandidate(copy, 85);
++};
++
++test("the linked independent validation policy is held by both native queues and shown with its PR", () => {
++  const classified = classify(snapshot, { repository: REPO, flow: "spec" });
++  const calls = [];
++  const gh = (_command, args) => {
++    calls.push(args);
++    return { status: 0, stdout: JSON.stringify({ data: { repository: { pullRequest: pull } } }) };
++  };
++  const verdicts = readinessOf(classified, ghPulls(REPO, gh));
++  assert.equal(calls.length, 1);
++  assert.ok(calls[0].includes("number=86"));
++  const verdict = verdicts.get(85);
++  assert.equal(verdict.independentPolicy, true);
++  assert.equal(verdict.ready, false);
++  for (const queue of ["build", "merge"]) {
++    const picked = pickRoot(queue, classified, { readiness: verdicts });
++    assert.equal(picked.issue, null);
++    assert.match(picked.reason, /#86 is an independent protected validation-policy PR/u);
++    const routed = routeRoot(queue, classified, { readiness: verdicts, issue: 85, history: [] });
++    assert.equal(routed.action, "stop");
++    assert.equal(routed.at, "held");
++    assert.equal(routed.reason, verdict.reason);
++  }
++  const [row] = issueStates({
++    groups: classified.groups, readiness: verdicts, live: [], held: new Map(),
++    issues: new Map([[85, snapshot.issues[0]]]), pullRequests: snapshot.pullRequests,
++  });
++  assert.equal(row.pull, 86);
++  assert.equal(row.queue, null);
++  assert.equal(row.detail, verdict.reason);
++});
++
++test("a policy candidate requires a sole linked, same-repo open nonnumbered codex PR on main", () => {
++  assert.deepEqual(candidate, { number: 86, branch: BRANCH, head: HEAD, base: BASE });
++  for (const mutate of [
++    s => { s.repository = "other/repo"; },
++    s => { s.items[0].fields.at(-1).value = []; },
++    s => { s.items[0].fields.at(-1).value.push({ repository: REPO, number: 87 }); },
++    s => { s.pullRequests[0].head.repository = "fork/repo"; },
++    s => { s.pullRequests[0].head.ref = "other-branch"; },
++    s => { s.pullRequests[0].base.ref = "other"; },
++    s => { s.pullRequests[0].state = "closed"; },
++    s => { s.branches[0].openPullRequest = false; },
++  ]) assert.equal(changed(mutate), null);
++});
++
++test("only sole explicitly closing, fully listed policy paths qualify; arbitrary drafts never do", () => {
++  assert.equal(verify(pull).independentPolicy, true);
++  for (const invalid of [
++    { closingIssuesReferences: { totalCount: 2, nodes: pull.closingIssuesReferences.nodes } },
++    { closingIssuesReferences: { totalCount: 1, nodes: [{ number: 87, repository: { nameWithOwner: REPO } }] } },
++    { closingIssuesReferences: { totalCount: 1, nodes: [{ number: 85, repository: { nameWithOwner: "fork/repo" } }] } },
++    { files: { totalCount: 3, nodes: pull.files.nodes } },
++    { files: { totalCount: 1, nodes: [{ path: "scripts/quests/ae2.py", changeType: "MODIFIED" }] } },
++    { files: { totalCount: 2, nodes: [
++      pull.files.nodes[0], { path: "scripts/quests/ae2.py", changeType: "MODIFIED" },
++    ] } },
++    { files: { totalCount: 1, nodes: [{ path: "scripts/common.ps1", changeType: "RENAMED" }] } },
++  ]) assert.equal(verify({ ...pull, ...invalid }), null);
++  // PR #80 precedent: policy-only CI changes qualify too.
++  assert.equal(verify({ ...pull, files: {
++    totalCount: 1, nodes: [{ path: ".github/workflows/ci.yml", changeType: "MODIFIED" }],
++  } }).independentPolicy, true);
++});
++
++test("head/base/repository races defer; canonical numeric branches still use normal review route", () => {
++  for (const invalid of [
++    { headRefOid: "c".repeat(40) }, { baseRefOid: "c".repeat(40) },
++    { state: "CLOSED" }, { headRefName: "codex/other" }, { isCrossRepository: true },
++  ]) assert.throws(() => verify({ ...pull, ...invalid }), { name: "ProjectChanged" });
++  const branches = [...snapshot.branches, { name: "codex/85-x", openPullRequest: true }];
++  const read = (branch, policyNumber) => {
++    assert.equal(branch, "codex/85-x");
++    assert.equal(policyNumber, undefined);
++    return [{ number: 90, isCrossRepository: false, reviews: { nodes: [], pageInfo: { hasNextPage: false } } }];
++  };
++  assert.equal(readiness(85, branches, read, candidate).ready, true);
++});
+diff --git a/workflows/dod-guard/archon-pbi/scripts/queue.mjs b/workflows/dod-guard/archon-pbi/scripts/queue.mjs
+index d0eab96..dc43e35 100644
+--- a/workflows/dod-guard/archon-pbi/scripts/queue.mjs
++++ b/workflows/dod-guard/archon-pbi/scripts/queue.mjs
+@@ -13,0 +14 @@ import { readiness } from "./ready.mjs";
++import { policyCandidate } from "./policy-pull.mjs";
+@@ -209,0 +211 @@ export function classify(input, { flow = "plan", repository = "" } = {}) {
++      const policy = group.kind === "in-progress" ? policyCandidate(taken, found.rootIssueNumber) : null;
+@@ -222,0 +225 @@ export function classify(input, { flow = "plan", repository = "" } = {}) {
++        ...(policy ? { policy } : {}),
+@@ -239 +242 @@ export function readinessOf(classified, readPulls, only = null) {
+-      verdicts.set(group.rootIssueNumber, readiness(group.rootIssueNumber, classified.branches, readPulls));
++      verdicts.set(group.rootIssueNumber, readiness(group.rootIssueNumber, classified.branches, readPulls, group.policy));
+@@ -255 +258 @@ export function readQueue(options, reads = {}) {
+-    const timed = (branch) => {
++    const timed = (branch, policyNumber) => {
+@@ -257 +260 @@ export function readQueue(options, reads = {}) {
+-      return pulls(branch);
++      return pulls(branch, policyNumber);
+diff --git a/workflows/dod-guard/archon-pbi/scripts/ready.mjs b/workflows/dod-guard/archon-pbi/scripts/ready.mjs
+index 2f783a7..e470448 100644
+--- a/workflows/dod-guard/archon-pbi/scripts/ready.mjs
++++ b/workflows/dod-guard/archon-pbi/scripts/ready.mjs
+@@ -13,0 +14 @@ import { importDodGuard } from "../../archon-shared/scripts/dod-guard.mjs";
++import { independentPolicy } from "./policy-pull.mjs";
+@@ -38 +39 @@ export function deliveryBranches(issue, branches) {
+-export function readiness(issue, branches, readPulls) {
++export function readiness(issue, branches, readPulls, policy = null) {
+@@ -41 +42,2 @@ export function readiness(issue, branches, readPulls) {
+-    return notReady(`#${issue} has no codex/${issue}- branch with an open pull request`);
++    return independentPolicy(issue, policy, readPulls) ??
++      notReady(`#${issue} has no codex/${issue}- branch with an open pull request`);
+diff --git a/workflows/dod-guard/archon-pbi/scripts/route-next.mjs b/workflows/dod-guard/archon-pbi/scripts/route-next.mjs
+index da5e286..cfaa3d4 100644
+--- a/workflows/dod-guard/archon-pbi/scripts/route-next.mjs
++++ b/workflows/dod-guard/archon-pbi/scripts/route-next.mjs
+@@ -193 +193 @@ function holdingOf(groups) {
+-function idlePick(queue, classified, { mine, wait }) {
++function idlePick(queue, classified, { mine, wait, readiness }) {
+@@ -196 +196,4 @@ function idlePick(queue, classified, { mine, wait }) {
+-  const idle = { issue: null, reason: idleReason(queue, classified, withheld) };
++  const policy = [...readiness.values()]
++    .filter(verdict => verdict.independentPolicy).map(verdict => verdict.reason);
++  const reason = [idleReason(queue, classified, withheld), ...policy].join(". ");
++  const idle = { issue: null, reason };
+@@ -214 +217,4 @@ export function pickRoot(queue, classified, { readiness, held = new Map(), wait
+-  const mine = groups.filter((group) => queueOf(group, readyOf(readiness, group)) === queue);
++  const mine = groups.filter((group) => {
++    const verdict = readiness.get(group.rootIssueNumber);
++    return queueOf(group, verdict?.ready === true, verdict?.independentPolicy) === queue;
++  });
+@@ -221 +227 @@ export function pickRoot(queue, classified, { readiness, held = new Map(), wait
+-  return takenPick(allowed, held) ?? idlePick(queue, classified, { mine, wait });
++  return takenPick(allowed, held) ?? idlePick(queue, classified, { mine, wait, readiness });
+diff --git a/workflows/dod-guard/archon-pbi/scripts/route-queue.mjs b/workflows/dod-guard/archon-pbi/scripts/route-queue.mjs
+index f897365..7ae1b4a 100644
+--- a/workflows/dod-guard/archon-pbi/scripts/route-queue.mjs
++++ b/workflows/dod-guard/archon-pbi/scripts/route-queue.mjs
+@@ -64 +64 @@ function statusQueue(status, ready) {
+-export function queueOf(group, ready = false) {
++export function queueOf(group, ready = false, independent = false) {
+@@ -69,0 +70 @@ export function queueOf(group, ready = false) {
++  if (status === "In Progress" && independent) return "held";
+diff --git a/workflows/dod-guard/archon-pbi/scripts/route.mjs b/workflows/dod-guard/archon-pbi/scripts/route.mjs
+index 24497cd..57c98cf 100644
+--- a/workflows/dod-guard/archon-pbi/scripts/route.mjs
++++ b/workflows/dod-guard/archon-pbi/scripts/route.mjs
+@@ -229 +229,2 @@ export function routeRoot(queue, { groups, missingEvidence }, look) {
+-  const at = queueOf(group, verdict?.ready === true);
++  const at = queueOf(group, verdict?.ready === true, verdict?.independentPolicy);
++  if (at === "held" && verdict?.independentPolicy) return stop(issue, verdict.reason, at);
