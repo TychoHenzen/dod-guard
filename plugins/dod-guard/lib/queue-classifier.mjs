@@ -21,7 +21,12 @@ import {
 import { collectingFrictionLog } from "./friction-log.mjs";
 import { branchesOf } from "./queue-branches.mjs";
 import {
-  firstDecision, hold, parkedDecision, readyDecision, resumeUnlessBlocked, supersededDecision,
+  firstDecision,
+  hold,
+  parkedDecision,
+  readyDecision,
+  resumeUnlessBlocked,
+  supersededDecision,
 } from "./queue-readiness.mjs";
 import { sameRepository } from "./repository-identity.mjs";
 import { requiredChecksComplete } from "./required-checks-verdict.mjs";

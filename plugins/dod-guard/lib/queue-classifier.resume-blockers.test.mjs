@@ -32,8 +32,10 @@ test("an In Progress delivery without an open PR fails closed on unknown blocker
 test("a same-delivery blocker does not prevent an In Progress parent from resuming", () => {
   const input = snapshot({
     items: [item(94, "In Progress"), item(95, "Todo", { parent: ref(94) })],
-    issues: [issue(94, { children: [ref(95)], blockedBy: [{ ...OPEN_250, number: 95 }] }),
-      issue(95, { parent: ref(94) })],
+    issues: [
+      issue(94, { children: [ref(95)], blockedBy: [{ ...OPEN_250, number: 95 }] }),
+      issue(95, { parent: ref(94) }),
+    ],
   });
   assert.equal(groupOf(classify(input), 94).decision.kind, "in-progress");
 });
