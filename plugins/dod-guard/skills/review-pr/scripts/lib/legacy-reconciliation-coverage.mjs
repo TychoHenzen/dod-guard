@@ -7,10 +7,13 @@ function rootIdentity(root, contract) {
   return root.original_commit_id === contract.headSha && root.user?.id === contract.reviewer;
 }
 function validIndex(markers, contract) {
-  if (markers.length !== 1 || Number(markers[0][1]) !== contract.reviewId || markers[0][3] !== contract.headSha)
+  const marker = markers[0];
+  if (
+    ![markers.length === 1, Number(marker?.[1]) === contract.reviewId, marker?.[3] === contract.headSha].every(Boolean)
+  )
     return -1;
-  const index = Number(markers[0][2]) - 1;
-  return Number.isSafeInteger(index) && index >= 0 && index < contract.notes.length ? index : -1;
+  const index = Number(marker[2]) - 1;
+  return [Number.isSafeInteger(index), index >= 0, index < contract.notes.length].every(Boolean) ? index : -1;
 }
 function validText(root, contract, { body, marker, index }) {
   const suffix = `\n\n${fileMarker(contract.headSha)}\n${marker[0]}\n\n${label(root)}`;

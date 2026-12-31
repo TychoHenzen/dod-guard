@@ -16,19 +16,21 @@ function hasLegacyOmission(review, counts, threads) {
   return (counts && totalOf(counts) !== threads) || /### (?:Minor notes|Deferred findings)/u.test(review.body);
 }
 
+function omittedLegacyCoverage(review, counts, threads) {
+  const [, head] = review.body.match(MARKER);
+  const recovery = legacyPlanContract(review, { head, expected: totalOf(counts), threaded: threads });
+  return recovery
+    ? { state: "verify-legacy-reconciled", ...recovery }
+    : blocked(
+        "Legacy review " +
+          review.id +
+          " has unthreaded original findings; " +
+          "complete scoped corrective work using preserved original evidence; do not merge or review again.",
+      );
+}
 function legacyCoverage(review, counts) {
   const threads = Number(counts?.[4]);
-  if (hasLegacyOmission(review, counts, threads)) {
-    const [, head] = review.body.match(MARKER);
-    const recovery = legacyPlanContract(review, { head, expected: totalOf(counts), threaded: threads });
-    if (recovery) return { state: "verify-legacy-reconciled", ...recovery };
-    return blocked(
-      "Legacy review " +
-        review.id +
-        " has unthreaded original findings; " +
-        "complete scoped corrective work using preserved original evidence; do not merge or review again.",
-    );
-  }
+  if (hasLegacyOmission(review, counts, threads)) return omittedLegacyCoverage(review, counts, threads);
   if (!counts) return { state: "legacy" };
   const [, headSha] = review.body.match(MARKER);
   if (!(validCount(threads) && Number.isSafeInteger(review.id))) {
