@@ -15,4 +15,3 @@ export function blockerReasons(records, context) {
       .map((blocker) => `issue #${issueNumber} is blocked by ${blocker?.repository}#${blocker?.number}`);
   });
 }
-
