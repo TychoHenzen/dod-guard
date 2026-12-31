@@ -31,16 +31,15 @@ function build(scanner, plan = SCANNER_PLAN) {
 
 test("a file with every violation dropped posts nothing and leaves the counts", () => {
   const { payload, counts } = build([KEEP, ...DROPS]);
-  assert.equal(payload.comments.length, 0);
+  assert.equal(payload.comments.length, 1);
   assert.deepEqual(counts, { BLOCKER: 0, MAJOR: 0, MINOR: 1 });
   assert.ok(!payload.body.includes(`\`${UNICODE}:1\``), payload.body);
 });
 
 test("a file whose only high is dropped and a medium kept posts MINOR", () => {
   const { payload, recommendation } = build([KEEP, ...DROPS]);
-  assert.equal(recommendation, "APPROVE");
-  const minor = `\n- \`${FIX}:58\` 1 quality-guard finding: \`complexity\` x1`;
-  assert.ok(payload.body.includes(minor), payload.body);
+  assert.equal(recommendation, "REQUEST_CHANGES");
+  assert.match(payload.comments[0].body, /^\*\*MINOR\*\*[\s\S]*`complexity` line 58/);
   assert.ok(!payload.body.includes("line-length"), payload.body);
 });
 

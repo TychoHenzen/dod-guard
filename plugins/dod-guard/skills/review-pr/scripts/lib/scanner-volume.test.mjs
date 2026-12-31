@@ -33,45 +33,42 @@ function assertWithinCaps(review) {
   }
 }
 
-const listed = (body) => body.split("\n").filter((line) => line.startsWith("- ")).length;
-
-// disc-golf PR #42: 557 kept violations rendered about 72,900 characters.
-test("more than 557 kept violations in a few files stay within the caps", () => {
-  const review = build({ fileCount: 8, perFile: 100 });
+test("many scanner violations are split into complete bounded threads", () => {
+  const review = build({ fileCount: 8, perFile: 25 });
   assertWithinCaps(review);
-  assert.deepEqual(review.counts, { BLOCKER: 0, MAJOR: 8, MINOR: 0 });
-  // The five worst get a thread; the other three are listed as deferred.
-  assert.equal(review.payload.comments.length, 5);
-  assert.equal(review.deferred, 3);
-  const [thread] = review.payload.comments;
-  assert.match(thread.body, /By rule: `complexity` x25, `dead-export` x25, `duplicate-block` x25, 1 more\./);
-  assert.equal(thread.body.split("\n").filter((line) => line.startsWith("- `")).length, 5);
-  assert.match(thread.body, /\.\.\.and 95 more; run quality-guard on this file to list them\.$/);
+  assert.equal(review.payload.comments.length, 40);
+  assert.equal(review.deferred, 0);
+  const bullets = review.payload.comments.flatMap((comment) =>
+    comment.body.split("\n").filter((line) => line.startsWith("- `")),
+  );
+  assert.equal(bullets.length, 200);
+  assert.ok(review.payload.comments.every((comment) => !comment.body.includes("...and")));
 });
 
-test("many flagged files list the first fifteen and count the rest", () => {
-  const review = build({ fileCount: 200, perFile: 3, high: false });
+test("more than fifteen flagged files all receive their original minor threads", () => {
+  const review = build({ fileCount: 25, perFile: 3, high: false });
   assertWithinCaps(review);
-  assert.equal(listed(review.payload.body), 15);
-  assert.match(review.payload.body, /\n\n\.\.\.and 185 more findings, counted above and not listed\.$/);
+  assert.equal(review.payload.comments.length, 25);
+  assert.match(review.payload.body, /all-findings=25/);
 });
 
-// CardCleaner PR 490: 142 plan slots plus 30000 characters of scanner notes
-// passed the limit, so a review of a large move could never post. The body no
-// longer restates the plan, so long questions cost it nothing.
 test("a plan with many long questions leaves the body the same size", () => {
-  const { files, violations } = synthetic({ fileCount: 150, perFile: 3 });
+  const { files, violations } = synthetic({ fileCount: 80, perFile: 3 });
   const ask = (file) => `Do the scanner violations listed for ${file} show at the reviewed head? ${"x".repeat(200)}`;
   const long = scannerReview({ files, line: 10, violations, rule: keep, ask });
   const short = scannerReview({ files, line: 10, violations, rule: keep });
   assertWithinCaps(long);
-  assert.deepEqual([long.payload.comments.length, long.deferred], [5, 145]);
-  assert.match(long.payload.body, /### Deferred findings/);
+  assert.equal(long.payload.comments.length, 80);
   assert.equal(long.payload.body, short.payload.body);
 });
 
-test("a small scanner review lists every finding and no overflow line", () => {
-  const review = build({ fileCount: 2, perFile: 3, high: false });
-  assert.equal(listed(review.payload.body), 2);
-  assert.doesNotMatch(review.payload.body, /more findings, counted above/);
+test("over 100 scanner threads remain available for complete paginated remediation", () => {
+  const large = build({ fileCount: 8, perFile: 100 });
+  assertWithinCaps(large);
+  assert.equal(large.payload.comments.length, 160);
+  assert.equal(
+    large.payload.comments.flatMap((c) => c.body.split("\n").filter((line) => line.startsWith("- `"))).length,
+    800,
+  );
+  assert.equal(build({ fileCount: 101, perFile: 3, high: false }).payload.comments.length, 101);
 });

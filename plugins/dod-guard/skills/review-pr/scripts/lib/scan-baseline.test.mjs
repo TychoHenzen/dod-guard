@@ -24,7 +24,7 @@ const INFO_SECTION = new RegExp(
     .join(""),
 );
 const NO_MINOR_NOTES = /### Minor notes/;
-const MINOR_LINE = /`src\/Old\.cs:10` 1 quality-guard finding: `line-length` x1$/m;
+const MINOR_LINE = /^\*\*MINOR\*\*[\s\S]*`line-length` line 10/;
 
 const finding = (file, message, extra = {}) => ({
   file,
@@ -112,6 +112,6 @@ test("an old high finding beside a new medium one leaves the file MINOR", () => 
     rule: (ids) => ({ ids, status: "KEEP" }),
   });
   assert.deepEqual(review.counts, { BLOCKER: 0, MAJOR: 0, MINOR: 1 });
-  assert.equal(review.recommendation, "APPROVE");
-  assert.match(review.payload.body, MINOR_LINE);
+  assert.equal(review.recommendation, "REQUEST_CHANGES");
+  assert.match(review.payload.comments[0].body, MINOR_LINE);
 });

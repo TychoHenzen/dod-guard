@@ -1,10 +1,6 @@
 import { SEVERITY_RANK } from "./reviewer-results.mjs";
 
-// A review asks for fixes to its few worst findings only. Every BLOCKER and MAJOR used to get a thread
-// that the fix stage had to fix or decline, so a pull request whose code is still moving paid for
-// polish on each one; the review of one 213-file move held 16 MAJOR scanner groups, all in files
-// the change only renamed. The findings past the cap are listed in the body and get no thread.
-const MAX_FIX_THREADS = 5;
+// Every original kept finding receives an actionable thread. The queue reads paginated threads.
 
 // ASSUMPTION: within one severity, a judged finding is worse than a scanner group, and the lenses
 // rank feature, reliability, design, hygiene: a missing behavior or a failure path costs a user
@@ -30,14 +26,9 @@ function worstFirst(left, right) {
   return bySeverity || lensRank(left) - lensRank(right);
 }
 
-// Every BLOCKER keeps its thread however many there are, because a deferred one would never be
-// fixed; MAJOR findings fill what is left of the cap. MINOR findings are not threads at all.
-// The sort is stable, so findings of one rank keep the order the build gave them.
+// Sort by urgency without discarding any original finding.
 function splitFixThreads(findings) {
-  const blocking = findings.filter((finding) => finding.severity !== "MINOR").sort(worstFirst);
-  const blockers = blocking.filter((finding) => finding.severity === "BLOCKER").length;
-  const room = Math.max(blockers, MAX_FIX_THREADS);
-  return { threads: blocking.slice(0, room), deferred: blocking.slice(room) };
+  return { threads: [...findings].sort(worstFirst), deferred: [] };
 }
 
-export { MAX_FIX_THREADS, splitFixThreads };
+export { splitFixThreads };

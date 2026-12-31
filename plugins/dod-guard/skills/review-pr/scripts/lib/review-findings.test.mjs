@@ -18,7 +18,7 @@ test("structural rules cover the whole touched file and line rules only the chan
 
 test("a changed file Git quotes in the diff still gets its scanner findings", () => {
   const { payload } = review([], { scan });
-  assert.match(payload.body, /### Minor notes\n\n.*\n- `docs\/\u00fc\.md:1` 1 quality-guard finding: /);
+  assert.ok(payload.comments.some((comment) => comment.path === UNICODE && comment.body.startsWith("**MINOR**")));
 });
 
 test("a scanner group whose findings are all low is MINOR", () => {
@@ -35,17 +35,17 @@ test("a scanner group whose findings are all low is MINOR", () => {
   };
   const { payload, counts } = review([], { scan: lowOnly });
   assert.deepEqual(counts, { BLOCKER: 0, MAJOR: 0, MINOR: 1 });
-  assert.match(payload.body, /### Minor notes\n\n.*\n- `[^`]*:1` 1 quality-guard finding: `file-length` x1$/);
+  assert.match(payload.comments[0].body, /^\*\*MINOR\*\*[\s\S]*`file-length` line 1/);
 });
 
-test("MINOR findings are listed in the body, get no thread, and do not block", () => {
+test("MINOR findings request changes and get their original thread", () => {
   const findings = [judgment(FIX, { severity: "MINOR" })];
   const results = [{ reviewer: "review-pr-design", findings }];
   const { payload, recommendation, counts } = review(results);
-  assert.equal(recommendation, "APPROVE");
+  assert.equal(recommendation, "REQUEST_CHANGES");
   assert.deepEqual(counts, { BLOCKER: 0, MAJOR: 0, MINOR: 1 });
-  assert.deepEqual(payload.comments, []);
-  assert.match(payload.body, /### Minor notes\n\nThese do not block the merge and need no reply\./);
+  assert.equal(payload.comments.length, 1);
+  assert.match(payload.comments[0].body, /^\*\*MINOR\*\*/);
 });
 
 test("a MAJOR finding still requests changes and stays inline", () => {
@@ -95,7 +95,7 @@ test("two findings in one file stay two unless a merge group joins them", () => 
   const { payload, counts } = review(results, { merge: { groups, scanner: [] } });
   assert.deepEqual(counts, { BLOCKER: 1, MAJOR: 1, MINOR: 0 });
   assert.match(payload.comments[0].body, /^\*\*BLOCKER\*\* Outdated threads are skipped/);
-  assert.match(payload.comments[0].body, /\(review-pr-feature, review-pr-reliability\)$/);
+  assert.match(payload.comments[0].body, /\(review-pr-feature, review-pr-reliability\)/);
   assert.equal(payload.comments[1].path, UNICODE);
 });
 

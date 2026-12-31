@@ -85,6 +85,10 @@ async function requireNoUnresolvedThreads(client, pullNumber) {
       ].join("\n"),
     );
   }
+  const coverage = await client.getReviewCoverage(pullNumber);
+  if (!["none", "legacy", "complete"].includes(coverage?.state)) {
+    stop("incomplete-review-findings", coverage?.reason ?? "Original review finding coverage could not be verified.");
+  }
 }
 
 export {

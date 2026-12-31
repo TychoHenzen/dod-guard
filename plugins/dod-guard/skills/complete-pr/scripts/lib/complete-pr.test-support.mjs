@@ -68,6 +68,7 @@ const DEFAULT_LISTS = {
   pulls: () => [],
   refs: () => [{ sha: "head-1" }, null],
   reviewThreads: () => [[]],
+  reviewCoverage: () => [{ state: "none" }],
 };
 
 // Lists that stay null unless a test scripts them, so the client falls back to the last pull request read.
@@ -254,6 +255,11 @@ export class FixtureClient {
     return this.pullRefs
       ? nextValue(this.pullRefs)
       : [{ kind: "head", ref: `refs/pull/${number}/head`, sha: this.lastPullHeadSha }];
+  }
+
+  getReviewCoverage(number) {
+    this.calls.push(["getReviewCoverage", number]);
+    return nextValue(this.reviewCoverage);
   }
 
   getUnresolvedReviewThreads(number) {

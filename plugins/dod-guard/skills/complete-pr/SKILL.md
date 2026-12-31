@@ -87,6 +87,7 @@ The helper runs this once when GitHub reports the pull request as BEHIND. It als
 After the head converges and before any mutation, read every review thread. Every unresolved thread counts, whatever its author or outdated state.
 
 - Unresolved threads stop the run with `unresolved-review-threads`. Name each thread's URL and path.
+- Once no unresolved threads remain, require the original formal review's exact numbered finding coverage. Missing, duplicate or unlabelled original threads and legacy bodies admitting unthreaded findings stop with `incomplete-review-findings`; never obtain a second formal review. Legacy fully threaded reviews remain valid.
 - A failed, malformed, or incompletely paginated read stops with `review-threads-unavailable` before ready, auto-merge, CI dispatch, or merge.
 - The remedy is `dod-guard:fix-pr-review` or resolving the thread, then rerunning this skill. A thread that fix-pr-review reported as `unrouted` has no destination issue yet: name an open one and rerun fix-pr-review, or resolve the thread by hand.
 

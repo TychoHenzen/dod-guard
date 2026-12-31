@@ -10,6 +10,7 @@ import { briefs, statuses } from "./lib/judge-commands.mjs";
 import { checkPlan } from "./lib/plan-check.mjs";
 import { existingReview, postedFindings } from "./lib/posted-review.mjs";
 import { requireFreshAnswers } from "./lib/review-batches.mjs";
+import { reviewCoverage, verifyReviewCoverage } from "./lib/review-coverage.mjs";
 import { buildReview } from "./lib/review-findings.mjs";
 import { reviewSlots } from "./lib/review-slots.mjs";
 import { scan } from "./lib/scan-command.mjs";
@@ -45,6 +46,7 @@ function requireFilesOut(args, fileComments) {
 const COMMANDS = {
   scan,
   existing: (args) => existingReview(flatJson(args.reviews)),
+  coverage: (args) => verifyReviewCoverage(reviewCoverage(flatJson(args.reviews)), flatJson(args.comments)),
   slots: (args) => {
     const { added: changedLines, deleted: deletedPaths, quiet: quietFiles } = parseDiffLines(readTextFile(args.diff));
     const slots = reviewSlots({ changedLines, deletedPaths, quietFiles, ...pbiInputs(args) });

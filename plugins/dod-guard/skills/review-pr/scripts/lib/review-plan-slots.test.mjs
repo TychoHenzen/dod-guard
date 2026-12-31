@@ -13,7 +13,7 @@ test("the review body keeps the marker first and restates no slot or question", 
   const lines = payload.body.split("\n");
   assert.match(lines[0], /^<!-- dod-guard:review-pr head=/);
   assert.equal(payload.event, "COMMENT");
-  assert.ok(lines.includes("Findings: 0 BLOCKER, 1 MAJOR, 1 MINOR. Threads to fix: 1."));
+  assert.ok(lines.includes("Findings: 0 BLOCKER, 1 MAJOR, 1 MINOR. Threads to fix: 2."));
   for (const planText of ["<details>", "Review plan slots", "criterion:1", SUB_SLOT, "F1 ", "Does review-pr"]) {
     assert.ok(!payload.body.includes(planText), planText);
   }

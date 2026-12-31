@@ -13,13 +13,16 @@ test("the #933 line-length violation ruled KEEP posts MAJOR under the unchanged 
   assert.deepEqual(counts, { BLOCKER: 0, MAJOR: 1, MINOR: 0 });
   const item = `- \`line-length\` line 140: ${message}`;
   const body = `**MAJOR** quality-guard structural findings (1)\n\n${item}`;
-  assert.deepEqual(payload.comments, [{ path: file, line: 140, side: "RIGHT", body }]);
+  assert.deepEqual(
+    payload.comments.map(({ body: actual, ...location }) => ({ ...location, body: actual.split("\n\n<!--")[0] })),
+    [{ path: file, line: 140, side: "RIGHT", body }],
+  );
 });
 
 // The path is repository data, not scanner text, so it is never folded: the
 // body can still name a non-ASCII path, and the comment path must match it.
 function postedWithDashMessage(file) {
-  const [dash, open, close, arrow] = [0x2014, 0x201c, 0x201d, 0x2192].map((code) => String.fromCodePoint(code));
+  const [dash, open, close, arrow] = [0x20_14, 0x20_1c, 0x20_1d, 0x21_92].map((code) => String.fromCodePoint(code));
   const message = `too long ${dash} see ${open}docs${close} ${arrow} x`;
   const violations = [{ file, line: 140, rule: "line-length", severity: "high", message }];
   const keep = (ids) => ({ ids, status: "KEEP" });

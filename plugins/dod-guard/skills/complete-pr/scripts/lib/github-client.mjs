@@ -12,6 +12,7 @@ import { readIssueProjectStatuses } from "./project-reads.mjs";
 import { markReady, mergePullRequest, readPullRequest, readPullRequestRefs, updateBranch } from "./pull-requests.mjs";
 import { enableRepositoryAutoMerge, readRepository } from "./repository.mjs";
 import { readRequiredChecks, readRequiresUpToDateBranches } from "./required-checks.mjs";
+import { readReviewCoverage } from "./review-coverage.mjs";
 import { readUnresolvedReviewThreads } from "./review-threads.mjs";
 
 export class GitHubClient {
@@ -37,6 +38,10 @@ export class GitHubClient {
 
   markReady(pullNumber) {
     markReady(this.repository, pullNumber, this.#commandRunner);
+  }
+
+  getReviewCoverage(pullNumber = this.pullNumber) {
+    return readReviewCoverage(this.repository, pullNumber, this.#commandRunner);
   }
 
   getUnresolvedReviewThreads(pullNumber = this.pullNumber) {

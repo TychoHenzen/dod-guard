@@ -70,21 +70,20 @@ function anchor(finding, lines, fallback) {
   return { ...finding, anchored: chosen, body };
 }
 
-// A BLOCKER or MAJOR finding without a thread has no GH-<id>, so /fix-pr-review could not select it.
+// Any original finding without a thread has no GH-<id>, so /fix-pr-review could not select it.
 function requireAnchored(findings) {
-  const loose = findings.filter((finding) => finding.severity !== "MINOR" && !finding.anchored);
+  const loose = findings.filter((finding) => !finding.anchored);
   if (loose.length === 0) {
     return findings;
   }
   const cited = loose.map(({ file, line }) => `${file}:${line}`).join(", ");
   throw new Error(
-    `No diff line can hold an inline comment for ${loose.length} BLOCKER or MAJOR finding(s): ${cited}. ` +
+    `No diff line can hold an inline comment for ${loose.length} finding(s): ${cited}. ` +
       "Nothing was posted; GitHub attaches a review thread only to a line the diff adds or removes.",
   );
 }
 
-// Only a finding that gets a thread needs a diff line, so the caller cuts the
-// deferred ones first and a deferred finding never refuses the build.
+// Every original finding must have a comment anchor.
 //
 // A scanner group describes its own file, so it never takes the cross-file
 // fallback: a file the PR only trims anchors on one of its removed lines.
@@ -101,7 +100,11 @@ function anchoredThreads({ changedLines, removedLines, fileTargets = [] }, threa
   const judged = threads
     .filter((finding) => !finding.scanner)
     .map((finding) => anchor(finding, lines, fallback ?? fileAnchor(finding, fileTargets)));
-  const groups = threads.filter((finding) => finding.scanner).map((finding) => anchor(finding, lines, null));
+  const groups = threads
+    .filter((finding) => finding.scanner)
+    .map((finding) =>
+      anchor(finding, lines, fileTargets.includes(finding.file) ? fileAnchor(finding, fileTargets) : null),
+    );
   return requireAnchored([...judged, ...groups]);
 }
 

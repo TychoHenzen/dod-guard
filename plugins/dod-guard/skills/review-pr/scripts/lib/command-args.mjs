@@ -1,6 +1,7 @@
 const REQUIRED = {
   scan: ["client", "registry", "root", "out", "base"],
   existing: ["reviews"],
+  coverage: ["reviews", "comments"],
   slots: ["diff", "pbi", "sub-issues", "out"],
   violations: ["scan", "diff", "out"],
   "check-plan": ["slots", "violations", "plan"],
