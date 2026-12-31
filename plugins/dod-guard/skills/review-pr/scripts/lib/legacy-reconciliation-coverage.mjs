@@ -1,4 +1,5 @@
-import { digest, fail, label, notePath } from "./legacy-reconciliation-evidence.mjs";
+import { digest, fail, label } from "./legacy-reconciliation-evidence.mjs";
+import { notePath, noteSeverity, rootSeverity } from "./legacy-reconciliation-notes.mjs";
 import { belongsToReview, fileMarker } from "./visible-ids.mjs";
 
 const LEGACY =
@@ -19,7 +20,11 @@ function validText(root, contract, { body, marker, index }) {
   const suffix = `\n\n${fileMarker(contract.headSha)}\n${marker[0]}\n\n${label(root)}`;
   if (!body.endsWith(suffix)) return false;
   const source = body.slice(0, -suffix.length);
-  return digest(source) === marker[4] && source.endsWith(`\n\nOriginal review body note:\n${contract.notes[index]}`);
+  return [
+    digest(source) === marker[4],
+    source.endsWith(`\n\nOriginal review body note:\n${contract.notes[index]}`),
+    rootSeverity(source) === noteSeverity(contract.notes[index]),
+  ].every(Boolean);
 }
 function reconciliationIndex(root, contract) {
   const body = String(root.body ?? "").trimEnd();
@@ -45,9 +50,18 @@ function validRoots(roots) {
     ) && new Set(roots.map((root) => root.id)).size === roots.length
   );
 }
+function originalSeveritiesValid(roots, contract) {
+  return Object.entries(contract.severities).every(
+    ([severity, count]) =>
+      roots.filter((root) => rootSeverity(root.body) === severity).length +
+        contract.notes.filter((note) => noteSeverity(note) === severity).length ===
+      count,
+  );
+}
 function originalRootsValid(roots, contract) {
   return (
     roots.length === contract.threaded &&
+    originalSeveritiesValid(roots, contract) &&
     roots.every(
       (root) => rootIdentity(root, contract) && !String(root.body).includes("dod-guard:legacy-review-reconcile"),
     )

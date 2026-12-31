@@ -18,7 +18,8 @@ function hasLegacyOmission(review, counts, threads) {
 
 function omittedLegacyCoverage(review, counts, threads) {
   const [, head] = review.body.match(MARKER);
-  const recovery = legacyPlanContract(review, { head, expected: totalOf(counts), threaded: threads });
+  const severities = counts ? { BLOCKER: Number(counts[1]), MAJOR: Number(counts[2]), MINOR: Number(counts[3]) } : null;
+  const recovery = legacyPlanContract(review, { head, expected: totalOf(counts), threaded: threads, severities });
   return recovery
     ? { state: "verify-legacy-reconciled", ...recovery }
     : blocked(

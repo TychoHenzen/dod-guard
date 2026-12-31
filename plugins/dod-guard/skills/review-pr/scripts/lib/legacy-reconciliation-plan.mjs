@@ -1,13 +1,8 @@
-import {
-  digest,
-  fail,
-  label,
-  normalized,
-  noteMatches,
-  withoutFindingMarker,
-} from "./legacy-reconciliation-evidence.mjs";
+import { requireCap } from "../../../../lib/github-text.mjs";
+import { digest, fail, label, normalized } from "./legacy-reconciliation-evidence.mjs";
+import { noteMatches } from "./legacy-reconciliation-notes.mjs";
 import { pendingPosts } from "./legacy-reconciliation-pending.mjs";
-import { fileMarker } from "./visible-ids.mjs";
+import { fileMarker, widestLabelled } from "./visible-ids.mjs";
 
 function rootIdentity(root, contract) {
   return [root.original_commit_id === contract.headSha, root.user?.id === contract.reviewer].every(Boolean);
@@ -37,28 +32,39 @@ function originalMatches(contract, roots, oldPayload) {
     oldPayload.comments.every((old) => original.filter((root) => originalRootMatches(old, root, contract)).length === 1)
   );
 }
+function sameOriginal(old, finding) {
+  return [
+    old.path === finding.path,
+    old.line === finding.line,
+    old.side === finding.side,
+    normalized(old.body) === normalized(finding.body),
+  ].every(Boolean);
+}
 function missingFindings(oldPayload, allPayload) {
-  return allPayload.comments.filter(
-    (finding) =>
-      !oldPayload.comments.some(
-        (old) => old.path === finding.path && normalized(old.body) === withoutFindingMarker(finding.body),
-      ),
-  );
+  const matched = new Set();
+  for (const old of oldPayload.comments) {
+    const candidates = allPayload.comments.filter((finding) => sameOriginal(old, finding));
+    if (candidates.length !== 1 || matched.has(candidates[0])) return null;
+    matched.add(candidates[0]);
+  }
+  return allPayload.comments.filter((finding) => !matched.has(finding));
 }
 function postFor(contract, { index, note, finding }) {
-  const content = `${withoutFindingMarker(finding.body)}\n\nOriginal review body note:\n${note}`;
+  const content = `${normalized(finding.recoveryBody)}\n\nOriginal review body note:\n${note}`;
   const marker =
     `<!-- dod-guard:legacy-review-reconcile review=${contract.reviewId} ordinal=${index + 1}` +
     ` head=${contract.headSha} sha256=${digest(content)} -->`;
+  const postBody = `${content}\n\n${fileMarker(contract.headSha)}\n${marker}`;
+  requireCap("reviewComment", widestLabelled(postBody), `Recovered original finding on ${finding.path}`);
   return {
     path: finding.path,
     commit_id: contract.headSha,
     subject_type: "file",
-    body: `${content}\n\n${fileMarker(contract.headSha)}\n${marker}`,
+    body: postBody,
   };
 }
 function makePosts(contract, omitted) {
-  if (omitted.length !== contract.notes.length) return null;
+  if (!omitted || omitted.length !== contract.notes.length) return null;
   const selected = new Set(),
     posts = [];
   for (const [index, note] of contract.notes.entries()) {
