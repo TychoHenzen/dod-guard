@@ -15,9 +15,9 @@ function requireFilesOut(args, fileComments) {
   }
 }
 
-export function build(args) {
+export function loadBuildInput(args) {
   requireFreshAnswers(readJsonFile(args.answers), readJsonFile(args.plan), args.head);
-  const review = buildReview({
+  return {
     headSha: args.head,
     scan: readJsonFile(args.scan),
     diff: readTextFile(args.diff),
@@ -25,7 +25,11 @@ export function build(args) {
     plan: readJsonFile(args.plan),
     merge: readJsonFile(args.merge),
     ...pbiInputs(args),
-  });
+  };
+}
+
+export function build(args) {
+  const review = buildReview(loadBuildInput(args));
   requireFilesOut(args, review.fileComments);
   writeFileSync(args.out, JSON.stringify(review.payload));
   if (args["files-out"]) {

@@ -29,7 +29,7 @@ function fileHunk(file, line, removed) {
 // Files listed in `removed` only delete lines, so they get no added line but
 // still a `file:` plan slot, as every changed file does.
 // `ask`, when given, writes each file's scanner question text, so a test can size the plan block.
-function scannerReview({ files, line, violations, rule, removed = [], ask = null }) {
+function scannerReview({ files, line, violations, rule, removed = [], ask = null, builder = buildReview }) {
   const diff = files.flatMap((file) => fileHunk(file, line, removed)).join("\n");
   const candidates = scannerCandidates({ violations }, parseChangedLines(diff));
   const idsOf = (file) => candidates.filter((item) => item.file === file).map(({ id }) => id);
@@ -50,7 +50,7 @@ function scannerReview({ files, line, violations, rule, removed = [], ask = null
   // A file whose findings the base already had has no S id, so it gets no ruling.
   const scanner = files.map((file, index) => rule(idsOf(file), index)).filter(({ ids }) => ids.length > 0);
   const inputs = { headSha: HEAD, scan: { violations }, diff, plan, pbi: PBI, subIssues: [] };
-  return buildReview({ ...inputs, results, merge: { groups: [], scanner } });
+  return builder({ ...inputs, results, merge: { groups: [], scanner } });
 }
 
 export { scannerReview };
