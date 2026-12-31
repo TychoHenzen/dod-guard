@@ -141,6 +141,15 @@ test("R1: build ignores ids edited in the candidates file", () => {
   assert.equal(withIds.status, 3, "build must not take a candidates file");
 });
 
+function assertBothOriginalFindings(values, payload) {
+  const second = succeeds(documented("build", values));
+  assert.equal(second.inline, 2);
+  assert.deepEqual(
+    readJson(payload).comments.map(({ body }) => body.match(/finding=(\d+) head=/u)?.[1]),
+    ["1", "2"],
+  );
+}
+
 test("R7: a refused merge output writes nothing, and the corrected one builds", () => {
   const { dir, values } = scratch();
   const payload = values.get("<payload.json>");
@@ -152,12 +161,7 @@ test("R7: a refused merge output writes nothing, and the corrected one builds", 
   assert.notEqual(first.status, 0);
   assert.match(first.stderr, REFUSED);
   assert.throws(() => readFileSync(payload), { code: "ENOENT" });
-  const second = succeeds(documented("build", values));
-  assert.equal(second.inline, 2);
-  assert.deepEqual(
-    readJson(payload).comments.map(({ body }) => body.match(/finding=(\d+) head=/u)?.[1]),
-    ["1", "2"],
-  );
+  assertBothOriginalFindings(values, payload);
 });
 
 test("R11: a merge output refused for both arrays is corrected and then builds", () => {
@@ -169,10 +173,5 @@ test("R11: a merge output refused for both arrays is corrected and then builds",
   assert.notEqual(first.status, 0);
   assert.match(first.stderr, /groups is not an array; scanner is not an array/);
   assert.throws(() => readFileSync(payload), { code: "ENOENT" });
-  const second = succeeds(documented("build", values));
-  assert.equal(second.inline, 2);
-  assert.deepEqual(
-    readJson(payload).comments.map(({ body }) => body.match(/finding=(\d+) head=/u)?.[1]),
-    ["1", "2"],
-  );
+  assertBothOriginalFindings(values, payload);
 });
