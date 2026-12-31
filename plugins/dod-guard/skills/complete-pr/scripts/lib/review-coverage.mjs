@@ -16,7 +16,7 @@ export function readReviewCoverage(repository, pullNumber, commandRunner) {
   const endpoint = `repos/${repository}/pulls/${pullNumber}`;
   const reviews = pages(`${endpoint}/reviews?per_page=100`, commandRunner);
   const contract = reviewCoverage(reviews);
-  if (!["verify", "verify-legacy"].includes(contract.state)) return contract;
+  if (!["verify", "verify-legacy", "verify-legacy-reconciled"].includes(contract.state)) return contract;
   const comments = pages(`${endpoint}/comments?per_page=100`, commandRunner);
   return verifyReviewCoverage(contract, comments);
 }

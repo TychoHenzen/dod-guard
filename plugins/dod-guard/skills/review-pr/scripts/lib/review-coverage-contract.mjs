@@ -1,3 +1,4 @@
+import { legacyPlanContract } from "./legacy-reconciliation-plan.mjs";
 import { MARKER } from "./review-body.mjs";
 
 const COUNTS = /^Findings: (\d+) BLOCKER, (\d+) MAJOR, (\d+) MINOR\. Threads to fix: (\d+)\.$/m;
@@ -18,6 +19,9 @@ function hasLegacyOmission(review, counts, threads) {
 function legacyCoverage(review, counts) {
   const threads = Number(counts?.[4]);
   if (hasLegacyOmission(review, counts, threads)) {
+    const [, head] = review.body.match(MARKER);
+    const recovery = legacyPlanContract(review, head, totalOf(counts), threads);
+    if (recovery) return { state: "verify-legacy-reconciled", ...recovery };
     return blocked(
       "Legacy review " +
         review.id +

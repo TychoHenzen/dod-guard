@@ -1,3 +1,4 @@
+import { verifyLegacyReconciliation } from "./legacy-reconciliation-coverage.mjs";
 import { blocked } from "./review-coverage-contract.mjs";
 import { belongsToReview } from "./visible-ids.mjs";
 
@@ -66,6 +67,7 @@ function verifyNumbered(contract, comments) {
 }
 
 export function verifyReviewCoverage(contract, comments) {
+  if (contract.state === "verify-legacy-reconciled") return verifyLegacyReconciliation(contract, comments);
   if (contract.state === "verify-legacy") return verifyLegacyCoverage(contract, comments);
   if (contract.state !== "verify") return contract;
   return verifyNumbered(contract, comments);
