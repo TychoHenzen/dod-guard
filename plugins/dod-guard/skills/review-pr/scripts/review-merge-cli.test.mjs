@@ -19,7 +19,7 @@ const PLACEHOLDER = /<[^>]+>/;
 const FLAG_START = / (?=--)/;
 const REFUSED = /The merge pass output is refused; do not post: .*missing J id J2/;
 const MERGED_PROBLEM = /^\*\*MAJOR\*\* The parse-error case asserts the whole result/;
-const BOTH_LENSES = /Requirement: AC-1 \(review-pr-feature, review-pr-hygiene\)$/;
+const BOTH_LENSES = /Requirement: AC-1 \(review-pr-feature, review-pr-hygiene\)$/m;
 const DROPPED = /Dropped|rule-misfire|S1/;
 
 const dirs = [];
@@ -68,7 +68,7 @@ function succeeds(result) {
 
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 
-test("R9: the documented violations, candidates, and build lines post one #909 finding", () => {
+test("R9: the documented violations, candidates, and build lines post both original #909 findings", () => {
   const { values } = scratch();
   const out = (name) => values.get(`<${name}>`);
   const violations = succeeds(documented("violations", values));
@@ -84,9 +84,13 @@ test("R9: the documented violations, candidates, and build lines post one #909 f
   assert.deepEqual(built.counts, { BLOCKER: 0, MAJOR: 1, MINOR: 1 });
   const { comments } = readJson(out("payload.json"));
   const anchors = comments.map((comment) => `${comment.path}:${comment.line}`);
-  assert.deepEqual(anchors, [`${FILE}:90`]);
+  assert.deepEqual(anchors, [`${FILE}:90`, `${FILE}:89`]);
   assert.match(comments[0].body, MERGED_PROBLEM);
+  assert.match(comments[0].body, /finding=1 head=/u);
   assert.match(comments[0].body, BOTH_LENSES);
+  assert.match(comments[1].body, /^\*\*MINOR\*\* quality-guard structural findings/u);
+  assert.match(comments[1].body, /duplicate-block/u);
+  assert.match(comments[1].body, /finding=2 head=/u);
 });
 
 test("R10: the documented build line leaves a dropped scanner finding out of the review", () => {
@@ -149,8 +153,8 @@ test("R7: a refused merge output writes nothing, and the corrected one builds", 
   assert.match(first.stderr, REFUSED);
   assert.throws(() => readFileSync(payload), { code: "ENOENT" });
   const second = succeeds(documented("build", values));
-  assert.equal(second.inline, 1);
-  assert.equal(readJson(payload).comments.length, 1);
+  assert.equal(second.inline, 2);
+  assert.deepEqual(readJson(payload).comments.map(({ body }) => body.match(/finding=(\d+) head=/u)?.[1]), ["1", "2"]);
 });
 
 test("R11: a merge output refused for both arrays is corrected and then builds", () => {
@@ -163,6 +167,6 @@ test("R11: a merge output refused for both arrays is corrected and then builds",
   assert.match(first.stderr, /groups is not an array; scanner is not an array/);
   assert.throws(() => readFileSync(payload), { code: "ENOENT" });
   const second = succeeds(documented("build", values));
-  assert.equal(second.inline, 1);
-  assert.equal(readJson(payload).comments.length, 1);
+  assert.equal(second.inline, 2);
+  assert.deepEqual(readJson(payload).comments.map(({ body }) => body.match(/finding=(\d+) head=/u)?.[1]), ["1", "2"]);
 });
