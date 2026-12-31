@@ -66,21 +66,6 @@ test("leaves --no-linked-issue off unless it is requested", () => {
   assert.equal(parseArguments([...BASE, "--recover-merged", "--ordinary"]).noLinkedIssue, false);
 });
 
-test("accepts an explicit squash only for normal completion", () => {
-  const flags = [
-    "--squash",
-    "--squash-title",
-    "Clean title",
-    "--squash-body",
-    "Clean body",
-    "--exclude-ancestor",
-    HEAD,
-  ];
-  assert.equal(parseArguments([...PUSHED, "--ordinary", ...flags]).squash, true);
-  assert.equal(parseArguments([...PUSHED, "--ordinary", "--squash"]), null);
-  assert.equal(parseArguments([...BASE, "--recover-merged", "--ordinary", "--squash"]), null);
-});
-
 const rejected = [
   ["a missing pushed head", [...BASE, "--ordinary"]],
   ["a malformed pushed head", [...BASE, "--pushed-head", "not-a-sha", "--ordinary"]],

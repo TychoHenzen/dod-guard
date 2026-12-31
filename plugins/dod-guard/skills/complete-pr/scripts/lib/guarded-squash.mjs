@@ -32,11 +32,13 @@ async function requireExcludedAncestor(client, { baseSha, trustedHead, excluded 
   }
 }
 
+const exactParent = (parents, baseSha) => parents.length === 1 && parents[0] === baseSha;
+
 function verifySquashContent(merged, { baseSha, treeSha, mergeSha, message }) {
   if (merged.sha !== mergeSha || merged.treeSha !== treeSha) {
     stop("unverified_squash", `Squash commit ${mergeSha} does not have the exact accepted delivery tree.`);
   }
-  if (merged.parents.length !== 1 || merged.parents[0] !== baseSha) {
+  if (!exactParent(merged.parents, baseSha)) {
     stop("unverified_squash", `Squash commit ${mergeSha} does not have exactly the verified base parent.`);
   }
   if (merged.message?.trimEnd() !== message) {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { parseArguments } from "./cli-args.mjs";
 import { completePullRequest } from "./complete-pr.mjs";
 import { FixtureClient, immediateOptions, pull, unresolvedThread } from "./complete-pr.test-support.mjs";
 
@@ -65,4 +66,13 @@ test("unresolved or omitted findings, missing review, failed checks or stale hea
       false,
     );
   }
+});
+
+test("accepts an explicit squash only for normal completion", () => {
+  const target = ["owner/repo", "24"];
+  const accepted = [...target, "--pushed-head", HEAD];
+  const flags = ["--squash", "--squash-title", TITLE, "--squash-body", BODY, "--exclude-ancestor", EXCLUDED];
+  assert.equal(parseArguments([...accepted, "--ordinary", ...flags]).squash, true);
+  assert.equal(parseArguments([...accepted, "--ordinary", "--squash"]), null);
+  assert.equal(parseArguments([...target, "--recover-merged", "--ordinary", "--squash"]), null);
 });
