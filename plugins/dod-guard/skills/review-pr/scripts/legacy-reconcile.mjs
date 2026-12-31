@@ -10,7 +10,8 @@ const flags = ["reviews", "comments", "archived-payload", "reconstructed-payload
 const args = parseArgs(process.argv.slice(2));
 if (Object.keys(args).length !== flags.length || !flags.every((key) => args[key] && args[key] !== "true")) {
   process.stderr.write(
-    "Usage: legacy-reconcile.mjs --reviews=<json> --comments=<json> --archived-payload=<json> --reconstructed-payload=<json> --out=<json>\n",
+    "Usage: legacy-reconcile.mjs --reviews=<json> --comments=<json> " +
+      "--archived-payload=<json> --reconstructed-payload=<json> --out=<json>\n",
   );
   process.exit(3);
 }
@@ -22,13 +23,12 @@ if (contract.state !== "verify-legacy-reconciled") {
   process.exit(1);
 }
 const review = reviews.find((entry) => entry.id === contract.reviewId);
-const plan = planLegacyReconciliation(
-  contract,
+const plan = planLegacyReconciliation(contract, {
   review,
-  comments,
-  readJsonFile(args["archived-payload"]),
-  readJsonFile(args["reconstructed-payload"]),
-);
+  roots: comments,
+  oldPayload: readJsonFile(args["archived-payload"]),
+  allPayload: readJsonFile(args["reconstructed-payload"]),
+});
 process.stdout.write(`${JSON.stringify(plan, null, 2)}\n`);
 if (plan.state !== "planned") process.exit(1);
 writeFileSync(args.out, `${JSON.stringify(plan.posts, null, 2)}\n`);

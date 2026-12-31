@@ -1,63 +1,68 @@
-import { createHash } from "node:crypto";
+import { digest, fail, label, notePath } from "./legacy-reconciliation-evidence.mjs";
 import { belongsToReview, fileMarker } from "./visible-ids.mjs";
 
 const LEGACY =
   /<!-- dod-guard:legacy-review-reconcile review=(\d+) ordinal=(\d+) head=([0-9a-f]{40}) sha256=([0-9a-f]{64}) -->/g;
-const digest = (body) => createHash("sha256").update(body).digest("hex");
-const failure = (reason) => ({ state: "blocked", reason: `Legacy review reconciliation: ${reason}` });
-
+function rootIdentity(root, contract) {
+  return root.original_commit_id === contract.headSha && root.user?.id === contract.reviewer;
+}
+function validIndex(markers, contract) {
+  if (markers.length !== 1 || Number(markers[0][1]) !== contract.reviewId || markers[0][3] !== contract.headSha)
+    return -1;
+  const index = Number(markers[0][2]) - 1;
+  return Number.isSafeInteger(index) && index >= 0 && index < contract.notes.length ? index : -1;
+}
+function validText(root, contract, { body, marker, index }) {
+  const suffix = `\n\n${fileMarker(contract.headSha)}\n${marker[0]}\n\n${label(root)}`;
+  if (!body.endsWith(suffix)) return false;
+  const source = body.slice(0, -suffix.length);
+  return digest(source) === marker[4] && source.endsWith(`\n\nOriginal review body note:\n${contract.notes[index]}`);
+}
 function reconciliationIndex(root, contract) {
   const body = String(root.body ?? "").trimEnd();
   const markers = [...body.matchAll(LEGACY)];
-  if (markers.length !== 1 || Number(markers[0][1]) !== contract.reviewId || markers[0][3] !== contract.headSha)
-    return -1;
-  const ordinal = Number(markers[0][2]);
-  const index = ordinal - 1;
-  if (!Number.isSafeInteger(ordinal) || index < 0 || index >= contract.notes.length) return -1;
-  const suffix = `\n\n${fileMarker(contract.headSha)}\n${markers[0][0]}\n\nGH-${root.id}`;
-  if (!body.endsWith(suffix)) return -1;
-  const source = body.slice(0, -suffix.length);
-  if (digest(source) !== markers[0][4] || !source.endsWith(`\n\nOriginal review body note:\n${contract.notes[index]}`))
-    return -1;
-  const path = contract.notes[index].match(/^- `(.+):\d+` /u)?.[1];
-  if (
-    root.path !== path ||
-    root.original_commit_id !== contract.headSha ||
-    root.user?.id !== contract.reviewer ||
-    root.subject_type !== "file"
-  )
-    return -1;
-  return index;
+  const index = validIndex(markers, contract);
+  if (index < 0) return -1;
+  const valid = [
+    rootIdentity(root, contract),
+    root.path === notePath(contract.notes[index]),
+    root.subject_type === "file",
+    validText(root, contract, { body, marker: markers[0], index }),
+  ].every(Boolean);
+  return valid ? index : -1;
 }
-
+function validRoots(roots) {
+  return (
+    roots.every(
+      (root) =>
+        Number.isSafeInteger(root.id) &&
+        String(root.body)
+          .trimEnd()
+          .endsWith(`\n${label(root)}`),
+    ) && new Set(roots.map((root) => root.id)).size === roots.length
+  );
+}
+function originalRootsValid(roots, contract) {
+  return (
+    roots.length === contract.threaded &&
+    roots.every(
+      (root) => rootIdentity(root, contract) && !String(root.body).includes("dod-guard:legacy-review-reconcile"),
+    )
+  );
+}
+function reconciledRootsValid(roots, contract) {
+  const ordinals = roots.map((root) => reconciliationIndex(root, contract));
+  return (
+    ordinals.length === contract.notes.length && !ordinals.includes(-1) && new Set(ordinals).size === ordinals.length
+  );
+}
 export function verifyLegacyReconciliation(contract, comments) {
   const roots = comments.filter((comment) => belongsToReview(comment, contract.reviewId, contract.headSha));
-  const ids = new Set(),
-    ordinals = new Set();
-  let original = 0;
-  for (const root of roots) {
-    if (!Number.isSafeInteger(root.id) || ids.has(root.id) || !String(root.body).trimEnd().endsWith(`\nGH-${root.id}`))
-      return failure("missing, duplicate, or unlabelled original root.");
-    ids.add(root.id);
-    if (root.pull_request_review_id === contract.reviewId) {
-      if (
-        root.original_commit_id !== contract.headSha ||
-        root.user?.id !== contract.reviewer ||
-        String(root.body).includes("dod-guard:legacy-review-reconcile")
-      )
-        return failure("original provider root identity differs.");
-      original++;
-      continue;
-    }
-    const ordinal = reconciliationIndex(root, contract);
-    if (ordinal < 0 || ordinals.has(ordinal)) return failure("missing, duplicate, edited, or unknown reconciled root.");
-    ordinals.add(ordinal);
-  }
-  if (original !== contract.threaded || ordinals.size !== contract.notes.length || roots.length !== contract.expected) {
-    return failure(
-      `has ${original + ordinals.size} of ${contract.expected} authenticated original findings; do not merge.`,
-    );
-  }
+  if (!validRoots(roots)) return fail("missing, duplicate, or unlabelled original root.");
+  const original = roots.filter((root) => root.pull_request_review_id === contract.reviewId);
+  const attached = roots.filter((root) => root.pull_request_review_id !== contract.reviewId);
+  if (!originalRootsValid(original, contract)) return fail("original provider root identity differs.");
+  if (!reconciledRootsValid(attached, contract)) return fail("missing, duplicate, edited, or unknown reconciled root.");
   // Resolution of every actual provider root is independently checked by complete-pr.
   return { state: "complete", reviewId: contract.reviewId, headSha: contract.headSha, expected: contract.expected };
 }

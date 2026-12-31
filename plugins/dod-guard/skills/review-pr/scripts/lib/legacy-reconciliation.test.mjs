@@ -5,9 +5,17 @@ import { reviewCoverage, verifyReviewCoverage } from "./review-coverage.mjs";
 import { findingMarker } from "./visible-ids.mjs";
 
 const HEAD = "f15c17c76284daab8892d35d6b48565e493d3a77";
-const REVIEW_ID = 6571211961;
+const REVIEW_ID = 6_571_211_961;
 const user = { id: 9157 };
-const body = `<!-- dod-guard:review-pr head=${HEAD} recommendation=REQUEST_CHANGES -->\nFindings: 0 BLOCKER, 1 MAJOR, 1 MINOR. Threads to fix: 1.\n\n### Minor notes\n\nThese do not block the merge and need no reply.\n- \`a.js:12\` A small omission.`;
+const body = [
+  `<!-- dod-guard:review-pr head=${HEAD} recommendation=REQUEST_CHANGES -->`,
+  "Findings: 0 BLOCKER, 1 MAJOR, 1 MINOR. Threads to fix: 1.",
+  "",
+  "### Minor notes",
+  "",
+  "These do not block the merge and need no reply.",
+  "- `a.js:12` A small omission.",
+].join("\n");
 const review = { id: REVIEW_ID, commit_id: HEAD, body, user };
 const original = { path: "b.js", line: 2, body: "**MAJOR** Original issue" };
 const archived = { commit_id: HEAD, body, comments: [original] };
@@ -33,7 +41,7 @@ const root = {
 };
 const contract = reviewCoverage([review]);
 const plan = (roots = [root], old = archived, all = rebuilt) =>
-  planLegacyReconciliation(contract, review, roots, old, all);
+  planLegacyReconciliation(contract, { review, roots, oldPayload: old, allPayload: all });
 const post = plan().posts[0];
 const attached = {
   ...post,
