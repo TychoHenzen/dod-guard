@@ -26,6 +26,9 @@ export async function requireReviewCoverage(client, pullNumber, requireFormal = 
   if (requireFormal && coverage?.state === "none") {
     stop("missing_original_review", "Squash requires the original formal review.");
   }
+  if (requireFormal && coverage?.state === "legacy") {
+    stop("incomplete-review-findings", "Squash requires verified coverage for every original review finding.");
+  }
   if (!["none", "legacy", "complete"].includes(coverage?.state)) {
     stop("incomplete-review-findings", coverage?.reason ?? "Original review finding coverage could not be verified.");
   }

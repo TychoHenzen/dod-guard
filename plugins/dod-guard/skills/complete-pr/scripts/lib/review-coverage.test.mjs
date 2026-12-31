@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { requireNoUnresolvedThreads } from "./merge-gates.mjs";
-import { readReviewCoverage } from "./review-coverage.mjs";
+import { readReviewCoverage, requireReviewCoverage } from "./review-coverage.mjs";
 
 const HEAD = "f15c17c76284daab8892d35d6b48565e493d3a77";
 const review = {
@@ -43,4 +43,16 @@ test("missing original findings block ready or merge even if every visible threa
   await assert.rejects(requireNoUnresolvedThreads(client, 1), { code: "incomplete-review-findings" });
   client.getReviewCoverage = () => ({ state: "complete" });
   await requireNoUnresolvedThreads(client, 1);
+});
+
+test("guarded squash rejects legacy review coverage without complete finding-thread proof", async () => {
+  const client = { getReviewCoverage: () => ({ state: "legacy" }) };
+
+  await assert.rejects(requireReviewCoverage(client, 1, true), {
+    code: "incomplete-review-findings",
+    message: "Squash requires verified coverage for every original review finding.",
+  });
+
+  client.getReviewCoverage = () => ({ state: "complete" });
+  await requireReviewCoverage(client, 1, true);
 });
